@@ -39,7 +39,7 @@ Das Besondere: Eure Daten liegen **nicht bei einem fremden Unternehmen**, sonder
 | | Funktion | Wofür? | Geplant ab |
 |---|---|---|---|
 | 📅 | **Familienkalender** | Termine aller Familienmitglieder mit eigener Farbe pro Person, Kategorien (Schule, Sport, Arzt …), Monats-, Wochen- und Tagesansicht, wiederkehrende Termine, Erinnerungen, Feiertage und Schulferien. Auf Wunsch mit Fahrdienst: Wer bringt, wer holt ab? | erste Version |
-| 🛒 | **Listen & Einkauf** | Einkaufsliste sortiert nach Ladenreihenfolge, Packlisten für den Urlaub, Aufgaben. Wiederverwendbare Vorlagen („Skiurlaub“, „Kindergeburtstag“). Listen lassen sich mit Terminen verknüpfen | erste Version |
+| 🛒 | **Listen & Einkauf** | Einkaufsliste sortiert nach Ladenreihenfolge, Packlisten für den Urlaub, Aufgaben. Wiederverwendbare Vorlagen („Skiurlaub“, „Kindergeburtstag“). Listen lassen sich mit Terminen verknüpfen. Dazu **private Listen**, die nur ihr selbst seht, und eine Suche über alle Listen und Termine | erste Version |
 | 👫 | **Leute** | Wer ist mit wem befreundet? Die Freunde eurer Kinder und deren Eltern als übersichtliches Netz, mit Telefonnummer, Adresse und Allergien. Mit einem Fingerdruck anrufen oder schreiben | später |
 | 🔗 | **Schnellzugriff** | Eure wichtigsten Apps und Webseiten an einem Ort (Schul-App, Kita-Portal, Wetter …) | später |
 | 🏠 | **Startseite & Widgets** | „Was steht heute an?“ auf einen Blick, auch direkt auf dem Homescreen | später |
@@ -77,11 +77,13 @@ Voraussetzung ist ein Android-Handy ab **Android 13**. Eine iPhone-Version ist d
 
 ### 3. Die Familie einladen
 
-1. Die Person, die den Server eingerichtet hat, öffnet die App und meldet sich als **erstes Elternteil** an.
-2. Unter **Mehr → Familie & Geräte** erzeugt ein Elternteil eine **Einladung** für ein Familienmitglied. Sie erscheint als QR-Code.
+1. Die Person, die den Server eingerichtet hat, öffnet die App und meldet sich als **erstes Elternteil** an. Dieses Konto ist zugleich **Admin**, darf also Familienmitglieder und Geräte verwalten.
+2. Unter **Mehr → Verwaltung** erzeugt ein Admin eine **Einladung** für ein Familienmitglied. Sie erscheint als QR-Code.
 3. Das Familienmitglied installiert die App und **scannt den QR-Code**.
 4. Zur Anmeldung wird ein **Passkey** angelegt. Das heißt: Entsperren mit Fingerabdruck, Gesicht oder Displaysperre wie beim Handy selbst. Es gibt **kein Passwort**, das man vergessen kann.
-5. Ein Elternteil **bestätigt** das neue Gerät, und fertig.
+5. Der Admin **bestätigt** das neue Gerät, und fertig.
+
+**Tipp:** Macht mindestens **zwei Personen zu Admins**, z. B. beide Eltern. Verliert der einzige Admin alles, hilft sonst nur noch die Konsole des Servers. Wer den Server betreut, aber nicht zur Familie gehört, bekommt ein **reines Admin-Konto**: Damit lassen sich Konten und Geräte verwalten, aber keine Termine oder Listen sehen.
 
 **Kinder** bekommen eigene, eingeschränkte Zugänge: Sie sehen die Familientermine und können zum Beispiel Einkäufe abhaken, aber nichts Wichtiges löschen. Für jüngere Kinder ohne eigene Displaysperre können Eltern den Passkey abschalten.
 
@@ -99,7 +101,7 @@ Unten in der App gibt es fünf Bereiche:
 | **Kalender** | Termine ansehen und mit dem **+** neue anlegen. Oben wechselt ihr zwischen Monat, Woche und Tag. Über den Filter seht ihr z. B. nur die Termine eines Kindes |
 | **Listen** | Einkaufsliste, Packlisten und Aufgaben. Einträge abhaken, neue Listen anlegen, aus einer Vorlage starten |
 | **Leute** | Freunde, Eltern und wichtige Kontakte *(später)* |
-| **Mehr** | Schnellzugriff, Notfallkarte, „Wo ist was?“, Familie & Geräte, Einstellungen |
+| **Mehr** | Schnellzugriff, Notfallkarte, „Wo ist was?“, Familie & Geräte, Einstellungen, für Admins die Verwaltung |
 
 **Ein paar Beispiele:**
 - *„Fußball jeden Dienstag um 17 Uhr“*: Termin anlegen, „wiederholen: wöchentlich“ wählen, Kind und Kategorie „Sport“ zuordnen. Alle Eltern bekommen eine Erinnerung.
@@ -117,10 +119,17 @@ Nein. App und Server sind kostenlos. Ihr braucht nur ein Gerät für den Server;
 Nein. Die App funktioniert auch offline. Änderungen werden übertragen, sobald wieder eine Verbindung besteht.
 
 **Wer kann unsere Daten sehen?**
-Nur eure Familie. Die Daten liegen auf eurem eigenen Server. Nur Geräte, die ihr eingeladen und bestätigt habt, kommen überhaupt an den Server heran. Es gibt keine Werbung, kein Tracking und keine Weitergabe an Dritte.
+Nur eure Familie. Die Daten liegen auf eurem eigenen Server. Nur Geräte, die ihr eingeladen und bestätigt habt, kommen überhaupt an den Server heran. Es gibt keine Werbung, kein Tracking und keine Weitergabe an Dritte. Private Listen und Termine sieht nur, wer sie angelegt hat (bei privaten Terminen auch, wer daran teilnimmt), nicht einmal die anderen Eltern. Wer den Server betreibt, kann technisch allerdings auf alle Daten zugreifen.
 
 **Was ist, wenn ein Handy verloren geht?**
-Ein Elternteil sperrt das Gerät unter **Mehr → Familie & Geräte** mit einem Fingerdruck. Ab dann hat es keinen Zugriff mehr. Die Daten auf dem Handy selbst sind verschlüsselt.
+Sperrt das Gerät unter **Mehr → Familie & Geräte** mit einem Fingerdruck. Das darf jede Person für die eigenen Geräte, Eltern auch für die ihrer Kinder. Ab dann hat es keinen Zugriff mehr. Die Daten auf dem Handy selbst sind verschlüsselt.
+
+**Und wie komme ich wieder rein?**
+- Ist euer Passkey im Passwortmanager gespeichert (z. B. Google), meldet ihr euch auf dem neuen Handy damit an; ein Admin bestätigt das.
+- Sonst setzt ein Admin euer Konto **im persönlichen Treffen** zurück, und ihr legt sofort einen neuen Passkey an.
+- Oder ihr nutzt euren ausgedruckten **Wiederherstellungscode**. Das dauert aus Sicherheitsgründen 72 Stunden.
+
+Am besten habt ihr zwei Wege in Reserve: z. B. ein zweites Gerät oder einen Sicherheitsschlüssel, dazu den Code an einem sicheren Ort.
 
 **Was passiert, wenn der Server kaputtgeht?**
 Der Server legt automatisch tägliche Sicherungen an. Wie ihr eine Kopie außer Haus ablegt und wiederherstellt, beschreibt die Anleitung *(folgt)*.
@@ -204,7 +213,7 @@ Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `re
   - Secrets (gitleaks), Semgrep, Workflows (zizmor, actionlint), Dockerfiles & Skripte (hadolint, ShellCheck);
   - CodeQL (C# und Actions), Dependency Review;
   - **DCO**: Jeder Commit braucht `Signed-off-by` mit der Autor-E-Mail (`git commit -s`). Bots wie Dependabot sind ausgenommen.
-- **Auto-Merge** ist erlaubt. Dependabot-Patch-Updates werden automatisch gemergt, **sobald ein Review vorliegt**.
+- **Auto-Merge** ist erlaubt. Dependabot-Patch-Updates werden automatisch gemergt, **sobald die CI grün ist und ein Review vorliegt**.
 
 **Noch einzurichten: Environment `release`** (für Releases). Dich als Pflicht-Reviewer eintragen und Deployments nur von Tags `v*` erlauben. Dort folgende Secrets anlegen:
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`;
@@ -217,7 +226,12 @@ Voraussetzungen:
 - eine Domain bzw. DynDNS;
 - Portfreigabe 443 und 80 auf diesen Rechner.
 
-Ein VPN ist **nicht** nötig. Caddy holt automatisch ein Let's-Encrypt-Zertifikat und lässt nur Geräte mit gültigem Gerätezertifikat eurer Familie durch (mutual TLS). Ohne Zertifikat sind nur der Beitritt per Einladung und eine statische Datei für Passkeys erreichbar.
+Ein VPN ist **nicht** nötig. Caddy holt automatisch ein Let's-Encrypt-Zertifikat und lässt nur Geräte mit gültigem Gerätezertifikat eurer Familie durch (mutual TLS). Ohne Zertifikat sind nur die Ersteinrichtung (bis sie erledigt ist), der Beitritt per Einladung, die Wiederherstellung eines Kontos und eine statische Datei für Passkeys erreichbar.
+
+**Tipps für die Einrichtung:**
+- Wählt einen Hostnamen, der nichts über eure Familie verrät (nicht „mueller-familie.…“). Jedes Let's-Encrypt-Zertifikat wird mit dem Hostnamen öffentlich protokolliert (Certificate Transparency).
+- `deploy/.env` enthält Passwörter: Besitzer root, Rechte `600`. Wer in der Gruppe `docker` ist, hat faktisch Root-Rechte auf dem Rechner.
+- Bis die verschlüsselten Backups kommen (Phase 1), legt `update.sh` unverschlüsselte Datenbank-Sicherungen in `deploy/backups` ab: Verzeichnis nur für root (`700`).
 
 ```bash
 cd deploy && cp .env.example .env && ./update.sh
