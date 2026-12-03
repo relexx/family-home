@@ -81,7 +81,7 @@ Voraussetzung ist ein Android-Handy ab **Android 14** mit einem Passkey-Dienst (
 2. Unter **Mehr → Verwaltung** erzeugt ein Admin eine **Einladung** für ein Familienmitglied. Sie erscheint als QR-Code.
 3. Das Familienmitglied installiert die App und **scannt den QR-Code**.
 4. Zur Anmeldung wird ein **Passkey** angelegt. Das heißt: Entsperren mit Fingerabdruck, Gesicht oder Displaysperre wie beim Handy selbst. Es gibt **kein Passwort**, das man vergessen kann.
-5. Der Admin **bestätigt** das neue Gerät, und fertig.
+5. Das neue Handy zeigt einen sechsstelligen Code. Der Admin **tippt ihn ein** und bestätigt damit das neue Gerät, und fertig.
 
 **Tipp:** Macht mindestens **zwei Personen zu Admins**, z. B. beide Eltern. Verliert der einzige Admin alles, hilft sonst nur noch die Konsole des Servers. Wer den Server betreut, aber nicht zur Familie gehört, bekommt ein **reines Admin-Konto**: Damit lassen sich Konten und Geräte verwalten, aber keine Termine oder Listen sehen.
 

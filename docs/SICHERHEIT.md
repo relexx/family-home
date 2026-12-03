@@ -103,8 +103,8 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
 ```
 Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien-CA)
                     ├─ /.well-known/assetlinks.json  → öffentlich (für Passkeys)
-                    ├─ /api/v1/setup                 → öffentlich, nur bis zur Ersteinrichtung (danach 404)
-                    ├─ /api/v1/join                  → öffentlich, nur wenn eine Einladung offen ist
+                    ├─ /api/v1/setup/{begin,complete} → öffentlich, nur bis zur Ersteinrichtung (danach 404)
+                    ├─ /api/v1/join/{begin,complete}  → öffentlich, nur wenn eine Einladung offen ist
                     ├─ /api/v1/recovery              → öffentlich, Wiederherstellung (Stufen 2a/2b)
                     ├─ alles mit gültigem Gerätezertifikat → Server (Zertifikat im Header weitergereicht)
                     └─ alles andere                  → Verbindung wird vom Proxy beendet
@@ -114,8 +114,8 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 - **Für Nutzer unsichtbar:** kein VPN und keine App eines Drittanbieters nötig.
 - **Angriffsfläche ohne Gerätezertifikat:**
   - eine statische Datei;
-  - der Setup-Endpunkt bis zur Ersteinrichtung: Code mit mindestens 128 Bit nur im Server-Log, Prüfung in konstanter Laufzeit;
-  - der Join-Endpunkt. Er antwortet nur, solange ein Elternteil eine Einladung geöffnet hat (sonst 404), ist stark rate-limitiert und verlangt einen Einmal-Code;
+  - die Setup-Endpunkte bis zur Ersteinrichtung: Code mit mindestens 128 Bit, nur per Konsolenkommando im Server-Container abrufbar (nie im Log), 24 h gültig, Prüfung in konstanter Laufzeit;
+  - die Join-Endpunkte. Sie antworten nur, solange eine Einladung offen ist (sonst 404), sind stark rate-limitiert und verlangen einen Einmal-Code (5 Fehlversuche pro Einladung). Das neue Gerät erhält sofort sein Zertifikat, erreicht damit bis zur Bestätigung aber nur `/info` und `/enrollment/status` (Default-Policy des Servers verlangt ein bestätigtes Gerät);
   - der Wiederherstellungs-Endpunkt (Code mit Frist oder kurzlebiges Token einer Präsenz-Zeremonie, Wiederfreischaltung per Passkey; Rate Limit auch pro Konto);
   - Caddy selbst (TLS- und HTTP-Parser vor jeder Authentifizierung), deshalb per Digest gepinnt und wöchentlich aktualisiert.
 - **Rate Limits:** pro IP-Adresse und zusätzlich **global** pro Einladung, Setup-Code und Wiederherstellung, weil sich Grenzen pro IP über IPv6-Präfixe und Botnetze umgehen lassen.

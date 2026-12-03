@@ -238,14 +238,18 @@ public interface IPlatformServices
   - Wichtig: Wer Konten zurücksetzen darf, kann ein Konto übernehmen und dann dessen Inhalte sehen. Das lässt sich nicht verhindern, nur erschweren und sichtbar machen (Kap. 5.4: Stufen, R1–R4, Alarm an alle Admins, Audit-Log, Banner).
   - Ein Admin kann sich nicht selbst zurücksetzen (dafür Kap. 5.4, Stufe 3). **Der letzte aktive Admin** kann das Admin-Recht nie verlieren, nicht zum Kind herabgestuft und nicht deaktiviert werden; der Server verweigert das. Empfohlen sind mindestens **zwei Admins**; mit nur einem zeigt die App dauerhaft den Hinweis „Zweiten Admin einrichten“, erzwingt ihn aber nicht.
 - **Ersteinrichtung:**
-  - Der erste Start des Servers erzeugt die Familien-CA und einen Einrichtungscode im Log.
+  - Der erste Start des Servers erzeugt die Familien-CA. Den Einrichtungscode erzeugt das Konsolenkommando `docker compose exec server dotnet FamilyHome.Server.dll setup-code`; er erscheint nur dort und **nie im Log**. Jeder Aufruf ersetzt den vorherigen Code, ein Code gilt 24 h.
   - Mit dem Code legt man das erste Konto samt Passkey an. Es ist **Elternteil und Admin**. Man erhält einmalig einen **Wiederherstellungscode** zum Ausdrucken.
-  - Der Einrichtungscode hat mindestens 128 Bit Entropie, wird in konstanter Laufzeit geprüft und ist nach der Einrichtung ungültig; `/api/v1/setup` antwortet danach mit 404.
+  - Der Einrichtungscode hat mindestens 128 Bit Entropie, wird in konstanter Laufzeit geprüft und ist nach der Einrichtung ungültig; `/api/v1/setup/*` antwortet danach mit 404.
 - **Einladung:**
-  - Ein Admin erzeugt in der App eine Einladung (Rolle, Admin-Recht, Person, Gültigkeit 48 h). Neue Geräte für Kinder ohne Passkey darf auch ein Elternteil einladen. Sie wird als QR-Code mit `familyhome://join?server=…&code=…` (Code mit mindestens 128 Bit) oder als kürzerer Code zum Abtippen angezeigt.
+  - Ein Admin erzeugt in der App eine Einladung (Rolle, Admin-Recht, Person, Passkey ja/nein, Gültigkeit 48 h). Neue Geräte für Kinder ohne Passkey darf auch ein Elternteil einladen. Sie wird als QR-Code mit `familyhome://join?server=…&code=…` (Geheimnis mit 128 Bit) oder als kürzerer Code zum Abtippen (`XXXX-XXXX-XXXX`, Geheimnis mit 40 Bit) angezeigt. Beide Codes beginnen mit einer Kennung der Einladung, damit Fehlversuche der richtigen Einladung zugeordnet werden.
+  - **Den Anzeigenamen legt der Einladende fest** (bestehende Person verknüpfen oder neue anlegen; bei reinen Admin-Konten direkt in der Einladung). Wer beitritt, kann ihn nicht wählen; so kann sich niemand mit einer abgefangenen Einladung als „Mama“ ausgeben.
+  - Für Eltern und Admins ist ein Passkey Pflicht. Bei Kindern ist er voreingestellt und abwählbar.
+  - Eine Einladung ist mit dem Beitritt verbraucht, auch wenn der Beitritt danach abgelehnt wird oder abläuft.
   - Eine Einladung legt immer ein **neues** Konto an. Ein weiteres Gerät für ein bestehendes Konto meldet sich mit dessen eigenem Passkey an (Kap. 5.4, Stufe 0). Ausnahme: Kinder ohne Passkey, deren neue Geräte ein Elternteil oder Admin per Einladung an das bestehende Kinderkonto bindet.
   - Nach 5 Fehlversuchen insgesamt (über alle IP-Adressen) wird die Einladung ungültig.
-  - **Vergleichscode:** Beim Bestätigen zeigen das neue Gerät und das bestätigende Gerät (Admin, bei Kindern auch ein Elternteil) denselben sechsstelligen Code. Nur wenn er übereinstimmt, wird bestätigt. So fällt auf, wenn jemand eine abfotografierte oder weitergeleitete Einladung schneller eingelöst hat.
+  - **Vergleichscode:** Das neue Gerät zeigt einen sechsstelligen Code. Die bestätigende Person (Admin, bei Kindern auch ein Elternteil) **tippt ihn ein**; nach drei falschen Eingaben ist der Beitritt abgelehnt. Bloßes Vergleichen und „Ja“ tippen reicht nicht, denn das passiert oft ohne genaues Hinsehen. So fällt auf, wenn jemand eine abfotografierte oder weitergeleitete Einladung schneller eingelöst hat.
+  - Bis zur Bestätigung hat das neue Gerät zwar schon sein Zertifikat, erreicht damit aber nur die Abfrage des eigenen Status. Ohne Bestätigung innerhalb von 48 h oder nach Ablehnung werden Gerät und neu angelegtes Konto gelöscht.
   - Ein Join-Link zeigt den Servernamen groß an und verlangt eine Bestätigung. Eine App, die schon mit einem Server verbunden ist, wechselt nie den Server.
 - **Geräte-Identität:**
   - Jedes Gerät erhält beim Beitritt ein **kurzlebiges Zertifikat** der Familien-CA (7 Tage, automatisch erneuert). Der private Schlüssel liegt im Android Keystore.
@@ -437,7 +441,14 @@ WebAuthnChallenge  Purpose(Registration|StepUp|DeviceLogin), Challenge, AccountI
 Device          Kind(Personal|Shared), AccountId? (leer bei Shared), Name, CertThumbprint, CertNotAfter,
                 AttestationLevel, IsActive, RevokedBy?, LastSeenAt,
                 PreviousCertThumbprint?, PreviousCertNotAfter? (Überlappung nach Erneuerung, gilt bis zur
-                ersten Nutzung des neuen Zertifikats oder bis zum Ablauf), LastRenewedAt?
+                ersten Nutzung des neuen Zertifikats oder bis zum Ablauf), LastRenewedAt?,
+                ApprovedAt? (leer = wartet auf Bestätigung)
+Invitation      LookupId, QrSecretHash, TypedSecretHash, Role, IsAdmin, PersonId?, DisplayName,
+                PasskeyRequired, TargetAccountId? (weiteres Gerät für Kind ohne Passkey), CreatedBy,
+                CreatedAt, ExpiresAt, RedeemedAt?, RevokedAt?, FailedAttempts          (nur Server)
+Enrollment      Kind(Setup|Invitation), InvitationId?, WebAuthnUserHandle, WebAuthnChallengeId?,
+                KeyAttestationChallenge, CreatedAt, ExpiresAt, UsedAt?     (nur Server, 5 min, einmalig)
+ServerState     SetupCodeHash?, SetupCodeExpiresAt?, SetupCompletedAt?     (genau ein Datensatz, nur Server)
 
 Calendar        Name, Color, SourceId?, ExternalHref?, Direction, IsVisibleByDefault
 EventCategory   Name, Color, Icon, SortOrder
@@ -463,7 +474,8 @@ ExternalSource  Kind(CalDav|CardDav|IcsSubscription), Url, Username, SecretProte
                 SyncToken?, LastSyncAt, IntervalMinutes, WriteAppProperties, AllowPrivateNetwork
                                                                (nur Server, nie an Clients)
 PendingSecurityAction  Kind(NewDevice|CodeRecovery|AdminReset|RemoveMember|DemoteParent|RevokeAdmin|RelaxPolicy),
-                TargetAccountId?, RequestedBy?, RequestedAt, ExecutableAfter,
+                TargetAccountId?, DeviceId?, RequestedBy?, RequestedAt, ExecutableAfter, ExpiresAt,
+                ComparisonCodeHash?, FailedCodeAttempts, CreatedAccount,
                 Status(Pending|Approved|Rejected|Objected|Cancelled|Executed), DecidedBy?, DecidedAt?
                                                                    (nur Server; Kap. 5.4, 5.5)
 
@@ -525,15 +537,23 @@ Alle Pfade außer den als **öffentlich** markierten verlangen ein gültiges Ger
 
 ```
 öffentlich  GET  /.well-known/assetlinks.json   für Passkeys (statisch)
-öffentlich  POST /api/v1/setup                  Ersteinrichtung (Setup-Code; danach dauerhaft deaktiviert)
-öffentlich  POST /api/v1/join                   Einladung einlösen: Code + Passkey-Registrierung + CSR → Gerätezertifikat
-                                                (nur erreichbar, solange eine Einladung offen ist); neues Gerät mit
-                                                vorhandenem Passkey (Stufe 0, wartet auf Bestätigung; Kap. 5.4)
+öffentlich  POST /api/v1/setup/begin            Ersteinrichtung, Runde 1: Setup-Code, Familien- und Anzeigename →
+                                                Passkey-Optionen + Attestation-Challenge (danach dauerhaft 404)
+öffentlich  POST /api/v1/setup/complete         Runde 2: Passkey-Registrierung + CSR + Attestierungskette →
+                                                Gerätezertifikat + Wiederherstellungscode (einmalig)
+öffentlich  POST /api/v1/join/begin             Einladung einlösen, Runde 1: Code → Name, Rolle, Passkey-Optionen
+                                                (fehlen bei Kind ohne Passkey) + Attestation-Challenge
+öffentlich  POST /api/v1/join/complete          Runde 2: Passkey-Registrierung + CSR → Gerätezertifikat (Gerät wartet)
+                                                + Vergleichscode. Beide Join-Routen nur erreichbar, solange eine
+                                                Einladung offen ist. Neues Gerät mit vorhandenem Passkey (Stufe 0):
+                                                eigene Routen, Kap. 5.4
 öffentlich  POST /api/v1/recovery               Wiederherstellung per Code (Stufe 2b) oder Zeremonie-Token (Stufe 2a),
                                                 Wiederfreischaltung eines gesperrten Geräts per Passkey; Rate Limit
                                                 pro IP, global und pro Konto (R7)
 
-GET  /api/v1/info                     Server-Version, API-Version, Capabilities, minAppVersion
+GET  /api/v1/info                     Server-Version, API-Version, Capabilities, minAppVersion (auch wartende Geräte)
+GET  /api/v1/enrollment/status        Pending | Approved (nur dieser Endpunkt und /info sind für ein wartendes
+                                      Gerät erreichbar; abgelehnte oder abgelaufene Geräte sind gelöscht → 401)
 POST /api/v1/device/renew             neues Zertifikat per CSR (automatisch ab < 3 Tagen Restlaufzeit); nur mit
                                       demselben Schlüssel, max. 1×/Stunde je Gerät, CSR ≤ 4 KB
 POST /api/v1/stepup/begin            Challenge für eine kritische Aktion, gebunden an Gerät, Konto, Aktion,
@@ -545,11 +565,15 @@ GET  /api/v1/devices · POST /api/v1/devices/{id}/block   sehen bzw. sperren (ei
 POST /api/v1/devices/{id}/unblock     (Admin, Step-up; eigenes Gerät 7 Tage lang per Passkey)
 GET  /api/v1/security-actions         ausstehende Aktionen, die das eigene Konto betreffen; Admin: alle
 POST /api/v1/security-actions/{id}/approve · /reject   (betroffenes Konto bzw. bei Stufe 0 bestätigender Admin;
-                                      Passkey oder BIOMETRIC_STRONG, R3)
+                                      Passkey oder BIOMETRIC_STRONG, R3). Beitritt: approve mit eingetipptem
+                                      Vergleichscode und Step-up (Admin, bei Kindern auch Eltern); reject ohne
+                                      Step-up, weil es nur Zugang entzieht
 POST /api/v1/security-actions/{id}/object              (Admin, Step-up; Einspruch nach Kap. 5.4)
 
 Admin (jede Aktion mit frischem Step-up):
-POST /api/v1/invitations              (Kinder-Geräte ohne Passkey auch Eltern)
+POST /api/v1/invitations              (Kinder-Geräte ohne Passkey auch Eltern); Codes nur in dieser Antwort
+GET  /api/v1/invitations · DELETE /api/v1/invitations/{id}   offene Einladungen ohne Codes; widerrufen
+                                      (Eltern: nur eigene)
 GET/PATCH /api/v1/accounts            Rollen, Admin-Recht, Deaktivierung (Wartefristen nach Kap. 5.1)
 POST /api/v1/accounts/{id}/reset      Präsenz-Zeremonie Stufe 2a starten → kurzlebiges Zeremonie-Token als QR
 GET/PUT /api/v1/security-policy       Richtlinie (Kap. 5.5; Lockerung erst nach Frist)
