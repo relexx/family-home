@@ -64,11 +64,13 @@ Only these files may be changed or created in the PR (plus this work package fil
 - `src/FamilyHome.Server/FamilyHome.Server.csproj`, `src/FamilyHome.Server/packages.lock.json`
 - `tests/FamilyHome.Server.Tests/FamilyHome.Server.Tests.csproj`, `tests/FamilyHome.Server.Tests/packages.lock.json`
 - `src/FamilyHome.Shared/Model/People.cs` (`Account.WebAuthnUserHandle`)
+- `src/FamilyHome.Shared/Api/StepUpContracts.cs` (new: request/response DTOs, header name, header encoding, body hash; shared with the client)
+- `tests/FamilyHome.Shared.Tests/StepUpContractsTests.cs` (new)
 - `src/FamilyHome.Server/Data/FamilyHomeDbContext.cs`
 - `src/FamilyHome.Server/Security/CertificateAuthorityProvider.cs` (only `SecurityOptions.RelyingPartyId`)
 - `src/FamilyHome.Server/Security/SecurityExtensions.cs` (only the start-up check for `RelyingPartyId`)
 - `src/FamilyHome.Server/Auth/PasskeyService.cs` (new)
-- `src/FamilyHome.Server/Auth/StepUp.cs` (new: endpoint, filter, `RequireStepUp` extension, header DTO)
+- `src/FamilyHome.Server/Auth/StepUp.cs` (new: endpoint, filter, `RequireStepUp` extension)
 - `src/FamilyHome.Server/Auth/WebAuthnChallengeCleanup.cs` (new hosted service)
 - `src/FamilyHome.Server/Program.cs` (registrations and `MapStepUpEndpoints()` only; do not change the middleware order)
 - `src/FamilyHome.Server/appsettings.json`, `src/FamilyHome.Server/appsettings.Development.json` (`RelyingPartyId`)
@@ -150,11 +152,18 @@ public class WebAuthnChallenge
 - Check: build succeeds. `grep -rn "DateTime.*Now\|new HttpClient" src/FamilyHome.Server/Auth` → no output.
 
 ### Step 5: Step-up endpoint and filter
+- Do: create `src/FamilyHome.Shared/Api/StepUpContracts.cs`, used by server and client (work package `225cf580` builds the client on it):
+  - `StepUpBeginRequest(string Action, string? ResourceId, string BodyHash)` and `StepUpBeginResponse(Guid ChallengeId, string AssertionOptionsJson)`.
+  - `StepUpHeader.Name = "X-FamilyHome-StepUp"`, `StepUpHeader.MaxLength = 8192`.
+  - `StepUpHeader.Encode(Guid challengeId, string assertionJson)` and `StepUpHeader.TryDecode(string value, out Guid challengeId, out string assertionJson)`: base64url without padding of `{ "challengeId": …, "assertion": … }`.
+  - `StepUpBodyHash.Compute(ReadOnlySpan<byte> body)` → base64url SHA-256.
+  - No dependency on `Fido2` (the assertion stays a JSON string in `Shared`).
+  - `tests/FamilyHome.Shared.Tests/StepUpContractsTests.cs`: round trip, invalid base64url, invalid JSON, too long, empty body hash = hash of zero bytes, fixed test vectors (also used by the server tests).
 - Do: create `src/FamilyHome.Server/Auth/StepUp.cs` with:
   - `MapStepUpEndpoints()`: `POST /api/v1/stepup/begin` in a group with `RequireAuthorization()` and `RequireRateLimiting(SecurityExtensions.AuthRateLimitPolicy)`.
-    - Request: `StepUpBeginRequest(string Action, string? ResourceId, string BodyHash)`.
+    - Request: `StepUpBeginRequest` from `Shared`.
     - Validation: `Action` matches `^[a-z][a-z0-9.-]{1,63}$`, `ResourceId` has at most 64 characters, `BodyHash` is exactly 32 bytes after base64url decoding; otherwise `400`.
-    - Response: the challenge ID and the assertion options.
+    - Response: `StepUpBeginResponse` (challenge ID and the assertion options as JSON).
   - The extension `RouteHandlerBuilder RequireStepUp(this RouteHandlerBuilder builder, string action, Func<HttpContext, string?>? resourceId = null)`, which adds an endpoint filter with the behaviour from "Background and decisions".
     - The header is limited to 8 KB.
     - The body hash is computed as described there.

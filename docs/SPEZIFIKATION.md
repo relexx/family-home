@@ -10,7 +10,7 @@ FamilyHome ist eine Familien-App für Android mit eigenem Server und Live-Sync. 
 
 | Thema | Anforderung |
 |---|---|
-| Plattform | Android, Mindestversion **Android 13 (API 33)**, Ziel-API 36 |
+| Plattform | Android, Mindestversion **Android 14 (API 34)**, Ziel-API 36. Erst ab Android 14 nutzt der Credential Manager den Passkey-Dienst des Systems, sodass die App ohne Google-Play-Services-Bibliothek auskommt (Kap. 8) |
 | App-Stack | **Avalonia 12** (C#/XAML, MVVM mit CommunityToolkit.Mvvm), Android-Kopfprojekt für Plattformfunktionen, Desktop-Kopfprojekt nur für schnelle Entwicklung |
 | Server | **ASP.NET Core 10** + **SignalR** (Live-Sync) + **EF Core** + **PostgreSQL**, als Docker-Container |
 | Gemeinsamer Code | `FamilyHome.Shared`: Modelle, DTOs, Sync-Verträge, Wiederholungslogik |
@@ -509,7 +509,7 @@ Prinzipien: einhändig bedienbar, schnelles Erfassen (Einkaufseintrag in einer Z
 | Externe Apps | `PackageManager.GetLaunchIntentForPackage`; `<queries>` im Manifest für Paket-Sichtbarkeit. Keine freien Intent-URIs (Kap. 2.4) |
 | App-Sperre | `BiometricPrompt`; für private Inhalte und Notfallkarte wahlweise nur `BIOMETRIC_STRONG` (Kap. 5.1) |
 | Varianten | Ein Code, zwei Builds über `-p:Distribution=Play\|Direct`. **Play:** Updates über Play (In-App-Updates-API für Pflicht-Updates), kein `REQUEST_INSTALL_PACKAGES`. **Direct** (GitHub Releases): eigener Selbst-Updater mit Ed25519-signiertem Manifest, Installation per `PackageInstaller`-Session, nach dem ersten Update still (SICHERHEIT.md, Kap. 5.1) |
-| Passkeys | AndroidX Credential Manager. Die Relying-Party-ID ist die Domain des Familien-Servers, der `/.well-known/assetlinks.json` automatisch ausliefert |
+| Passkeys | AndroidX Credential Manager (`Xamarin.AndroidX.Credentials`) **ohne** `credentials-play-services-auth`, also ohne Google-SDK. Der Nutzer wählt den Passkey-Anbieter selbst (Google Passwortmanager, Bitwarden, 1Password …) oder einen Hardware-Sicherheitsschlüssel. Hat ein Gerät keinen Anbieter, sagt die App das klar und nennt diese Alternativen; eine Anmeldung ohne Passkey gibt es für Erwachsene nicht. Die Relying-Party-ID ist die Domain des Familien-Servers, der `/.well-known/assetlinks.json` automatisch ausliefert |
 | Gerätezertifikat | Schlüssel im Android Keystore (StrongBox, falls vorhanden), CSR beim Beitritt, mTLS über `AndroidMessageHandler` mit eigenem `KeyManager`; SignalR über Server-Sent Events (Spike in Phase 0) |
 | Play-Richtlinien | `USE_EXACT_ALARM` als Kalender-Kernfunktion deklarieren. Zielgruppe „Eltern“ (Familien-Richtlinie prüfen, da Kinder die App mitnutzen). Datensicherheits-Formular: keine Datenweitergabe, kein Tracking |
 | Härtung | `network_security_config` ohne Klartext, `allowBackup=false`, `FLAG_SECURE` auf sensiblen Screens (Notfallkarte, private Listen und Termine, Einladungs-QR, Wiederherstellungscode), nur nötige Komponenten exportiert, Join-Deep-Links zeigen den Server und verlangen eine Bestätigung. Eingabefelder für private und sensible Inhalte mit `IME_FLAG_NO_PERSONALIZED_LEARNING` (Tastatur-Apps lernen nicht mit). Bestätigungsdialoge (Beitritt, Step-up, Wiederherstellung) mit `filterTouchesWhenObscured` gegen Overlays |
@@ -581,7 +581,7 @@ intern   GET  /health                 nur im Container-Netz (Docker-Healthcheck)
 - Projektwebsite, Patreon-Seite
 - Ist ein Patreon-Link **in der Play-Variante** mit der Play-Zahlungsrichtlinie vereinbar? Bis zur Klärung steht er nur in der Direct-Variante, im README und auf der Website
 - F-Droid: Unterstützt deren Build-Infrastruktur .NET Android? Sind reproduzierbare Builds machbar?
-- Eigener Testserver für die Entwicklung (Homeserver/NAS/VPS mit Domain und Portfreigabe 443)
+- Eigener Testserver für die Entwicklung (Homeserver/NAS/VPS mit Domain und Portfreigabe 443). Er ist auch Voraussetzung für die manuelle Prüfung von Passkeys auf einem echten Gerät, weil Android Passkeys nur für eine Domain mit passender `assetlinks.json` anlegt
 - Bundesland für die Feiertage und die Quelle für das Schulferien-ICS
 - Gibt es bereits einen CalDAV-Server (Nextcloud o. ä.) für erste Integrationstests? Im DevContainer läuft zum Testen ein **Radicale**.
 - Welche Familienmitglieder bekommen Geräte bzw. Accounts (für Seed-/Testdaten)
