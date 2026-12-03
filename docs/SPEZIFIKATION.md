@@ -37,7 +37,7 @@ FamilyHome ist eine Familien-App für Android mit eigenem Server und Live-Sync. 
 - **Ansichten:** Monat, Woche, 3 Tage, Tag, Agenda (Liste). Zwischen den Ansichten wechselt man per Wischgeste bzw. Umschalter.
 - **Mehrere Kalender** pro Familie, jeweils mit Farbe und Quelle (Server oder CalDAV-Collection). Kalender lassen sich ein- und ausblenden.
 - **Kategorien** (zum Beispiel Schule, Sport, Arzt, Feier) mit Icon und Farbe. Kategorien sind familienweit und unabhängig vom Kalender.
-- **Sichtbarkeit** wie bei Listen (Kap. 2.2): `Family` (Standard), `ParentsOnly` oder `Private`. Einen privaten Termin sehen nur der Account, der ihn angelegt hat, und die Accounts der teilnehmenden Personen. Termine mit `ParentsOnly` oder `Private` liegen immer in einem Server-Kalender, nie in einem CalDAV-Kalender (Kap. 4.5).
+- **Sichtbarkeit** wie bei Listen (Kap. 2.2): `Family` (Standard), `ParentsOnly` oder `Private`. Einen privaten Termin sehen nur der Account, der ihn angelegt hat, und die Accounts der teilnehmenden Personen. Bearbeiten, löschen und die Sichtbarkeit ändern darf bei einem privaten Termin nur, wer ihn angelegt hat; Teilnehmende lesen nur. Ob Kinder private Termine anlegen dürfen, legt die Server-Einstellung `ChildrenMayCreatePrivateEvents` fest (Standard: aus). Kinder legen nie `ParentsOnly`-Termine an. Termine mit `ParentsOnly` oder `Private` liegen immer in einem Server-Kalender, nie in einem CalDAV-Kalender (Kap. 4.5).
 - **Personenzuordnung:** Ein Termin hat 0..n teilnehmende Personen. Jede Person hat eine Farbe, und es gibt einen Filter nach Person.
 - **Fahrdienst:** optional ein Feld „bringt“ und eines „holt ab“ (jeweils eine Person, auch externe aus dem People-Graph).
 - **Wiederholungen** nach RFC 5545 (RRULE, EXDATE, Ausnahmen per RECURRENCE-ID), damit es verlustfrei zu CalDAV passt.
@@ -54,7 +54,7 @@ FamilyHome deckt Familienlisten **und** persönliche Aufgaben ab. Was nicht ausd
 - **Sichtbarkeit** pro Liste:
   - `Family`: alle Familienmitglieder (Standard);
   - `ParentsOnly`: nur Eltern;
-  - `Private`: nur der Account, der die Liste angelegt hat. **Auch Eltern sehen fremde private Listen nicht.** Ob Kinder private Listen anlegen dürfen, legt die Server-Einstellung `ChildrenMayCreatePrivateLists` fest (Standard: aus). Wird sie abgeschaltet, bleiben bestehende private Listen privat; es entstehen nur keine neuen.
+  - `Private`: nur der Account, der die Liste angelegt hat. **Auch Eltern sehen fremde private Listen nicht.** Verwalten und die Sichtbarkeit ändern darf bei einer privaten Liste nur, wer sie angelegt hat. Ob Kinder private Listen anlegen dürfen, legt die Server-Einstellung `ChildrenMayCreatePrivateLists` fest (Standard: aus). Wird sie abgeschaltet, bleiben bestehende private Listen privat; es entstehen nur keine neuen.
   - Einträge, Erinnerungen und Kalender-Verknüpfungen erben die Sichtbarkeit ihrer Liste. Wechselt die Sichtbarkeit, entzieht der Server die Liste den Geräten, die sie nicht mehr sehen dürfen (Kap. 4.3).
   - „Privat“ schützt vor anderen Accounts, nicht vor dem Betreiber des Servers (Kap. 5.3). Bei Kindern ohne Passkey schützt es nur vor Geschwistern, weil die Eltern neue Geräte an das Kinderkonto binden (Kap. 5.1); die App sagt das beim Anlegen.
 - **Papierkorb:** Gelöschte Listen bleiben 30 Tage wiederherstellbar. Wiederherstellen darf, wer die Liste löschen durfte.
@@ -269,16 +269,18 @@ public interface IPlatformServices
 | Aktion | Eltern | Kind |
 |---|---|---|
 | Termine sehen | alle außer fremden privaten, an denen es nicht teilnimmt | `Family`-Termine, eigene und private, an denen es teilnimmt; keine `ParentsOnly`-Termine |
-| Termine anlegen/ändern | alle | eigene + solche, an denen es teilnimmt (konfigurierbar) |
-| Termine löschen | alle | nur selbst angelegte |
+| Termine anlegen/ändern | alle sichtbaren; fremde private nicht | eigene + solche, an denen es teilnimmt (konfigurierbar); fremde private nicht |
+| Termine löschen | alle sichtbaren; fremde private nicht | nur selbst angelegte |
+| Eigene Termine anlegen | ja, jede Sichtbarkeit | ja; `Private` nur, wenn `ChildrenMayCreatePrivateEvents` an ist; nie `ParentsOnly` |
+| Sichtbarkeit ändern | eigene Objekte frei; fremde nicht private zwischen `Family` und `ParentsOnly`; nach oder von `Private` nur der Ersteller | eigene Objekte zwischen `Family` und `Private` (gemäß Einstellung) |
 | Todo-Listen sehen | alle außer fremden privaten | `Family`-Listen und eigene; keine `ParentsOnly`- und keine fremden privaten |
 | Todo-Einträge abhaken | in allen sichtbaren Listen | in allen sichtbaren Listen |
 | Todo-Einträge anlegen | in allen sichtbaren Listen | Einkauf + eigene Listen |
-| Eigene Listen anlegen | ja, jede Sichtbarkeit | ja; `Private` nur, wenn `ChildrenMayCreatePrivateLists` an ist |
+| Eigene Listen anlegen | ja, jede Sichtbarkeit | ja; `Private` nur, wenn `ChildrenMayCreatePrivateLists` an ist; nie `ParentsOnly` |
 | Fremde Listen, Kategorien, Vorlagen verwalten | ja (außer fremden privaten) | nein |
 | Aufräumfrist einer Liste einstellen | alle sichtbaren Listen | nur eigene Listen |
 | Liste aus dem Papierkorb wiederherstellen | wer sie löschen durfte | wer sie löschen durfte |
-| Einstellung „Kinder dürfen private Listen anlegen“ | ja | nein |
+| Einstellungen „Kinder dürfen private Listen anlegen“ und „… private Termine anlegen“ | ja | nein |
 | Export einer Liste | sichtbare Listen, mit Step-up | sichtbare Listen, mit Step-up (Richtlinie „Streng“: nur Eltern) |
 | Termin-Kategorien verwalten | ja | nein |
 | Personen/Graph bearbeiten | ja | nur lesen (Phase 2) |
@@ -369,7 +371,7 @@ Der Wiederherstellungscode ist einmalig nutzbar, wird als Hash gespeichert und n
 
 ### 5.5 Sicherheitsrichtlinie
 
-Die Familie wählt eine **Voreinstellung** und kann einzelne Punkte anpassen. Der Server speichert die Richtlinie und setzt sie durch. Ändern dürfen sie nur Admins, jede Änderung mit Step-up. Eine Ausnahme ist die Einstellung „Kinder dürfen private Listen anlegen“; sie stellen die Eltern ein (Kap. 5.2).
+Die Familie wählt eine **Voreinstellung** und kann einzelne Punkte anpassen. Der Server speichert die Richtlinie und setzt sie durch. Ändern dürfen sie nur Admins, jede Änderung mit Step-up. Ausnahmen sind die Einstellungen „Kinder dürfen private Listen anlegen“ und „Kinder dürfen private Termine anlegen“; sie stellen die Eltern ein (Kap. 5.2).
 
 - **Verschärfen wirkt sofort.**
 - **Lockern wirkt erst nach der aktuell geltenden Frist der Stufe 2b** (bei „Ausgewogen“ 72 h). Alle Admins werden benachrichtigt, und jeder Admin kann widersprechen. Sonst könnte man jede Schutzmaßnahme erst abschalten und dann ausnutzen.
@@ -395,6 +397,7 @@ Die Familie wählt eine **Voreinstellung** und kann einzelne Punkte anpassen. De
 | `Family`-Inhalte auf dem Sperrbildschirm | zeigen / ausblenden | ausblenden | zeigen | zeigen |
 | Nur hardwaregestützte Geräte | an / aus | an | aus | aus |
 | Kinder dürfen private Listen anlegen | an / aus | aus | aus | an |
+| Kinder dürfen private Termine anlegen | an / aus | aus | aus | an |
 | Server-Updates übernehmen (Sicherheits-Releases immer sofort) | sofort / nach 48 h / nach 7 Tagen | 48 h | 48 h | sofort |
 | Aufbewahrung des Audit-Logs | 90 Tage / 1 Jahr / unbegrenzt | unbegrenzt | 1 Jahr | 90 Tage |
 
@@ -418,7 +421,7 @@ Gemeinsame Basisfelder jeder synchronisierten Entität:
 
 ```
 FamilySettings  Name, TimeZone, Bundesland (für Feiertage),
-                ChildrenMayCreatePrivateLists                       (genau ein Datensatz)
+                ChildrenMayCreatePrivateLists, ChildrenMayCreatePrivateEvents   (genau ein Datensatz)
 AccountPreferences  AccountId, SnoozeEnabled, AppLockEnabled, BiometricOnlyForPrivate
                                                                    (nur für den eigenen Account sichtbar)
 Person          DisplayName, Color, Birthday?, IsFamilyMember, AccountId?
