@@ -236,7 +236,7 @@ public interface IPlatformServices
   - Ein Elternteil kann Admin sein. Kinder sind **nie** Admin.
   - **Reine Admin-Konten** (Rolle `None` + Admin) sind für Personen gedacht, die den Server betreuen, aber nicht zur Familie gehören. Sie erhalten über die API **keine Inhalte** (Termine, Listen, Personen, Notfallkarte usw.), sondern nur Konten, Geräte, Richtlinie und Audit-Log. Sie können deshalb auch keine Datenflüsse einrichten (Quellen, Export). Wer Zugriff auf den Host hat, sieht trotzdem die Datenbank (SICHERHEIT.md Kap. 1, Restrisiko „Betreiber“).
   - Wichtig: Wer Konten zurücksetzen darf, kann ein Konto übernehmen und dann dessen Inhalte sehen. Das lässt sich nicht verhindern, nur erschweren und sichtbar machen (Kap. 5.4: Stufen, R1–R4, Alarm an alle Admins, Audit-Log, Banner).
-  - Ein Admin kann sich nicht selbst zurücksetzen (dafür Kap. 5.4, Stufe 3). Empfohlen sind mindestens **zwei Admins**; mit nur einem zeigt die App dauerhaft den Hinweis „Zweiten Admin einrichten“, erzwingt ihn aber nicht.
+  - Ein Admin kann sich nicht selbst zurücksetzen (dafür Kap. 5.4, Stufe 3). **Der letzte aktive Admin** kann das Admin-Recht nie verlieren, nicht zum Kind herabgestuft und nicht deaktiviert werden; der Server verweigert das. Empfohlen sind mindestens **zwei Admins**; mit nur einem zeigt die App dauerhaft den Hinweis „Zweiten Admin einrichten“, erzwingt ihn aber nicht.
 - **Ersteinrichtung:**
   - Der erste Start des Servers erzeugt die Familien-CA und einen Einrichtungscode im Log.
   - Mit dem Code legt man das erste Konto samt Passkey an. Es ist **Elternteil und Admin**. Man erhält einmalig einen **Wiederherstellungscode** zum Ausdrucken.
