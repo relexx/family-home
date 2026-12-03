@@ -53,6 +53,7 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
   - Der Server erzeugt eine Challenge, gebunden an Gerät, Konto, Aktion, Ressource und den SHA-256 des Request-Bodys (2 min, einmalig).
   - Die signierte Antwort des Passkeys reist im Header der kritischen Anfrage mit. Bestätigt wird also genau das, was ausgeführt wird; ein manipulierter Client kann die Parameter nicht nachträglich tauschen.
   - Verlangt wird immer User Verification. Ein zurückgedrehter Signaturzähler wird abgelehnt und gemeldet; Zähler 0 (synchronisierte Passkeys) ist erlaubt.
+  - Der Passkey-Dialog des Systems zeigt nur die Domain. Deshalb zeigt die App **vorher** einen eigenen Bestätigungsdialog mit dem, was freigegeben wird („Einladung anlegen“, „Gerät bestätigen“ …). Der Text stammt aus einer **lokalen Liste** bekannter Aktionen, nie vom Server; eine unbekannte Aktion bricht ab. Der Dialog nutzt `filterTouchesWhenObscured`.
 - **User Handle:** Der Passkey kennt das Konto nur über 32 Zufallsbytes, nicht über die Konto-ID (die GUID v7 enthält den Erstellungszeitpunkt). Bei jedem Zurücksetzen wird ein neuer Wert erzeugt, alte Passkeys passen dann nicht mehr. Im Passwortmanager erscheint nur der Anzeigename, kein Familienname, weil synchronisierte Passkeys beim Cloud-Anbieter liegen.
 - **Passkeys bei Selbst-Hosting:** Die Relying-Party-ID ist die Domain des Familien-Servers. Der Server liefert dazu automatisch `/.well-known/assetlinks.json` mit den Signatur-Fingerabdrücken der offiziellen App-Builds (Play- und GitHub-Signatur).
 - **Admin ist ein Zusatzrecht, kein eigener Zugang** (SPEZIFIKATION.md Kap. 5.1):
@@ -85,14 +86,18 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
 - **Einladungen:**
   - einmalig nutzbar, 48 h gültig, als Hash gespeichert; der QR-Code trägt mindestens 128 Bit, nach 5 Fehlversuchen insgesamt (nicht nur pro IP) ist die Einladung ungültig;
   - eine Einladung legt immer ein neues Konto an (Ausnahme: neue Geräte für Kinder ohne Passkey); ein weiteres Gerät für ein bestehendes Konto braucht dessen Passkey;
-  - der Beitritt wird erst wirksam, wenn ein Admin ihn bestätigt (bei Kindern auch ein Elternteil; Vier-Augen-Prinzip), und zwar mit einem **sechsstelligen Vergleichscode**, den beide Geräte anzeigen. Das deckt auf, wenn jemand eine abfotografierte oder im Messenger weitergeleitete Einladung schneller eingelöst hat;
-  - der QR-Code enthält den **SPKI-Fingerabdruck des Server-TLS-Schlüssels** und den Fingerabdruck der Familien-CA, damit die App von Anfang an nur mit dem richtigen Server spricht.
+  - der Beitritt wird erst wirksam, wenn ein Admin ihn bestätigt (bei Kindern auch ein Elternteil; Vier-Augen-Prinzip), und zwar mit einem **sechsstelligen Vergleichscode**: Das neue Gerät zeigt ihn, die bestätigende Person tippt ihn ein (3 Versuche). Das deckt auf, wenn jemand eine abfotografierte oder im Messenger weitergeleitete Einladung schneller eingelöst hat;
+  - der Einladungscode wird nur in der App eingelesen (eigener QR-Scanner oder Eingabe). Ein `familyhome://join`-Link öffnet höchstens die App mit dem Hinweis, den QR-Code dort zu scannen; den Code aus dem Link übernimmt die App nie, denn jede andere App kann das Custom Scheme ebenfalls registrieren und den Link abfangen;
+  - **ab Phase 1** enthält der QR-Code zusätzlich den **SPKI-Fingerabdruck des Server-TLS-Schlüssels** und den Fingerabdruck der Familien-CA, damit die App von Anfang an nur mit dem richtigen Server spricht (Kap. 3.2). Bis dahin verlässt sich der Beitritt auf die System-CAs;
+  - ein wartendes Gerät erhält ein Zertifikat nur für die Wartefrist (48 h) und erreicht damit nur den eigenen Status; nach der Bestätigung erneuert es auf die normale Laufzeit;
+  - reine Admin-Konten sehen beim Einladen eine Personenliste mit nur ID, Anzeigename, Erstellungsdatum, Rolle und Status, keine weiteren Inhalte.
 
 ### 2.3 Autorisierung
 - **Prüfung pro Objekt auf dem Server** mit `PermissionRules`, deny by default. Was die UI ausblendet, ist keine Sicherheitsmaßnahme.
 - **Ein automatischer Test über alle registrierten Endpunkte** stellt sicher, dass jeder Endpunkt Autorisierung verlangt. Ausnahmen stehen auf einer kleinen, explizit gepflegten Liste (Kap. 7.2).
 - **Getrennte DB-Rollen:** `familyhome_migrator` (DDL, nur beim Update) und `familyhome_app` (nur DML auf die App-Tabellen, kein Owner). Es gibt eine Familie pro Server, deshalb ist keine Mandantentrennung nötig.
 - **Audit-Log** (nur anhängen): Beitritte, Geräte, Rollen, Rechteverweigerungen, Step-ups, Wiederherstellungen, Quellen-Änderungen, Exporte und das Öffnen der Notfallkarte. Es enthält nur IDs und die Aktion, **keine Inhalte** (keine Titel privater Listen). Alle Admins sehen es in der App und werden bei kritischen Ereignissen benachrichtigt; löschen kann es in der App niemand. Die Aufbewahrungsdauer legt die Sicherheitsrichtlinie fest.
+- **Sync:** Pull filtert schon die ChangeLog-Einträge nach Sichtbarkeit, sodass ein Gerät auch Typ, ID und Löschstatus privater Objekte anderer nicht erfährt. Die Geräte-ID nimmt der Server nur aus dem Zertifikat, nie aus dem Request-Body.
 - **Patches:** Besitz- und Metadaten (`CreatedBy`, `UpdatedBy`, `Seq` …) setzt der Server selbst. Felder, die Zugehörigkeit oder Sichtbarkeit bestimmen, ändert ein Patch nur, wenn das Recht auf dem alten und dem neuen Zustand besteht (SPEZIFIKATION.md Kap. 4.2).
 
 ---
@@ -118,7 +123,8 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
   - die Join-Endpunkte. Sie antworten nur, solange eine Einladung offen ist (sonst 404), sind stark rate-limitiert und verlangen einen Einmal-Code (5 Fehlversuche pro Einladung). Das neue Gerät erhält sofort sein Zertifikat, erreicht damit bis zur Bestätigung aber nur `/info` und `/enrollment/status` (Default-Policy des Servers verlangt ein bestätigtes Gerät);
   - der Wiederherstellungs-Endpunkt (Code mit Frist oder kurzlebiges Token einer Präsenz-Zeremonie, Wiederfreischaltung per Passkey; Rate Limit auch pro Konto);
   - Caddy selbst (TLS- und HTTP-Parser vor jeder Authentifizierung), deshalb per Digest gepinnt und wöchentlich aktualisiert.
-- **Rate Limits:** pro IP-Adresse und zusätzlich **global** pro Einladung, Setup-Code und Wiederherstellung, weil sich Grenzen pro IP über IPv6-Präfixe und Botnetze umgehen lassen.
+- **Rate Limits:** pro IP-Adresse (IPv6 zusammengefasst je /64-Präfix, weil ein Anschluss meist ein ganzes /64 hat) und zusätzlich **global** pro Einladung, Setup-Code und Wiederherstellung, weil sich Grenzen pro IP über Botnetze umgehen lassen.
+- **Größenlimit:** Anfragen an die öffentlichen Endpunkte sind auf 64 KB begrenzt (Caddy und Server), damit vor jeder Authentisierung kein großer Body geparst wird.
 - **Auffindbarkeit:** Let's Encrypt trägt jeden Hostnamen in öffentliche Certificate-Transparency-Logs ein, und `assetlinks.json` verrät, dass dort ein FamilyHome-Server läuft. Die Installationsanleitung empfiehlt deshalb einen Hostnamen, der nichts über die Familie verrät (nicht „mueller-familie…“), und bietet optional ein Wildcard-Zertifikat per DNS-Challenge an. Gegen Massenausnutzung einer Lücke helfen nur schnelle Updates (Kap. 5.2).
 - **Ausgehende Verbindungen des Servers** (CalDAV, ICS, Attestation-Widerrufsliste) nur per `https`. Ziele in privaten, Loopback- und Link-Local-Netzen sowie Docker-Host und interne Docker-Netze sind gesperrt, außer ein Elternteil gibt ein Ziel im Heimnetz ausdrücklich mit Step-up frei (SSRF-Schutz, SPEZIFIKATION.md Kap. 4.5).
 - **Header-Fälschung ausgeschlossen:** Der Server akzeptiert den Zertifikat-Header nur aus dem internen Proxy-Netz. Caddy überschreibt bzw. entfernt den Header bei jeder Anfrage.
@@ -138,13 +144,13 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 
 | Ort | Schutz |
 |---|---|
-| Gerät | Lokale DB mit **SQLCipher** verschlüsselt (ab Phase 1), der Schlüssel liegt im Android Keystore. `allowBackup=false` und `dataExtractionRules` schließen Cloud-Backups aus. App-Sperre (Kap. 2.2). `FLAG_SECURE` auf sensiblen Screens (Notfallkarte, private Listen und Termine, Einladungs-QR, Wiederherstellungscode). Gesperrte Geräte löschen ihre lokalen Daten |
+| Gerät | Lokale DB mit **SQLCipher** verschlüsselt (ab Phase 1), der Schlüssel liegt im Android Keystore. Der sichere Schlüsselspeicher der App (`ISecureStorage`) verschlüsselt mit einem Keystore-Schlüssel (AES-GCM); bis das umgesetzt ist, darf dort nichts Vertrauliches abgelegt werden. `allowBackup=false` und `dataExtractionRules` schließen Cloud-Backups aus. App-Sperre (Kap. 2.2). `FLAG_SECURE` auf sensiblen Screens (Notfallkarte, private Listen und Termine, Einladungs-QR, Wiederherstellungscode). Gesperrte Geräte löschen ihre lokalen Daten |
 | Android-System | Benachrichtigungen zu privaten und sensiblen Inhalten ohne Inhalt auf dem Sperrbildschirm (`VISIBILITY_PRIVATE`). Sensible Eingabefelder mit `IME_FLAG_NO_PERSONALIZED_LEARNING`, damit Tastatur-Apps nicht mitlernen. Widgets ohne private Inhalte. Bestätigungsdialoge mit `filterTouchesWhenObscured` |
 | Fotos und Anhänge | EXIF-Metadaten (insbesondere GPS) werden beim Speichern entfernt |
 | Export | Nur mit Step-up, Audit-Log ohne Inhalt, Ablage über das Storage Access Framework, Hinweis „Datei ist unverschlüsselt“ |
 | Externe DAV-Anbieter | Private und `ParentsOnly`-Objekte gehen nie dorthin; `X-FAMILYHOME-*`-Felder nur auf ausdrücklichen Wunsch pro Quelle |
 | Server-DB | Feldverschlüsselung für Allergien, Notfallkarte und DAV-Passwörter (Data Protection; der Schlüsselring liegt außerhalb der DB in einem eigenen Volume). Der Schlüsselring selbst ist auf dem Host nicht zusätzlich verschlüsselt: Die Feldverschlüsselung schützt also, wenn **nur** die DB bzw. ein DB-Dump abfließt, nicht bei Zugriff auf den ganzen Host. Empfehlung an Selbst-Hoster: Datenträgerverschlüsselung (LUKS) |
-| Familien-CA | Privater Schlüssel mit Data Protection verschlüsselt. Nur das öffentliche CA-Zertifikat wird für Caddy exportiert |
+| Familien-CA | Privater Schlüssel mit Data Protection verschlüsselt. Nur das öffentliche CA-Zertifikat wird für Caddy exportiert. Der Name der CA ist neutral (zufällige Kennung, kein Familienname), weil Caddy ihn im TLS-Handshake jedem Client mitteilt. **Offen vor Phase 1:** Ablauf für einen CA-Wechsel (neue CA, beide im Trust-Pool von Caddy, Geräte erneuern auf die neue) |
 | Backups | **Soll (Phase 1):** täglich `pg_dump` plus Data-Protection-Schlüssel, mit **restic** verschlüsselt, Ziel konfigurierbar, wöchentlich ein automatischer Restore-Test. **Ist:** `update.sh` legt vor jedem Update einen unverschlüsselten `pg_dump` in `deploy/backups` ab, ohne Schlüssel und ohne Rotation. Bis Phase 1 muss das Verzeichnis `700` und die Dumps `600` sein (nur root), alte Dumps werden rotiert |
 | Logs | Keine personenbezogenen Inhalte (nur IDs), 30 Tage Aufbewahrung |
 | Telemetrie | Keine. **Keine Werbe-, Tracking- oder Analyse-SDKs**, auch keine Absturz-Telemetrie von Drittanbietern |
@@ -158,7 +164,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 | Kanal | Updates | Besonderheiten |
 |---|---|---|
 | **Google Play** | über Play; erzwungene Updates per Play In-App-Updates-API | Play verbietet Selbst-Updates außerhalb von Play. Diese Variante hat deshalb kein `REQUEST_INSTALL_PACKAGES` und keinen eigenen Updater. `USE_EXACT_ALARM` wird in der Play Console als Kalender-Kernfunktion deklariert |
-| **GitHub Releases** (direkt) | **eigener Selbst-Updater** | Update-Manifest mit **Ed25519-Signatur** (öffentlicher Schlüssel in der App) plus SHA-256 der APK. Android prüft zusätzlich dasselbe Signaturzertifikat. Installation per `PackageInstaller`-Session; nach dem ersten bestätigten Update still (`USER_ACTION_NOT_REQUIRED`, Android 12+) |
+| **GitHub Releases** (direkt) | **eigener Selbst-Updater** | Update-Manifest mit **Ed25519-Signatur** (öffentlicher Schlüssel in der App) plus SHA-256 der APK; **ab Phase 1** mit Ausstellungs- und Ablaufdatum, damit niemand dauerhaft ein altes Manifest ausliefern und Updates so unterdrücken kann. Android prüft zusätzlich dasselbe Signaturzertifikat. Installation per `PackageInstaller`-Session; nach dem ersten bestätigten Update still (`USER_ACTION_NOT_REQUIRED`, Android 12+) |
 | **F-Droid** (später) | über F-Droid | Setzt reproduzierbare Builds voraus. Ob F-Droid den .NET-Android-Build unterstützt, ist noch zu klären |
 
 - Beide Varianten entstehen aus **einem Code** über die Build-Eigenschaft `-p:Distribution=Play|Direct`. Sie unterscheiden sich nur bei Manifest-Berechtigungen und Updater.
@@ -181,7 +187,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
   4. Migration (**Ist:** noch nicht in `update.sh`; Migrationen müssen abwärtskompatibel sein, „expand/contract“, damit das vorige Image auf dem neuen Schema läuft. Sonst spielt der Rollback auch die DB aus dem Backup zurück);
   5. Rollout und Healthcheck;
   6. bei Fehlschlag automatischer Rollback.
-- **Gestaffelter Rollout:** `update.sh` übernimmt einen neuen Digest erst, wenn er 48 Stunden alt ist; Releases mit dem Label `security` sofort. Wird `main` oder das Konto des Maintainers kompromittiert, bleibt so Zeit zum Zurückziehen, bevor alle Familien das Image haben.
+- **Gestaffelter Rollout (Phase 1, noch nicht umgesetzt):** `update.sh` soll einen neuen Digest erst übernehmen, wenn er 48 Stunden alt ist; Releases mit dem Label `security` sofort. Wird `main` oder das Konto des Maintainers kompromittiert, bleibt so Zeit zum Zurückziehen, bevor alle Familien das Image haben.
 - **Ausbleibende Updates fallen auf:** Scheitert der wöchentliche Build, alarmiert die CI den Maintainer. Die App zeigt den Admins einen Hinweis, wenn das Server-Image älter als 14 Tage ist.
 - **Host:** `.env` gehört root und hat die Rechte `600`, weil `update.sh` sie als root einliest. Mitglieder der Gruppe `docker` sind faktisch root; die Anleitung sagt das.
 - **Sicherheitsfixes:** Releases mit dem Label `security` werden in der App den Admins angezeigt („Dein Server hat eine bekannte Lücke, Update verfügbar“). Die Grundlage dafür ist ein öffentliches, signiertes Advisory-Manifest im Repo.
@@ -226,7 +232,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 | `dependency-review.yml` | PR | Blockiert Abhängigkeiten mit Schwachstellen ab „moderate“ sowie inkompatible Lizenzen (GPL/AGPL; Apache-2.0-kompatibel bleiben) |
 | `container.yml` | Push `main`, wöchentlich | Multi-Arch-Image, **Grype-Scan** (bricht bei High/Critical ab), GHCR, cosign, SBOM, Provenance |
 | `devcontainer.yml` | Änderung an `.devcontainer/`, wöchentlich | DevContainer-Image bauen und Werkzeuge prüfen (.NET + Android-Workload, JDK, Android SDK) |
-| `release-android.yml` | Tag `v*` | Signierte APKs (Play/Direct), signiertes Update-Manifest, Provenance, GitHub Release |
+| `release-android.yml` | Tag `v*` (nur auf einem Commit von `main`) | Signierte APK, signiertes Update-Manifest, Provenance, GitHub Release. Getrennte Play-/Direct-Varianten (`-p:Distribution=…`) sind noch nicht umgesetzt |
 | `scorecard.yml` | wöchentlich | OpenSSF Scorecard |
 | Dependabot | täglich/wöchentlich | NuGet, Actions, Docker, Compose, DevContainer |
 
@@ -249,7 +255,7 @@ Jede Code- oder Architekturänderung muss dieses Gate durchlaufen, **lokal vor d
 
 ### 7.1 Bei Architektur- oder Schnittstellenänderungen zusätzlich (manuell, im PR dokumentiert)
 1. **Bedrohungsmodell fortschreiben:** In `docs/THREAT-MODEL.md` die neuen Datenflüsse, Vertrauensgrenzen und STRIDE-Risiken samt Gegenmaßnahmen eintragen.
-2. **Abgleich mit Standards:** Server/API gegen **OWASP ASVS 5.0 Level 2**, App gegen **OWASP MASVS v2 mit Testprofil MAS-L2** (Checkliste im PR-Template).
+2. **Abgleich mit Standards:** Server/API gegen **OWASP ASVS 5.0 Level 2**, für Authentisierung, Wiederherstellung, Kryptografie und PKI gegen **Level 3**; App gegen **OWASP MASVS v2 mit Testprofil MAS-L2** (Checkliste im PR-Template).
 3. **Datenschutz:** Neue personenbezogene Felder? Klassifizieren (normal/sensibel), Verschlüsselung und Sichtbarkeit (`PermissionRules`) festlegen, Löschkonzept beschreiben.
 4. **Review durch CODEOWNER.** Wer mit Claude arbeitet, lässt zusätzlich `/security-review` auf den Branch laufen und fügt das Ergebnis dem PR hinzu.
 
@@ -271,6 +277,7 @@ Jede Code- oder Architekturänderung muss dieses Gate durchlaufen, **lokal vor d
 
 ## 8. Entwicklungsumgebung & KI-Agent
 
+- **Ist-Stand (bis PR #23 gemergt ist):** Der DevContainer auf `main` hat über `docker-outside-of-docker` Zugriff auf den Docker-Daemon des Hosts (faktisch Root auf dem Host) und noch **keine** Egress-Firewall. KI-Agenten laufen dort deshalb nur ohne automatische Freigabe von Shell-Befehlen und verarbeiten keine fremden Inhalte. Die folgenden Punkte beschreiben den Soll-Stand.
 - Der DevContainer läuft ohne Zugriff auf Host-Geheimnisse und ohne SSH-Agent-Weiterleitung.
 - **Commit signing:** `.devcontainer/setup-signing.sh` creates a dedicated SSH key without a passphrase on the volume `git-signing` (once, kept across rebuilds) and configures git to sign every commit. The owner registers it on GitHub by hand as a *Signing Key*; the container may not register keys itself. "Verified" therefore means "created in the owner's DevContainer", not "written by the owner"; required checks and the owner's merge remain the control. Rotation: delete the volume, rebuild, register the new key, remove the old one on GitHub.
 - **Egress-Firewall** für den DevContainer (Phase 0), nach dem Vorbild der Referenz-DevContainer-Konfiguration von Anthropic. Ausgehend erlaubt sind nur nuget.org, `dl.google.com`/Google Maven, GitHub/GHCR, die Anthropic-API, npm/PyPI und die .NET-Download-Server.

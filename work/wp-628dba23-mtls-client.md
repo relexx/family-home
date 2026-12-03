@@ -219,6 +219,10 @@ public interface IDeviceIdentity
 - Record in the log: device model, Android version, StrongBox or TEE, result of each step.
 - If mTLS with the Keystore key does not work reliably → **stop** (the owner decides about the fallback from `docs/SICHERHEIT.md` Kap. 2.1).
 - Do: document the setup in the README developer section.
+  - Replace the sentence "Der Server muss vom Handy aus erreichbar sein. In der Entwicklung bedeutet das: die IP des Rechners und Port 5080, die von VS Code weitergeleitet werden." with this rule (security audit 2026-12-03, finding N11):
+    - VS Code forwards ports only to `localhost`, never to the LAN;
+    - the phone reaches the server only through the dev Caddy (mTLS) via `adb reverse tcp:8443 tcp:8443`;
+    - port 5080 (plain HTTP, no client certificate) is never reachable from the phone or the network.
 
 ## Checks (before the PR, all must pass)
 - [ ] `scripts/security-gate.sh` is green.

@@ -95,6 +95,10 @@ All decisions are settled with the owner; do not decide anything differently.
   - Authentication adds the claim `fh_device_approved` (`true`/`false`). The **default authorization policy** requires `true`.
   - Only `GET /api/v1/enrollment/status` and `GET /api/v1/info` use the named policy `AnyDeviceState` and accept a waiting device. Everything else, including the SignalR hub, is closed to it.
   - `enrollment/status` returns `EnrollmentStatusResponse(State)` with `Pending` or `Approved`. A rejected or expired device is deleted, so its next request fails authentication; the client reads that as "rejected or expired".
+  - **The certificate of a waiting device is only valid until the action's `ExpiresAt` (48 hours)**, not 7 days. `FamilyCertificateAuthority.IssueDeviceCertificate` gets an optional parameter `DateTimeOffset? notAfter`; it may only shorten the normal lifetime, never extend it.
+    - After approval the device renews through `/device/renew` (work package `628dba23`). That issues the normal 7-day certificate, and the client renews anyway because less than 3 days are left.
+    - A pending device cannot renew: `/device/renew` uses the default policy.
+  - **Inventory of the exception:** a test asserts that exactly `/api/v1/info` and `/api/v1/enrollment/status` carry the policy `AnyDeviceState`, the same way the existing test does for `PublicRoutes`. Any further use is a security change that needs the owner's decision.
 - **Join result:**
   - New account: the `Account` is created with the values of the invitation and its `WebAuthnUserHandle` from the enrollment, together with the `Passkey` (if required) and the waiting `Device`. `Person.AccountId` is set only on approval.
   - Existing child account: only the waiting `Device` is created.
@@ -111,6 +115,20 @@ All decisions are settled with the owner; do not decide anything differently.
     - write the audit entry `enrollment.approved`.
   - `POST /api/v1/security-actions/{id}/reject` has the same permissions and **no step-up**: it only removes access, like blocking a device. It deletes the waiting device and, if the account was created by this join and has no other device, the account and its passkeys. Audit entry: `enrollment.rejected`.
   - `GET /api/v1/security-actions` lists the pending actions the caller may decide (only `NewDevice` in this package) as `SecurityActionDto(Id, Kind, TargetAccountId, TargetDisplayName, TargetRole, TargetIsAdmin, DeviceName, RequestedAt, ExpiresAt)`.
+- **Person list for invitations:**
+  - `GET /api/v1/invitations/people` returns the family members (`Person.IsFamilyMember = true`, not deleted) as `InvitationPersonDto(Id, DisplayName, CreatedAt, Role?, Status)`, so that the inviter can pick `PersonId`.
+  - `Role` is the role of the linked account (`null` without an account).
+  - `Status` is `InvitationPersonStatus`: `NoAccount`, `InvitationOpen`, `WaitingForApproval`, `Active` or `Deactivated`.
+  - **Exactly these five fields and nothing else.** Admin-only accounts use this endpoint and must not receive any other content (no colour, birthday, contact data or account ID).
+  - Allowed for admins only (`PermissionRules.CanManageAccounts`); everyone else gets `403`. Parents do not need it: they only invite devices for existing child accounts, which they know from their synced data.
+  - No step-up (read only, no content beyond the five fields).
+- **Request size:** all public routes (`/setup/*`, `/join/*`) accept at most **64 KB** request bodies.
+  - Set this as endpoint metadata on the public group (`RequestSizeLimitAttribute(65536)` or equivalent); otherwise `413`.
+  - Caddy applies the same limit in the `@public` block (`request_body { max_size 64KB }`).
+  - The 10 MB global limit stays for authenticated routes.
+- **Rate limit partition:**
+  - The partition key of both rate limiters (`AuthRateLimitPolicy` and the global limiter) is the client address **reduced to its /64 prefix for IPv6** and the full address for IPv4. IPv4-mapped IPv6 addresses count as IPv4.
+  - Put this in one small static helper (`RateLimitPartition.KeyFor(IPAddress?)`) so that it can be tested.
 - **Notification:**
   - Whenever a `NewDevice` action is created or decided, the server sends the SignalR message `SecurityActionsChanged` (no payload) to the hub groups `admins` and `parents`.
   - `SyncHub.OnConnectedAsync` adds the connection to these groups from the claims.
@@ -156,6 +174,9 @@ Only these files may be changed or created in the PR (plus this work package fil
   - `src/FamilyHome.Server/Enrollment/SetupCodeCommand.cs` (new)
   - `src/FamilyHome.Server/Enrollment/EnrollmentCleanup.cs` (new)
   - `src/FamilyHome.Server/Data/FamilyHomeDbContext.cs`
+  - `src/FamilyHome.Server/Security/FamilyCertificateAuthority.cs` (only the optional `notAfter` parameter)
+  - `src/FamilyHome.Server/Security/SecurityExtensions.cs` (only the rate limit partition key)
+  - `src/FamilyHome.Server/Security/RateLimitPartition.cs` (new)
   - `src/FamilyHome.Server/Sync/SyncService.cs` (only `AppendServerChangeAsync` and the shared sequence allocation)
   - `src/FamilyHome.Server/Sync/SyncHub.cs` (groups only)
 - Shared:
@@ -164,10 +185,11 @@ Only these files may be changed or created in the PR (plus this work package fil
   - `src/FamilyHome.Shared/Security/PermissionRules.cs` (`CanApproveNewDevice`, `CanCreateInvitation`)
   - `src/FamilyHome.Shared/Sync/SyncHubMethods.cs` (constant `SecurityActionsChanged`)
 - Deployment:
-  - `deploy/Caddyfile`: the `@public` matcher lists the four new paths instead of `/api/v1/setup` and `/api/v1/join`;
-  - `.devcontainer/Caddyfile.dev`: the same change.
+  - `deploy/Caddyfile`: the `@public` matcher lists the four new paths instead of `/api/v1/setup` and `/api/v1/join`, and the `@public` block gets `request_body { max_size 64KB }`;
+  - `.devcontainer/Caddyfile.dev`: the same changes.
 - Tests:
-  - `tests/FamilyHome.Server.Tests/SetupTests.cs`, `InvitationTests.cs`, `JoinTests.cs`, `ApprovalTests.cs`, `EnrollmentCodesTests.cs` (all new)
+  - `tests/FamilyHome.Server.Tests/SetupTests.cs`, `InvitationTests.cs`, `JoinTests.cs`, `ApprovalTests.cs`, `EnrollmentCodesTests.cs`, `RateLimitPartitionTests.cs` (all new)
+  - `tests/FamilyHome.Server.Tests/FamilyCertificateAuthorityTests.cs` (`notAfter` cases)
   - `tests/FamilyHome.Server.Tests/EndpointSecurityTests.cs`
   - `tests/FamilyHome.Server.Tests/TestServerFactory.cs`
   - `tests/FamilyHome.Shared.Tests/PermissionRulesTests.cs`
@@ -226,7 +248,16 @@ If anything else has to change → **stop** (see below).
   - add the claim `fh_device_approved` from `Device.ApprovedAt`;
   - replace `AddAuthorization()` by a configuration whose `DefaultPolicy` requires an authenticated user and `fh_device_approved = true`, and add a named policy `AnyDeviceState` (authenticated user only). Leave `FallbackPolicy` unset; the endpoint inventory test already enforces explicit authorization.
   - Do not change the middleware order.
-- Do: `EndpointSecurityTests`: a waiting device gets `403` on a sync endpoint and on the hub negotiate endpoint, and `200` on `/info` and `/enrollment/status`.
+- Do: `EndpointSecurityTests`:
+  - a waiting device gets `403` on a sync endpoint, on the hub negotiate endpoint and on `/device/renew`, and `200` on `/info` and `/enrollment/status`;
+  - inventory test: exactly `/api/v1/info` and `/api/v1/enrollment/status` carry the policy `AnyDeviceState`.
+- Do: `RateLimitPartition.KeyFor` and its use in `SecurityExtensions`.
+  - `RateLimitPartitionTests`:
+    - two IPv6 addresses in the same /64 → same key; different /64 → different keys;
+    - IPv4 → full address; IPv4-mapped IPv6 → the IPv4 key;
+    - `null` → a fixed key.
+- Do: `IssueDeviceCertificate(csrPem, deviceId, notAfter = null)`.
+  - `FamilyCertificateAuthorityTests`: `notAfter` shortens the lifetime; a `notAfter` beyond 7 days is capped at 7 days; a `notAfter` in the past throws.
 - Check: all existing server tests green.
 
 ### Step 4: Setup
@@ -250,6 +281,11 @@ If anything else has to change → **stop** (see below).
 - Do: `InvitationEndpoints` and `PermissionRules.CanCreateInvitation(Actor actor, CreateInvitationRequest-like parameters)` as described.
 - Check: `InvitationTests.cs` and `PermissionRulesTests.cs`:
   - all permission combinations (admin parent, parent without admin, child, admin-only account);
+  - `GET /invitations/people`:
+    - admin and admin-only account → `200`; the JSON of each entry has **exactly** the properties `id`, `displayName`, `createdAt`, `role`, `status` (compare the property names, not just their presence);
+    - persons that are not family members and deleted persons are missing;
+    - every `Status` value occurs in one test case;
+    - parent without admin and child → `403`;
   - invariants (`None` without admin, `Child` with admin, `Parent` with `PasskeyRequired = false`, both `PersonId` and `NewPersonName`, a person who already has an account);
   - `TargetAccountId` pointing to a parent, to a child with a passkey, or to an inactive account;
   - step-up missing → `428`;
@@ -263,6 +299,8 @@ If anything else has to change → **stop** (see below).
   - the child without a passkey has no creation options, and its complete without an attestation succeeds;
   - a child with a passkey that sends no attestation → `400`;
   - after complete the device is waiting, the invitation is used up, and a second redeem → `400`;
+  - the certificate of the waiting device ends at the action's `ExpiresAt`;
+  - a body larger than 64 KB to any public route → `413`;
   - 5 wrong secrets lock the invitation, including the 5th try with the right secret afterwards;
   - an unknown lookup ID and a wrong secret answer identically;
   - with no open invitation, all `/join/*` routes → `404`;
@@ -274,6 +312,7 @@ If anything else has to change → **stop** (see below).
 - Do: `SecurityActionEndpoints`, `PermissionRules.CanApproveNewDevice`, `EnrollmentCleanup`, and the hub groups and message.
 - Check: `ApprovalTests.cs`:
   - an admin approves with the right code → the device works on sync, and `Person.AccountId` is set with a change log entry;
+  - after approval, `/device/renew` issues a 7-day certificate;
   - a parent approves a child → ok; a parent approves a parent or an admin → `403`; a child approves → `403`;
   - wrong code twice, then right → ok; three wrong → rejected, device and new account deleted, and the waiting device then gets `401` on `/enrollment/status`;
   - reject without step-up → ok; reject of a child device bound to an existing account keeps the account;
@@ -286,7 +325,7 @@ If anything else has to change → **stop** (see below).
 ## Checks (before the PR, all must pass)
 - [ ] `scripts/security-gate.sh` is green.
 - [ ] `DeviceEndpoints.PublicRoutes` contains exactly `/.well-known/assetlinks.json`, the four new enrollment paths and `/health`; the endpoint inventory test is green.
-- [ ] `deploy/Caddyfile` and `.devcontainer/Caddyfile.dev` list the same public paths as `PublicRoutes` (without `/health`): `grep -n "@public" deploy/Caddyfile .devcontainer/Caddyfile.dev`.
+- [ ] `deploy/Caddyfile` and `.devcontainer/Caddyfile.dev` list the same public paths as `PublicRoutes` (without `/health`) and limit the body to 64 KB: `grep -n "@public\|max_size" deploy/Caddyfile .devcontainer/Caddyfile.dev`.
 - [ ] `grep -rn "SetupCode\|setupCode" src/FamilyHome.Server | grep -i "log"` shows no place where the code is logged.
 - [ ] `git diff --name-only origin/main...HEAD` lists only allowed files.
 - [ ] `git diff origin/main...HEAD -- src | grep -n "Migrations"` → no output.
@@ -297,7 +336,8 @@ If anything else has to change → **stop** (see below).
 - [ ] All required checks on the PR are green.
 - [ ] The PR is marked security-relevant and mentions:
   - the new public routes and the Caddyfile change, which self-hosters get with the next release;
-  - the new default authorization policy;
+  - the new default authorization policy and the short-lived certificate of a waiting device;
+  - the IPv6 /64 rate limit partition and the 64 KB limit on public routes;
   - that development databases must be recreated.
 - [ ] `/security-review` was run; the result is in the PR.
 

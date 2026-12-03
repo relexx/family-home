@@ -1,5 +1,5 @@
 ---
-status: done
+status: done             # superseded by PR #23 (DevContainer hardening, not merged yet); nothing from this package was implemented
 branch:
 assignee:
 depends_on: []
