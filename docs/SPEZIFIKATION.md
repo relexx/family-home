@@ -435,7 +435,9 @@ Passkey         AccountId, CredentialId, PublicKey, SignCount, AaGuid, BackupEli
 WebAuthnChallenge  Purpose(Registration|StepUp|DeviceLogin), Challenge, AccountId?, DeviceId?, Action?,
                 ResourceId?, BodyHash?, CreatedAt, ExpiresAt, UsedAt?       (nur Server, 2 min, einmalig)
 Device          Kind(Personal|Shared), AccountId? (leer bei Shared), Name, CertThumbprint, CertNotAfter,
-                AttestationLevel, IsActive, RevokedBy?, LastSeenAt
+                AttestationLevel, IsActive, RevokedBy?, LastSeenAt,
+                PreviousCertThumbprint?, PreviousCertNotAfter? (Überlappung nach Erneuerung, gilt bis zur
+                ersten Nutzung des neuen Zertifikats oder bis zum Ablauf), LastRenewedAt?
 
 Calendar        Name, Color, SourceId?, ExternalHref?, Direction, IsVisibleByDefault
 EventCategory   Name, Color, Icon, SortOrder
@@ -532,7 +534,8 @@ Alle Pfade außer den als **öffentlich** markierten verlangen ein gültiges Ger
                                                 pro IP, global und pro Konto (R7)
 
 GET  /api/v1/info                     Server-Version, API-Version, Capabilities, minAppVersion
-POST /api/v1/device/renew             neues Zertifikat per CSR (vor Ablauf, automatisch)
+POST /api/v1/device/renew             neues Zertifikat per CSR (automatisch ab < 3 Tagen Restlaufzeit); nur mit
+                                      demselben Schlüssel, max. 1×/Stunde je Gerät, CSR ≤ 4 KB
 POST /api/v1/stepup/begin            Challenge für eine kritische Aktion, gebunden an Gerät, Konto, Aktion,
                                       Ressource und SHA-256 des Request-Bodys; 2 min, einmalig. Die Assertion
                                       reist im Header X-FamilyHome-StepUp der kritischen Anfrage mit (kein
