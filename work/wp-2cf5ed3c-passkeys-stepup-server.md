@@ -2,7 +2,7 @@
 status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch:                  # wp/2cf5ed3c-passkeys-stepup-server, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
-depends_on: [20729c23]   # roles and admin privilege (Actor, claims, TestServerFactory helpers)
+depends_on: [20729c23, 0953631b]   # roles and admin privilege (Actor, claims, TestServerFactory helpers); AuditTrail
 security_relevant: true  # authentication, cryptography, new dependency, deployment configuration
 ---
 
@@ -17,6 +17,7 @@ The server can register passkeys and verify assertions (WebAuthn) through one se
 
 ## Background and decisions
 All decisions are settled with the owner; do not decide anything differently.
+- **Audit entries:** write every audit entry through `AuditTrail.AppendAsync` (work package 0953631b), never with `db.AuditLog.Add`; a test enforces this. Action names follow `[a-z0-9.-]{1,64}`, details stay at most 1024 characters and never contain content or secrets.
 - **Library:** `Fido2` (fido2-net-lib) **4.3.3**, MIT. Not the 5.0 previews. No other new runtime package.
 - **Step-up without tokens or sessions:**
   1. The client calls `POST /api/v1/stepup/begin` with `{ action, resourceId?, bodyHash }`.

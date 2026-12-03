@@ -481,7 +481,9 @@ PendingSecurityAction  Kind(NewDevice|CodeRecovery|AdminReset|RemoveMember|Demot
                                                                    (nur Server; Kap. 5.4, 5.5)
 
 ChangeLog       Seq, EntityType, EntityId, ChangedFields, Visibility  (nur Server)
-AuditLog        At, AccountId?, DeviceId?, Action, Details  (nur Server, nur anhängen)
+AuditLog        ChainIndex, At, AccountId?, DeviceId?, Action, Details?, Mac
+                                                                   (nur Server, nur anhängen, HMAC-Kette)
+AuditChainHead  LastIndex, LastMac, KeyProtected, CreatedAt     (nur Server, genau eine Zeile)
 ```
 
 Nur lokal auf dem Gerät (nie synchronisiert, Phase 3): `Place` (Name, Lat, Lon, Radius) und `LocationReminder` (TodoItemId, PlaceId, Trigger Enter|Exit).

@@ -21,6 +21,7 @@ Specification: `docs/SPEZIFIKATION.md` Kap. 5.1, 8, 9.
 
 ## Background and decisions
 All decisions are settled with the owner; do not decide anything differently.
+- **Audit entries:** write every audit entry through `AuditTrail.AppendAsync` (work package 0953631b), never with `db.AuditLog.Add`; a test enforces this. Action names follow `[a-z0-9.-]{1,64}`, details stay at most 1024 characters and never contain content or secrets.
 - **Device key:**
   - EC P-256 in the Android Keystore, StrongBox if available (otherwise TEE), purpose `SIGN`, digest SHA-256, not exportable.
   - **No user authentication and no "device unlocked" requirement.** The background sync must work while the screen is locked. The person is confirmed by passkey and app lock, not by this key.

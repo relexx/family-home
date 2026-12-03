@@ -28,6 +28,7 @@ Specification:
 
 ## Background and decisions
 All decisions are settled with the owner; do not decide anything differently.
+- **Audit entries:** write every audit entry through `AuditTrail.AppendAsync` (work package 0953631b), never with `db.AuditLog.Add`; a test enforces this. Action names follow `[a-z0-9.-]{1,64}`, details stay at most 1024 characters and never contain content or secrets.
 
 - **Two rounds per flow:** WebAuthn registration needs a server challenge first. Therefore setup and join each have `begin` and `complete`. These four routes replace `/setup` and `/join`:
 
