@@ -428,8 +428,12 @@ Person          DisplayName, Color, Birthday?, IsFamilyMember, AccountId?
 SecurityPolicy  Preset(Strict|Balanced|Comfort), einzelne Werte gemäß Kap. 5.5,
                 PendingRelaxation?                     (genau ein Datensatz, nur Server; Admins lesen)
 Account         DisplayName, Role(Parent|Child|None), IsAdmin, PersonId?, PasskeyRequired, IsActive,
-                DeactivatedAt?, RecoveryCodeHash (nur Server), LastResetAt?, LastResetVia?
-Passkey         AccountId, CredentialId, PublicKey, SignCount, BackupEligible, CreatedAt, NotForStepUpBefore?
+                DeactivatedAt?, RecoveryCodeHash (nur Server), LastResetAt?, LastResetVia?,
+                WebAuthnUserHandle (32 Zufallsbytes, eindeutig, neu bei jedem Zurücksetzen; nur Server)
+Passkey         AccountId, CredentialId, PublicKey, SignCount, AaGuid, BackupEligible, BackupState, Transports,
+                Name, CreatedAt, LastUsedAt?, NotForStepUpBefore?, RevokedAt?          (nur Server)
+WebAuthnChallenge  Purpose(Registration|StepUp|DeviceLogin), Challenge, AccountId?, DeviceId?, Action?,
+                ResourceId?, BodyHash?, CreatedAt, ExpiresAt, UsedAt?       (nur Server, 2 min, einmalig)
 Device          Kind(Personal|Shared), AccountId? (leer bei Shared), Name, CertThumbprint, CertNotAfter,
                 AttestationLevel, IsActive, RevokedBy?, LastSeenAt
 
@@ -529,7 +533,10 @@ Alle Pfade außer den als **öffentlich** markierten verlangen ein gültiges Ger
 
 GET  /api/v1/info                     Server-Version, API-Version, Capabilities, minAppVersion
 POST /api/v1/device/renew             neues Zertifikat per CSR (vor Ablauf, automatisch)
-POST /api/v1/stepup/begin · /finish   Passkey-Assertion für kritische Aktionen
+POST /api/v1/stepup/begin            Challenge für eine kritische Aktion, gebunden an Gerät, Konto, Aktion,
+                                      Ressource und SHA-256 des Request-Bodys; 2 min, einmalig. Die Assertion
+                                      reist im Header X-FamilyHome-StepUp der kritischen Anfrage mit (kein
+                                      Token, kein /finish); fehlt sie: 428, ist sie ungültig: 403 + Audit-Log
 POST /api/v1/passkeys                 neuer Passkey auf einem eingeschriebenen Gerät (Stufe 1)
 GET  /api/v1/devices · POST /api/v1/devices/{id}/block   sehen bzw. sperren (eigene; Eltern: auch Kinder; Admin: alle)
 POST /api/v1/devices/{id}/unblock     (Admin, Step-up; eigenes Gerät 7 Tage lang per Passkey)

@@ -49,6 +49,11 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
   1. beim Beitritt bzw. bei der Anmeldung eines neuen Geräts;
   2. als **Step-up** vor kritischen Aktionen: Geräte hinzufügen oder entfernen, Rollen ändern, DAV-Zugangsdaten ansehen oder ändern, Notfallkarte öffnen, Export, Passkey-Pflicht eines Kindes abschalten;
   3. als **App-Sperre**: Für Eltern standardmäßig an, für Kinder optional. Private Inhalte und die Notfallkarte lassen sich so einstellen, dass sie nur starke Biometrie öffnet, nicht die Display-PIN; denn Passkey und Step-up nutzen die Displaysperre, und die kennen Partner und ältere Kinder oft.
+- **Wie Step-up technisch funktioniert** (ohne Token, ohne Sitzung):
+  - Der Server erzeugt eine Challenge, gebunden an Gerät, Konto, Aktion, Ressource und den SHA-256 des Request-Bodys (2 min, einmalig).
+  - Die signierte Antwort des Passkeys reist im Header der kritischen Anfrage mit. Bestätigt wird also genau das, was ausgeführt wird; ein manipulierter Client kann die Parameter nicht nachträglich tauschen.
+  - Verlangt wird immer User Verification. Ein zurückgedrehter Signaturzähler wird abgelehnt und gemeldet; Zähler 0 (synchronisierte Passkeys) ist erlaubt.
+- **User Handle:** Der Passkey kennt das Konto nur über 32 Zufallsbytes, nicht über die Konto-ID (die GUID v7 enthält den Erstellungszeitpunkt). Bei jedem Zurücksetzen wird ein neuer Wert erzeugt, alte Passkeys passen dann nicht mehr. Im Passwortmanager erscheint nur der Anzeigename, kein Familienname, weil synchronisierte Passkeys beim Cloud-Anbieter liegen.
 - **Passkeys bei Selbst-Hosting:** Die Relying-Party-ID ist die Domain des Familien-Servers. Der Server liefert dazu automatisch `/.well-known/assetlinks.json` mit den Signatur-Fingerabdrücken der offiziellen App-Builds (Play- und GitHub-Signatur).
 - **Admin ist ein Zusatzrecht, kein eigener Zugang** (SPEZIFIKATION.md Kap. 5.1):
   - Jede Admin-Aktion verlangt ein frisches Step-up mit Passkey. Admin-Rechte nützen auf einem gestohlenen, entsperrten Handy also nichts.
