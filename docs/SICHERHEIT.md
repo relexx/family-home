@@ -219,7 +219,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
   - `persist-credentials: false`;
   - Harden-Runner (Egress-Audit, ab Phase 2 Allow-List);
   - Prüfung der Workflows mit **zizmor** und **actionlint**.
-- **Release-Secrets** (APK-Keystore, Manifest-Signaturschlüssel) liegen nur im GitHub-Environment `release`, mit Pflicht-Freigabe und beschränkt auf Tags `v*`. Für Play wird **Play App Signing** genutzt; der Upload-Schlüssel liegt im Environment. Der Manifest-Signaturschlüssel würde bei Diebstahl Schadupdates an alle Direct-Nutzer erlauben; die App kennt deshalb einen Ersatzschlüssel für die Rotation.
+- **Release-Secrets** (APK-Keystore, Manifest-Signaturschlüssel) liegen nur im GitHub-Environment `release`, mit Pflicht-Freigabe und beschränkt auf Tags `v*`. Admins cannot bypass the approval. Tag rulesets make `v*` tags immutable (no deletion, no move) and let only repo admins create them, so a release tag always points to the commit that was reviewed. Für Play wird **Play App Signing** genutzt; der Upload-Schlüssel liegt im Environment. Der Manifest-Signaturschlüssel würde bei Diebstahl Schadupdates an alle Direct-Nutzer erlauben; die App kennt deshalb einen Ersatzschlüssel für die Rotation.
 - **Konto des Maintainers:** GitHub-Anmeldung nur mit Passkey bzw. Hardware-Schlüssel; ein kompromittiertes Konto wäre ein Weg zu allen Familien.
 
 ### 6.2 Workflows
