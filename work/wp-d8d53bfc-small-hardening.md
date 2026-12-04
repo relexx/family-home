@@ -38,7 +38,8 @@ All decisions are settled with the owner; do not decide anything differently.
     - `hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d`
     - `koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d`
   - Semgrep mounts the checkout read-only (`-v "$PWD:/src:ro"`) and writes its SARIF to a second mount `-v "$RUNNER_TEMP:/out"` (`--output /out/semgrep.sarif`); the upload step reads `${{ runner.temp }}/semgrep.sarif`.
-  - `scripts/security-gate.sh` is **not** changed here: PR #23 replaces its Docker calls with binaries in the image.
+  - `scripts/security-gate.sh` is **not** changed here: PR #23 replaces its Docker calls with binaries in the image. The scanner images are pinned by tag and digest in the `FROM` lines of `.devcontainer/Dockerfile`; the digests above are the same (Semgrep is installed there with pipx, without an image).
+  - `.github/workflows/devcontainer.yml` (from PR #23) compares only the tags of `security-lint.yml` and `.devcontainer/Dockerfile` and tolerates the appended digests. It runs on changes to `security-lint.yml` and must be green on the PR.
 - **Host filtering (I6):** `deploy/docker-compose.yml` sets `AllowedHosts: "${FAMILYHOME_DOMAIN};localhost"` for the server.
   - `localhost` is needed because the container healthcheck calls `http://localhost:8080/health`.
   - `appsettings.json` keeps `"*"` for development.
@@ -63,6 +64,7 @@ If anything else has to change → **stop** (see below).
 - [ ] All packages listed in `depends_on` are in `work/archive/`.
 - [ ] Work happens in the DevContainer, `main` is up to date (`git switch main && git pull --ff-only`).
 - [ ] `scripts/security-gate.sh` is green on `main` before you start.
+- [ ] PR #23 (DevContainer hardening) is merged: `gh pr view 23 --json state -q .state` prints `MERGED`. Check: `grep -c 'Compares tags only' .github/workflows/devcontainer.yml` prints `1`.
 
 ## Claiming
 1. `git fetch origin --prune`
@@ -88,8 +90,8 @@ If anything else has to change → **stop** (see below).
 - Check: `dotnet build src/FamilyHome.Client.Android` succeeds.
 
 ### Step 3: Scanner digests and Semgrep mount
-- Do: as decided. Keep the tag in front of the digest so that humans can read the version. Add the comment `# Keep tags and digests in sync with scripts/security-gate.sh` above the first `docker run`.
-- Check: `actionlint` and `zizmor` green. After pushing, the workflow "Security Lint" on the PR is green, and the Semgrep SARIF upload succeeds.
+- Do: as decided. Keep the tag in front of the digest so that humans can read the version. Add the comment `# Keep tags and digests in sync with the FROM lines in .devcontainer/Dockerfile` above the first `docker run`.
+- Check: `actionlint` and `zizmor` green. After pushing, the workflows "Security Lint" and "DevContainer" on the PR are green, and the Semgrep SARIF upload succeeds.
 
 ### Step 4: Host filtering
 - Do: add `AllowedHosts: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN fehlt};localhost"` to the server's `environment` in `deploy/docker-compose.yml`, using the same required-variable pattern as the Caddy service.

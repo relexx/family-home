@@ -49,7 +49,7 @@ All decisions are settled with the owner; do not decide anything differently.
   - It uses a development Caddyfile with `tls internal`, the same `client_auth` and header handling as `deploy/Caddyfile`, and `reverse_proxy localhost:5080`.
   - The family CA reaches Caddy through a shared volume and `Security:CaExportPath`.
   - `Security:TrustedProxyNetworks` in Development is `127.0.0.1/32`.
-  - The phone reaches it with `adb reverse tcp:8443 tcp:8443`.
+  - The phone reaches it with `adb reverse tcp:8443 tcp:8443`. Since PR #23 the container uses the adb server on the host (README, "Auf dem Handy testen"), so `adb reverse` points to `localhost:8443` **of the host**. VS Code forwards port 8443 there: `devcontainer.json` gets `8443` in `forwardPorts` and `"8443": { "label": "Caddy (mTLS, dev)" }` in `portsAttributes`. Caddy needs no outbound connection (`tls internal`), so the egress firewall stays unchanged.
 - **Out of scope here:**
   - first issuance on join and attestation verification (join package);
   - pinning the server key from the QR code (Phase 1);
@@ -77,7 +77,7 @@ Only these files may be changed or created in the PR (plus this work package fil
   - `src/FamilyHome.Client.Android/Platform/KeystoreSignatureGenerator.cs` (new)
   - `src/FamilyHome.Client.Android/Platform/AndroidPlatformServices.cs`
   - `src/FamilyHome.Client.Android/Resources/xml/network_security_config.xml` (only a `<debug-overrides>` block)
-- Development environment: `.devcontainer/docker-compose.yml` (`caddy` service and one shared volume), `.devcontainer/Caddyfile.dev` (new)
+- Development environment: `.devcontainer/docker-compose.yml` (`caddy` service and one shared volume), `.devcontainer/Caddyfile.dev` (new), `.devcontainer/devcontainer.json` (only port 8443 in `forwardPorts` and `portsAttributes`)
 - Tests:
   - `tests/FamilyHome.Server.Tests/DeviceRenewalTests.cs` (new)
   - `tests/FamilyHome.Server.Tests/TestServerFactory.cs`
@@ -210,7 +210,7 @@ public interface IDeviceIdentity
 - Check: all test projects green.
 
 ### Step 8: Device test (spike) – manual
-- Do: add the `caddy` service and `Caddyfile.dev` as described. Start the server (`dotnet run --project src/FamilyHome.Server`) and Caddy, install Caddy's local root on the phone, and run `adb reverse tcp:8443 tcp:8443`.
+- Do: add the `caddy` service, `Caddyfile.dev` and port 8443 in `devcontainer.json` as described; rebuild the container. Start the server (`dotnet run --project src/FamilyHome.Server`) and Caddy, install Caddy's local root on the phone, and run `adb reverse tcp:8443 tcp:8443`.
 - Do: with a temporary debug button or a debug-only code path that is **not** committed, on the phone:
   1. create the key;
   2. get a certificate for a test device row created directly in the development database (join does not exist yet);
@@ -220,7 +220,7 @@ public interface IDeviceIdentity
 - Record in the log: device model, Android version, StrongBox or TEE, result of each step.
 - If mTLS with the Keystore key does not work reliably → **stop** (the owner decides about the fallback from `docs/SICHERHEIT.md` Kap. 2.1).
 - Do: document the setup in the README developer section.
-  - Replace the sentence "Der Server muss vom Handy aus erreichbar sein. In der Entwicklung bedeutet das: die IP des Rechners und Port 5080, die von VS Code weitergeleitet werden." with this rule (security audit 2026-12-03, finding N11):
+  - Replace the paragraph that starts with "The phone reaches the development server only through adb" (added by PR #23) with this rule (security audit 2026-12-03, finding N11):
     - VS Code forwards ports only to `localhost`, never to the LAN;
     - the phone reaches the server only through the dev Caddy (mTLS) via `adb reverse tcp:8443 tcp:8443`;
     - port 5080 (plain HTTP, no client certificate) is never reachable from the phone or the network.
