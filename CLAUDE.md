@@ -31,7 +31,7 @@ dotnet build src/FamilyHome.Client.Android -t:Install      # APK auf verbundenes
 ```
 
 ## Konventionen
-- Code-Bezeichner Englisch, Kommentare und Doku Deutsch, UI-Texte nur über `Resources/Strings*.resx` (DE neutral, EN)
+- Code-Bezeichner Englisch, Kommentare und Doku derzeit Deutsch, UI-Texte nur über `Resources/Strings*.resx` (DE neutral, EN). Beschlossen ist die Umstellung des ganzen Repos auf Englisch (Work Package `bd2b179e`); bis es umgesetzt ist, gilt der bestehende Stand der jeweiligen Datei
 - Plattformcode nur hinter Interfaces aus `FamilyHome.Client/Platform`; das gemeinsame Projekt kennt kein `Android.*`
 - Jede synchronisierte Entität erbt von `EntityBase`; IDs mit `Guid.CreateVersion7()` auf dem Client
 - Änderungen gehen immer über die Outbox bzw. den `SyncService`, nie direkt an der DB vorbei (sonst fehlen ChangeLog und Seq)

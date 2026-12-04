@@ -37,7 +37,7 @@ Im Geltungsbereich: der Code in diesem Repository, die offiziellen Releases (APK
 
 Nicht im Geltungsbereich:
 - Fehlkonfigurationen einzelner Selbst-Hoster;
-- Angriffe, die physischen Zugriff auf ein entsperrtes Gerät voraussetzen;
+- Zugriff auf ein entsperrtes Gerät **innerhalb einer bereits entsperrten App-Sitzung desselben Kontos**. Wer dagegen mit dem Gerät eines anderen (z. B. Partner, Kind) die App-Sperre, den Step-up, die Wiederherstellungs-Wartefrist oder die Sichtbarkeit privater Daten umgehen kann, hat eine Schwachstelle gefunden: In Familien ist geteilter Gerätezugriff der Normalfall;
 - Social Engineering.
 
 ## Sicherheitskonzept
