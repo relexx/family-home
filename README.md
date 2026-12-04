@@ -2,7 +2,7 @@
 
 [![Lizenz: Apache 2.0](https://img.shields.io/badge/Lizenz-Apache_2.0-blue.svg)](LICENSE)
 [![Status: in Entwicklung](https://img.shields.io/badge/Status-in_Entwicklung-orange.svg)](docs/SPEZIFIKATION.md#10-phasenplan)
-[![Plattform: Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84.svg?logo=android&logoColor=white)](#2-die-app-installieren)
+[![Plattform: Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84.svg?logo=android&logoColor=white)](#2-die-app-installieren)
 [![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4.svg?logo=dotnet&logoColor=white)](global.json)
 [![Kein Tracking](https://img.shields.io/badge/Tracking-keins-success.svg)](docs/SICHERHEIT.md#4-daten)
 
@@ -73,7 +73,7 @@ Der Server holt sich danach **selbstständig Sicherheits-Updates** und prüft da
 - **Google Play Store:** *(Link folgt)*
 - **Direkt als Datei (APK)** von der [Release-Seite](../../releases) *(folgt)*. Diese Variante aktualisiert sich selbst.
 
-Voraussetzung ist ein Android-Handy ab **Android 13**. Eine iPhone-Version ist derzeit nicht geplant.
+Voraussetzung ist ein Android-Handy ab **Android 14** mit einem Passkey-Dienst (z. B. Google Passwortmanager, Bitwarden oder 1Password) oder ein Hardware-Sicherheitsschlüssel. Eine iPhone-Version ist derzeit nicht geplant.
 
 ### 3. Die Familie einladen
 
@@ -81,7 +81,7 @@ Voraussetzung ist ein Android-Handy ab **Android 13**. Eine iPhone-Version ist d
 2. Unter **Mehr → Verwaltung** erzeugt ein Admin eine **Einladung** für ein Familienmitglied. Sie erscheint als QR-Code.
 3. Das Familienmitglied installiert die App und **scannt den QR-Code**.
 4. Zur Anmeldung wird ein **Passkey** angelegt. Das heißt: Entsperren mit Fingerabdruck, Gesicht oder Displaysperre wie beim Handy selbst. Es gibt **kein Passwort**, das man vergessen kann.
-5. Der Admin **bestätigt** das neue Gerät, und fertig.
+5. Das neue Handy zeigt einen sechsstelligen Code. Der Admin **tippt ihn ein** und bestätigt damit das neue Gerät, und fertig.
 
 **Tipp:** Macht mindestens **zwei Personen zu Admins**, z. B. beide Eltern. Verliert der einzige Admin alles, hilft sonst nur noch die Konsole des Servers. Wer den Server betreut, aber nicht zur Familie gehört, bekommt ein **reines Admin-Konto**: Damit lassen sich Konten und Geräte verwalten, aber keine Termine oder Listen sehen.
 
