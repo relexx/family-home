@@ -2,7 +2,7 @@
 
 [![Lizenz: Apache 2.0](https://img.shields.io/badge/Lizenz-Apache_2.0-blue.svg)](LICENSE)
 [![Status: in Entwicklung](https://img.shields.io/badge/Status-in_Entwicklung-orange.svg)](docs/SPEZIFIKATION.md#10-phasenplan)
-[![Plattform: Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84.svg?logo=android&logoColor=white)](#2-die-app-installieren)
+[![Plattform: Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84.svg?logo=android&logoColor=white)](#2-die-app-installieren)
 [![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4.svg?logo=dotnet&logoColor=white)](global.json)
 [![Kein Tracking](https://img.shields.io/badge/Tracking-keins-success.svg)](docs/SICHERHEIT.md#4-daten)
 
@@ -39,7 +39,7 @@ Das Besondere: Eure Daten liegen **nicht bei einem fremden Unternehmen**, sonder
 | | Funktion | Wofür? | Geplant ab |
 |---|---|---|---|
 | 📅 | **Familienkalender** | Termine aller Familienmitglieder mit eigener Farbe pro Person, Kategorien (Schule, Sport, Arzt …), Monats-, Wochen- und Tagesansicht, wiederkehrende Termine, Erinnerungen, Feiertage und Schulferien. Auf Wunsch mit Fahrdienst: Wer bringt, wer holt ab? | erste Version |
-| 🛒 | **Listen & Einkauf** | Einkaufsliste sortiert nach Ladenreihenfolge, Packlisten für den Urlaub, Aufgaben. Wiederverwendbare Vorlagen („Skiurlaub“, „Kindergeburtstag“). Listen lassen sich mit Terminen verknüpfen | erste Version |
+| 🛒 | **Listen & Einkauf** | Einkaufsliste sortiert nach Ladenreihenfolge, Packlisten für den Urlaub, Aufgaben. Wiederverwendbare Vorlagen („Skiurlaub“, „Kindergeburtstag“). Listen lassen sich mit Terminen verknüpfen. Dazu **private Listen**, die nur ihr selbst seht, und eine Suche über alle Listen und Termine | erste Version |
 | 👫 | **Leute** | Wer ist mit wem befreundet? Die Freunde eurer Kinder und deren Eltern als übersichtliches Netz, mit Telefonnummer, Adresse und Allergien. Mit einem Fingerdruck anrufen oder schreiben | später |
 | 🔗 | **Schnellzugriff** | Eure wichtigsten Apps und Webseiten an einem Ort (Schul-App, Kita-Portal, Wetter …) | später |
 | 🏠 | **Startseite & Widgets** | „Was steht heute an?“ auf einen Blick, auch direkt auf dem Homescreen | später |
@@ -73,15 +73,17 @@ Der Server holt sich danach **selbstständig Sicherheits-Updates** und prüft da
 - **Google Play Store:** *(Link folgt)*
 - **Direkt als Datei (APK)** von der [Release-Seite](../../releases) *(folgt)*. Diese Variante aktualisiert sich selbst.
 
-Voraussetzung ist ein Android-Handy ab **Android 13**. Eine iPhone-Version ist derzeit nicht geplant.
+Voraussetzung ist ein Android-Handy ab **Android 14** mit einem Passkey-Dienst (z. B. Google Passwortmanager, Bitwarden oder 1Password) oder ein Hardware-Sicherheitsschlüssel. Eine iPhone-Version ist derzeit nicht geplant.
 
 ### 3. Die Familie einladen
 
-1. Die Person, die den Server eingerichtet hat, öffnet die App und meldet sich als **erstes Elternteil** an.
-2. Unter **Mehr → Familie & Geräte** erzeugt ein Elternteil eine **Einladung** für ein Familienmitglied. Sie erscheint als QR-Code.
+1. Die Person, die den Server eingerichtet hat, öffnet die App und meldet sich als **erstes Elternteil** an. Dieses Konto ist zugleich **Admin**, darf also Familienmitglieder und Geräte verwalten.
+2. Unter **Mehr → Verwaltung** erzeugt ein Admin eine **Einladung** für ein Familienmitglied. Sie erscheint als QR-Code.
 3. Das Familienmitglied installiert die App und **scannt den QR-Code**.
 4. Zur Anmeldung wird ein **Passkey** angelegt. Das heißt: Entsperren mit Fingerabdruck, Gesicht oder Displaysperre wie beim Handy selbst. Es gibt **kein Passwort**, das man vergessen kann.
-5. Ein Elternteil **bestätigt** das neue Gerät, und fertig.
+5. Das neue Handy zeigt einen sechsstelligen Code. Der Admin **tippt ihn ein** und bestätigt damit das neue Gerät, und fertig.
+
+**Tipp:** Macht mindestens **zwei Personen zu Admins**, z. B. beide Eltern. Verliert der einzige Admin alles, hilft sonst nur noch die Konsole des Servers. Wer den Server betreut, aber nicht zur Familie gehört, bekommt ein **reines Admin-Konto**: Damit lassen sich Konten und Geräte verwalten, aber keine Termine oder Listen sehen.
 
 **Kinder** bekommen eigene, eingeschränkte Zugänge: Sie sehen die Familientermine und können zum Beispiel Einkäufe abhaken, aber nichts Wichtiges löschen. Für jüngere Kinder ohne eigene Displaysperre können Eltern den Passkey abschalten.
 
@@ -99,7 +101,7 @@ Unten in der App gibt es fünf Bereiche:
 | **Kalender** | Termine ansehen und mit dem **+** neue anlegen. Oben wechselt ihr zwischen Monat, Woche und Tag. Über den Filter seht ihr z. B. nur die Termine eines Kindes |
 | **Listen** | Einkaufsliste, Packlisten und Aufgaben. Einträge abhaken, neue Listen anlegen, aus einer Vorlage starten |
 | **Leute** | Freunde, Eltern und wichtige Kontakte *(später)* |
-| **Mehr** | Schnellzugriff, Notfallkarte, „Wo ist was?“, Familie & Geräte, Einstellungen |
+| **Mehr** | Schnellzugriff, Notfallkarte, „Wo ist was?“, Familie & Geräte, Einstellungen, für Admins die Verwaltung |
 
 **Ein paar Beispiele:**
 - *„Fußball jeden Dienstag um 17 Uhr“*: Termin anlegen, „wiederholen: wöchentlich“ wählen, Kind und Kategorie „Sport“ zuordnen. Alle Eltern bekommen eine Erinnerung.
@@ -117,10 +119,17 @@ Nein. App und Server sind kostenlos. Ihr braucht nur ein Gerät für den Server;
 Nein. Die App funktioniert auch offline. Änderungen werden übertragen, sobald wieder eine Verbindung besteht.
 
 **Wer kann unsere Daten sehen?**
-Nur eure Familie. Die Daten liegen auf eurem eigenen Server. Nur Geräte, die ihr eingeladen und bestätigt habt, kommen überhaupt an den Server heran. Es gibt keine Werbung, kein Tracking und keine Weitergabe an Dritte.
+Nur eure Familie. Die Daten liegen auf eurem eigenen Server. Nur Geräte, die ihr eingeladen und bestätigt habt, kommen überhaupt an den Server heran. Es gibt keine Werbung, kein Tracking und keine Weitergabe an Dritte. Private Listen und Termine sieht nur, wer sie angelegt hat (bei privaten Terminen auch, wer daran teilnimmt), nicht einmal die anderen Eltern. Wer den Server betreibt, kann technisch allerdings auf alle Daten zugreifen.
 
 **Was ist, wenn ein Handy verloren geht?**
-Ein Elternteil sperrt das Gerät unter **Mehr → Familie & Geräte** mit einem Fingerdruck. Ab dann hat es keinen Zugriff mehr. Die Daten auf dem Handy selbst sind verschlüsselt.
+Sperrt das Gerät unter **Mehr → Familie & Geräte** mit einem Fingerdruck. Das darf jede Person für die eigenen Geräte, Eltern auch für die ihrer Kinder. Ab dann hat es keinen Zugriff mehr. Die Daten auf dem Handy selbst sind verschlüsselt.
+
+**Und wie komme ich wieder rein?**
+- Ist euer Passkey im Passwortmanager gespeichert (z. B. Google), meldet ihr euch auf dem neuen Handy damit an; ein Admin bestätigt das.
+- Sonst setzt ein Admin euer Konto **im persönlichen Treffen** zurück, und ihr legt sofort einen neuen Passkey an.
+- Oder ihr nutzt euren ausgedruckten **Wiederherstellungscode**. Das dauert aus Sicherheitsgründen 72 Stunden.
+
+Am besten habt ihr zwei Wege in Reserve: z. B. ein zweites Gerät oder einen Sicherheitsschlüssel, dazu den Code an einem sicheren Ort.
 
 **Was passiert, wenn der Server kaputtgeht?**
 Der Server legt automatisch tägliche Sicherungen an. Wie ihr eine Kopie außer Haus ablegt und wiederherstellt, beschreibt die Anleitung *(folgt)*.
@@ -164,29 +173,23 @@ Voraussetzung: Docker und VS Code mit der Extension „Dev Containers“ (oder d
    - Claude Code (CLI und VS-Code-Extension); die Konfiguration liegt im Volume `claude-config` und bleibt erhalten
    - PostgreSQL 18 (Service `db`) und Radicale als CalDAV/CardDAV-Testserver (Service `radicale`, Port 5232)
    - einen leichten Desktop per noVNC auf <http://localhost:6080> (Passwort `vscode`) für die Avalonia-Desktop-Variante
+   - the Security Gate scanners (gitleaks, Semgrep, zizmor, actionlint, hadolint, ShellCheck) in the versions used by the CI
 3. Claude starten: im Terminal des Containers `claude` aufrufen.
+
+The container is hardened (docs/SICHERHEIT.md ch. 8): outbound traffic only to an allow list, no Docker, no `sudo`. Additional tools belong in `.devcontainer/Dockerfile`; after changes there, rebuild the container. Recommended in your VS Code user settings: `"dev.containers.mountWaylandSocket": false`. The full Security Gate (`scripts/security-gate.sh`) runs only in the DevContainer, because the scanners are installed there.
 
 #### Auf dem Handy testen
 
-Im Container läuft kein Android-Emulator, weil dafür KVM nötig wäre. Es gibt zwei Wege:
+Im Container läuft kein Android-Emulator, weil dafür KVM nötig wäre.
 
-**A) WLAN-Debugging, direkt aus dem Container** (Android 11+): *Entwickleroptionen → Kabelloses Debugging → Gerät mit Kopplungscode koppeln*. Danach im Container:
+The container has no access to the LAN (egress firewall, docs/SICHERHEIT.md ch. 8). The phone is therefore always connected through the **adb server on the host**, via USB or wireless debugging:
 
-```bash
-adb pair <ip>:<pair-port>
-```
+1. On the host: `adb -a nodaemon server start` (for wireless debugging, first `adb pair <ip>:<pair-port>` and `adb connect <ip>:<port>` on the host).
+2. In the container: `export ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`, then `dotnet build src/FamilyHome.Client.Android -t:Install`.
 
-```bash
-adb connect <ip>:<port>
-```
+`adb -a` listens on all interfaces of the host. The host firewall must block port 5037 from the LAN.
 
-```bash
-dotnet build src/FamilyHome.Client.Android -t:Install
-```
-
-**B) Host-adb nutzen** (USB-Gerät oder Emulator auf dem Host): Auf dem Host läuft `adb -a nodaemon server start`. Im Container wird `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` gesetzt.
-
-Der Server muss vom Handy aus erreichbar sein. In der Entwicklung bedeutet das: die IP des Rechners und Port 5080, die von VS Code weitergeleitet werden.
+The phone reaches the development server only through adb (`adb reverse`), never through the LAN: VS Code forwards ports only to `localhost` on the host. Port 5080 (plain HTTP, no client certificate) is not exposed to the phone; the setup with a development Caddy (mTLS) follows with work package 628dba23.
 
 ### GitHub-Repository und Regeln
 
@@ -204,7 +207,7 @@ Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `re
   - Secrets (gitleaks), Semgrep, Workflows (zizmor, actionlint), Dockerfiles & Skripte (hadolint, ShellCheck);
   - CodeQL (C# und Actions), Dependency Review;
   - **DCO**: Jeder Commit braucht `Signed-off-by` mit der Autor-E-Mail (`git commit -s`). Bots wie Dependabot sind ausgenommen.
-- **Auto-Merge** ist erlaubt. Dependabot-Patch-Updates werden automatisch gemergt, **sobald ein Review vorliegt**.
+- **Auto-Merge** ist erlaubt. Dependabot-Patch-Updates werden automatisch gemergt, **sobald die CI grün ist und ein Review vorliegt**.
 
 **Noch einzurichten: Environment `release`** (für Releases). Dich als Pflicht-Reviewer eintragen und Deployments nur von Tags `v*` erlauben. Dort folgende Secrets anlegen:
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`;
@@ -217,7 +220,12 @@ Voraussetzungen:
 - eine Domain bzw. DynDNS;
 - Portfreigabe 443 und 80 auf diesen Rechner.
 
-Ein VPN ist **nicht** nötig. Caddy holt automatisch ein Let's-Encrypt-Zertifikat und lässt nur Geräte mit gültigem Gerätezertifikat eurer Familie durch (mutual TLS). Ohne Zertifikat sind nur der Beitritt per Einladung und eine statische Datei für Passkeys erreichbar.
+Ein VPN ist **nicht** nötig. Caddy holt automatisch ein Let's-Encrypt-Zertifikat und lässt nur Geräte mit gültigem Gerätezertifikat eurer Familie durch (mutual TLS). Ohne Zertifikat sind nur die Ersteinrichtung (bis sie erledigt ist), der Beitritt per Einladung, die Wiederherstellung eines Kontos und eine statische Datei für Passkeys erreichbar.
+
+**Tipps für die Einrichtung:**
+- Wählt einen Hostnamen, der nichts über eure Familie verrät (nicht „mueller-familie.…“). Jedes Let's-Encrypt-Zertifikat wird mit dem Hostnamen öffentlich protokolliert (Certificate Transparency).
+- `deploy/.env` enthält Passwörter: Besitzer root, Rechte `600`. Wer in der Gruppe `docker` ist, hat faktisch Root-Rechte auf dem Rechner.
+- Bis die verschlüsselten Backups kommen (Phase 1), legt `update.sh` unverschlüsselte Datenbank-Sicherungen in `deploy/backups` ab: Verzeichnis nur für root (`700`).
 
 ```bash
 cd deploy && cp .env.example .env && ./update.sh
