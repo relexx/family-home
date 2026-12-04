@@ -10,7 +10,7 @@ FamilyHome ist eine Familien-App für Android mit eigenem Server und Live-Sync. 
 
 | Thema | Anforderung |
 |---|---|
-| Plattform | Android, Mindestversion **Android 13 (API 33)**, Ziel-API 36 |
+| Plattform | Android, Mindestversion **Android 14 (API 34)**, Ziel-API 36. Erst ab Android 14 nutzt der Credential Manager den Passkey-Dienst des Systems, sodass die App ohne Google-Play-Services-Bibliothek auskommt (Kap. 8) |
 | App-Stack | **Avalonia 12** (C#/XAML, MVVM mit CommunityToolkit.Mvvm), Android-Kopfprojekt für Plattformfunktionen, Desktop-Kopfprojekt nur für schnelle Entwicklung |
 | Server | **ASP.NET Core 10** + **SignalR** (Live-Sync) + **EF Core** + **PostgreSQL**, als Docker-Container |
 | Gemeinsamer Code | `FamilyHome.Shared`: Modelle, DTOs, Sync-Verträge, Wiederholungslogik |
@@ -37,7 +37,7 @@ FamilyHome ist eine Familien-App für Android mit eigenem Server und Live-Sync. 
 - **Ansichten:** Monat, Woche, 3 Tage, Tag, Agenda (Liste). Zwischen den Ansichten wechselt man per Wischgeste bzw. Umschalter.
 - **Mehrere Kalender** pro Familie, jeweils mit Farbe und Quelle (Server oder CalDAV-Collection). Kalender lassen sich ein- und ausblenden.
 - **Kategorien** (zum Beispiel Schule, Sport, Arzt, Feier) mit Icon und Farbe. Kategorien sind familienweit und unabhängig vom Kalender.
-- **Sichtbarkeit** wie bei Listen (Kap. 2.2): `Family` (Standard), `ParentsOnly` oder `Private`. Einen privaten Termin sehen nur der Account, der ihn angelegt hat, und die Accounts der teilnehmenden Personen. Termine mit `ParentsOnly` oder `Private` liegen immer in einem Server-Kalender, nie in einem CalDAV-Kalender (Kap. 4.5).
+- **Sichtbarkeit** wie bei Listen (Kap. 2.2): `Family` (Standard), `ParentsOnly` oder `Private`. Einen privaten Termin sehen nur der Account, der ihn angelegt hat, und die Accounts der teilnehmenden Personen. Bearbeiten, löschen und die Sichtbarkeit ändern darf bei einem privaten Termin nur, wer ihn angelegt hat; Teilnehmende lesen nur. Ob Kinder private Termine anlegen dürfen, legt die Server-Einstellung `ChildrenMayCreatePrivateEvents` fest (Standard: aus). Kinder legen nie `ParentsOnly`-Termine an. Termine mit `ParentsOnly` oder `Private` liegen immer in einem Server-Kalender, nie in einem CalDAV-Kalender (Kap. 4.5).
 - **Personenzuordnung:** Ein Termin hat 0..n teilnehmende Personen. Jede Person hat eine Farbe, und es gibt einen Filter nach Person.
 - **Fahrdienst:** optional ein Feld „bringt“ und eines „holt ab“ (jeweils eine Person, auch externe aus dem People-Graph).
 - **Wiederholungen** nach RFC 5545 (RRULE, EXDATE, Ausnahmen per RECURRENCE-ID), damit es verlustfrei zu CalDAV passt.
@@ -54,7 +54,7 @@ FamilyHome deckt Familienlisten **und** persönliche Aufgaben ab. Was nicht ausd
 - **Sichtbarkeit** pro Liste:
   - `Family`: alle Familienmitglieder (Standard);
   - `ParentsOnly`: nur Eltern;
-  - `Private`: nur der Account, der die Liste angelegt hat. **Auch Eltern sehen fremde private Listen nicht.** Ob Kinder private Listen anlegen dürfen, legt die Server-Einstellung `ChildrenMayCreatePrivateLists` fest (Standard: aus). Wird sie abgeschaltet, bleiben bestehende private Listen privat; es entstehen nur keine neuen.
+  - `Private`: nur der Account, der die Liste angelegt hat. **Auch Eltern sehen fremde private Listen nicht.** Verwalten und die Sichtbarkeit ändern darf bei einer privaten Liste nur, wer sie angelegt hat. Ob Kinder private Listen anlegen dürfen, legt die Server-Einstellung `ChildrenMayCreatePrivateLists` fest (Standard: aus). Wird sie abgeschaltet, bleiben bestehende private Listen privat; es entstehen nur keine neuen.
   - Einträge, Erinnerungen und Kalender-Verknüpfungen erben die Sichtbarkeit ihrer Liste. Wechselt die Sichtbarkeit, entzieht der Server die Liste den Geräten, die sie nicht mehr sehen dürfen (Kap. 4.3).
   - „Privat“ schützt vor anderen Accounts, nicht vor dem Betreiber des Servers (Kap. 5.3). Bei Kindern ohne Passkey schützt es nur vor Geschwistern, weil die Eltern neue Geräte an das Kinderkonto binden (Kap. 5.1); die App sagt das beim Anlegen.
 - **Papierkorb:** Gelöschte Listen bleiben 30 Tage wiederherstellbar. Wiederherstellen darf, wer die Liste löschen durfte.
@@ -238,15 +238,20 @@ public interface IPlatformServices
   - Wichtig: Wer Konten zurücksetzen darf, kann ein Konto übernehmen und dann dessen Inhalte sehen. Das lässt sich nicht verhindern, nur erschweren und sichtbar machen (Kap. 5.4: Stufen, R1–R4, Alarm an alle Admins, Audit-Log, Banner).
   - Ein Admin kann sich nicht selbst zurücksetzen (dafür Kap. 5.4, Stufe 3). **Der letzte aktive Admin** kann das Admin-Recht nie verlieren, nicht zum Kind herabgestuft und nicht deaktiviert werden; der Server verweigert das. Empfohlen sind mindestens **zwei Admins**; mit nur einem zeigt die App dauerhaft den Hinweis „Zweiten Admin einrichten“, erzwingt ihn aber nicht.
 - **Ersteinrichtung:**
-  - Der erste Start des Servers erzeugt die Familien-CA und einen Einrichtungscode im Log.
+  - Der erste Start des Servers erzeugt die Familien-CA. Den Einrichtungscode erzeugt das Konsolenkommando `docker compose exec server dotnet FamilyHome.Server.dll setup-code`; er erscheint nur dort und **nie im Log**. Jeder Aufruf ersetzt den vorherigen Code, ein Code gilt 24 h.
   - Mit dem Code legt man das erste Konto samt Passkey an. Es ist **Elternteil und Admin**. Man erhält einmalig einen **Wiederherstellungscode** zum Ausdrucken.
-  - Der Einrichtungscode hat mindestens 128 Bit Entropie, wird in konstanter Laufzeit geprüft und ist nach der Einrichtung ungültig; `/api/v1/setup` antwortet danach mit 404.
+  - Der Einrichtungscode hat mindestens 128 Bit Entropie, wird in konstanter Laufzeit geprüft und ist nach der Einrichtung ungültig; `/api/v1/setup/*` antwortet danach mit 404.
 - **Einladung:**
-  - Ein Admin erzeugt in der App eine Einladung (Rolle, Admin-Recht, Person, Gültigkeit 48 h). Neue Geräte für Kinder ohne Passkey darf auch ein Elternteil einladen. Sie wird als QR-Code mit `familyhome://join?server=…&code=…` (Code mit mindestens 128 Bit) oder als kürzerer Code zum Abtippen angezeigt.
+  - Ein Admin erzeugt in der App eine Einladung (Rolle, Admin-Recht, Person, Passkey ja/nein, Gültigkeit 48 h). Neue Geräte für Kinder ohne Passkey darf auch ein Elternteil einladen. Sie wird als QR-Code (Server-Adresse und Code; Geheimnis mit 128 Bit), den nur der Scanner **in der App** einliest, oder als kürzerer Code zum Abtippen (`XXXX-XXXX-XXXX`, Geheimnis mit 40 Bit) angezeigt. Beide Codes beginnen mit einer Kennung der Einladung, damit Fehlversuche der richtigen Einladung zugeordnet werden.
+  - **Den Anzeigenamen legt der Einladende fest** (bestehende Person verknüpfen oder neue anlegen; bei reinen Admin-Konten direkt in der Einladung). Wer beitritt, kann ihn nicht wählen; so kann sich niemand mit einer abgefangenen Einladung als „Mama“ ausgeben.
+  - Für Eltern und Admins ist ein Passkey Pflicht. Bei Kindern ist er voreingestellt und abwählbar.
+  - Eine Einladung ist mit dem Beitritt verbraucht, auch wenn der Beitritt danach abgelehnt wird oder abläuft.
   - Eine Einladung legt immer ein **neues** Konto an. Ein weiteres Gerät für ein bestehendes Konto meldet sich mit dessen eigenem Passkey an (Kap. 5.4, Stufe 0). Ausnahme: Kinder ohne Passkey, deren neue Geräte ein Elternteil oder Admin per Einladung an das bestehende Kinderkonto bindet.
   - Nach 5 Fehlversuchen insgesamt (über alle IP-Adressen) wird die Einladung ungültig.
-  - **Vergleichscode:** Beim Bestätigen zeigen das neue Gerät und das bestätigende Gerät (Admin, bei Kindern auch ein Elternteil) denselben sechsstelligen Code. Nur wenn er übereinstimmt, wird bestätigt. So fällt auf, wenn jemand eine abfotografierte oder weitergeleitete Einladung schneller eingelöst hat.
-  - Ein Join-Link zeigt den Servernamen groß an und verlangt eine Bestätigung. Eine App, die schon mit einem Server verbunden ist, wechselt nie den Server.
+  - **Vergleichscode:** Das neue Gerät zeigt einen sechsstelligen Code. Die bestätigende Person (Admin, bei Kindern auch ein Elternteil) **tippt ihn ein**; nach drei falschen Eingaben ist der Beitritt abgelehnt. Bloßes Vergleichen und „Ja“ tippen reicht nicht, denn das passiert oft ohne genaues Hinsehen. So fällt auf, wenn jemand eine abfotografierte oder weitergeleitete Einladung schneller eingelöst hat.
+  - Bis zur Bestätigung hat das neue Gerät ein Zertifikat, das nur bis zum Ende der Wartefrist gilt, und erreicht damit nur die Abfrage des eigenen Status. Nach der Bestätigung erneuert es auf die normale Laufzeit. Ohne Bestätigung innerhalb von 48 h oder nach Ablehnung werden Gerät und neu angelegtes Konto gelöscht.
+  - Ein Link `familyhome://join` öffnet höchstens die App mit dem Hinweis, den QR-Code dort zu scannen. Den Code übernimmt die App nie aus einem Link, denn das Custom Scheme kann jede andere App ebenfalls registrieren und den Link abfangen. Vor dem Beitritt zeigt die App den Servernamen groß an und verlangt eine Bestätigung. Eine App, die schon mit einem Server verbunden ist, wechselt nie den Server.
+  - Reine Admin-Konten sehen beim Einladen eine Personenliste mit nur ID, Anzeigename, Erstellungsdatum, Rolle und Status (`GET /api/v1/invitations/people`), keine weiteren Inhalte.
 - **Geräte-Identität:**
   - Jedes Gerät erhält beim Beitritt ein **kurzlebiges Zertifikat** der Familien-CA (7 Tage, automatisch erneuert). Der private Schlüssel liegt im Android Keystore.
   - Jede Verbindung ist **mutual TLS**; es gibt keine Access- oder Refresh-Tokens. Details in [SICHERHEIT.md](SICHERHEIT.md), Kap. 2.1.
@@ -269,16 +274,18 @@ public interface IPlatformServices
 | Aktion | Eltern | Kind |
 |---|---|---|
 | Termine sehen | alle außer fremden privaten, an denen es nicht teilnimmt | `Family`-Termine, eigene und private, an denen es teilnimmt; keine `ParentsOnly`-Termine |
-| Termine anlegen/ändern | alle | eigene + solche, an denen es teilnimmt (konfigurierbar) |
-| Termine löschen | alle | nur selbst angelegte |
+| Termine anlegen/ändern | alle sichtbaren; fremde private nicht | eigene + solche, an denen es teilnimmt (konfigurierbar); fremde private nicht |
+| Termine löschen | alle sichtbaren; fremde private nicht | nur selbst angelegte |
+| Eigene Termine anlegen | ja, jede Sichtbarkeit | ja; `Private` nur, wenn `ChildrenMayCreatePrivateEvents` an ist; nie `ParentsOnly` |
+| Sichtbarkeit ändern | eigene Objekte frei; fremde nicht private zwischen `Family` und `ParentsOnly`; nach oder von `Private` nur der Ersteller | eigene Objekte zwischen `Family` und `Private` (gemäß Einstellung) |
 | Todo-Listen sehen | alle außer fremden privaten | `Family`-Listen und eigene; keine `ParentsOnly`- und keine fremden privaten |
 | Todo-Einträge abhaken | in allen sichtbaren Listen | in allen sichtbaren Listen |
 | Todo-Einträge anlegen | in allen sichtbaren Listen | Einkauf + eigene Listen |
-| Eigene Listen anlegen | ja, jede Sichtbarkeit | ja; `Private` nur, wenn `ChildrenMayCreatePrivateLists` an ist |
+| Eigene Listen anlegen | ja, jede Sichtbarkeit | ja; `Private` nur, wenn `ChildrenMayCreatePrivateLists` an ist; nie `ParentsOnly` |
 | Fremde Listen, Kategorien, Vorlagen verwalten | ja (außer fremden privaten) | nein |
 | Aufräumfrist einer Liste einstellen | alle sichtbaren Listen | nur eigene Listen |
 | Liste aus dem Papierkorb wiederherstellen | wer sie löschen durfte | wer sie löschen durfte |
-| Einstellung „Kinder dürfen private Listen anlegen“ | ja | nein |
+| Einstellungen „Kinder dürfen private Listen anlegen“ und „… private Termine anlegen“ | ja | nein |
 | Export einer Liste | sichtbare Listen, mit Step-up | sichtbare Listen, mit Step-up (Richtlinie „Streng“: nur Eltern) |
 | Termin-Kategorien verwalten | ja | nein |
 | Personen/Graph bearbeiten | ja | nur lesen (Phase 2) |
@@ -369,7 +376,7 @@ Der Wiederherstellungscode ist einmalig nutzbar, wird als Hash gespeichert und n
 
 ### 5.5 Sicherheitsrichtlinie
 
-Die Familie wählt eine **Voreinstellung** und kann einzelne Punkte anpassen. Der Server speichert die Richtlinie und setzt sie durch. Ändern dürfen sie nur Admins, jede Änderung mit Step-up. Eine Ausnahme ist die Einstellung „Kinder dürfen private Listen anlegen“; sie stellen die Eltern ein (Kap. 5.2).
+Die Familie wählt eine **Voreinstellung** und kann einzelne Punkte anpassen. Der Server speichert die Richtlinie und setzt sie durch. Ändern dürfen sie nur Admins, jede Änderung mit Step-up. Ausnahmen sind die Einstellungen „Kinder dürfen private Listen anlegen“ und „Kinder dürfen private Termine anlegen“; sie stellen die Eltern ein (Kap. 5.2).
 
 - **Verschärfen wirkt sofort.**
 - **Lockern wirkt erst nach der aktuell geltenden Frist der Stufe 2b** (bei „Ausgewogen“ 72 h). Alle Admins werden benachrichtigt, und jeder Admin kann widersprechen. Sonst könnte man jede Schutzmaßnahme erst abschalten und dann ausnutzen.
@@ -395,6 +402,7 @@ Die Familie wählt eine **Voreinstellung** und kann einzelne Punkte anpassen. De
 | `Family`-Inhalte auf dem Sperrbildschirm | zeigen / ausblenden | ausblenden | zeigen | zeigen |
 | Nur hardwaregestützte Geräte | an / aus | an | aus | aus |
 | Kinder dürfen private Listen anlegen | an / aus | aus | aus | an |
+| Kinder dürfen private Termine anlegen | an / aus | aus | aus | an |
 | Server-Updates übernehmen (Sicherheits-Releases immer sofort) | sofort / nach 48 h / nach 7 Tagen | 48 h | 48 h | sofort |
 | Aufbewahrung des Audit-Logs | 90 Tage / 1 Jahr / unbegrenzt | unbegrenzt | 1 Jahr | 90 Tage |
 
@@ -418,17 +426,30 @@ Gemeinsame Basisfelder jeder synchronisierten Entität:
 
 ```
 FamilySettings  Name, TimeZone, Bundesland (für Feiertage),
-                ChildrenMayCreatePrivateLists                       (genau ein Datensatz)
+                ChildrenMayCreatePrivateLists, ChildrenMayCreatePrivateEvents   (genau ein Datensatz)
 AccountPreferences  AccountId, SnoozeEnabled, AppLockEnabled, BiometricOnlyForPrivate
                                                                    (nur für den eigenen Account sichtbar)
 Person          DisplayName, Color, Birthday?, IsFamilyMember, AccountId?
 SecurityPolicy  Preset(Strict|Balanced|Comfort), einzelne Werte gemäß Kap. 5.5,
                 PendingRelaxation?                     (genau ein Datensatz, nur Server; Admins lesen)
 Account         DisplayName, Role(Parent|Child|None), IsAdmin, PersonId?, PasskeyRequired, IsActive,
-                DeactivatedAt?, RecoveryCodeHash (nur Server), LastResetAt?, LastResetVia?
-Passkey         AccountId, CredentialId, PublicKey, SignCount, BackupEligible, CreatedAt, NotForStepUpBefore?
+                DeactivatedAt?, RecoveryCodeHash (nur Server), LastResetAt?, LastResetVia?,
+                WebAuthnUserHandle (32 Zufallsbytes, eindeutig, neu bei jedem Zurücksetzen; nur Server)
+Passkey         AccountId, CredentialId, PublicKey, SignCount, AaGuid, BackupEligible, BackupState, Transports,
+                Name, CreatedAt, LastUsedAt?, NotForStepUpBefore?, RevokedAt?          (nur Server)
+WebAuthnChallenge  Purpose(Registration|StepUp|DeviceLogin), Challenge, AccountId?, DeviceId?, Action?,
+                ResourceId?, BodyHash?, CreatedAt, ExpiresAt, UsedAt?       (nur Server, 2 min, einmalig)
 Device          Kind(Personal|Shared), AccountId? (leer bei Shared), Name, CertThumbprint, CertNotAfter,
-                AttestationLevel, IsActive, RevokedBy?, LastSeenAt
+                AttestationLevel, IsActive, RevokedBy?, LastSeenAt,
+                PreviousCertThumbprint?, PreviousCertNotAfter? (Überlappung nach Erneuerung, gilt bis zur
+                ersten Nutzung des neuen Zertifikats oder bis zum Ablauf), LastRenewedAt?,
+                ApprovedAt? (leer = wartet auf Bestätigung)
+Invitation      LookupId, QrSecretHash, TypedSecretHash, Role, IsAdmin, PersonId?, DisplayName,
+                PasskeyRequired, TargetAccountId? (weiteres Gerät für Kind ohne Passkey), CreatedBy,
+                CreatedAt, ExpiresAt, RedeemedAt?, RevokedAt?, FailedAttempts          (nur Server)
+Enrollment      Kind(Setup|Invitation), InvitationId?, WebAuthnUserHandle, WebAuthnChallengeId?,
+                KeyAttestationChallenge, CreatedAt, ExpiresAt, UsedAt?     (nur Server, 5 min, einmalig)
+ServerState     SetupCodeHash?, SetupCodeExpiresAt?, SetupCompletedAt?     (genau ein Datensatz, nur Server)
 
 Calendar        Name, Color, SourceId?, ExternalHref?, Direction, IsVisibleByDefault
 EventCategory   Name, Color, Icon, SortOrder
@@ -454,12 +475,15 @@ ExternalSource  Kind(CalDav|CardDav|IcsSubscription), Url, Username, SecretProte
                 SyncToken?, LastSyncAt, IntervalMinutes, WriteAppProperties, AllowPrivateNetwork
                                                                (nur Server, nie an Clients)
 PendingSecurityAction  Kind(NewDevice|CodeRecovery|AdminReset|RemoveMember|DemoteParent|RevokeAdmin|RelaxPolicy),
-                TargetAccountId?, RequestedBy?, RequestedAt, ExecutableAfter,
+                TargetAccountId?, DeviceId?, RequestedBy?, RequestedAt, ExecutableAfter, ExpiresAt,
+                ComparisonCodeHash?, FailedCodeAttempts, CreatedAccount,
                 Status(Pending|Approved|Rejected|Objected|Cancelled|Executed), DecidedBy?, DecidedAt?
                                                                    (nur Server; Kap. 5.4, 5.5)
 
 ChangeLog       Seq, EntityType, EntityId, ChangedFields, Visibility  (nur Server)
-AuditLog        At, AccountId?, DeviceId?, Action, Details  (nur Server, nur anhängen)
+AuditLog        ChainIndex, At, AccountId?, DeviceId?, Action, Details?, Mac
+                                                                   (nur Server, nur anhängen, HMAC-Kette)
+AuditChainHead  LastIndex, LastMac, KeyProtected, CreatedAt     (nur Server, genau eine Zeile)
 ```
 
 Nur lokal auf dem Gerät (nie synchronisiert, Phase 3): `Place` (Name, Lat, Lon, Radius) und `LocationReminder` (TodoItemId, PlaceId, Trigger Enter|Exit).
@@ -498,14 +522,14 @@ Prinzipien: einhändig bedienbar, schnelles Erfassen (Einkaufseintrag in einer Z
 | Ortserinnerungen (Phase 3) | Ohne Google Play Services: `LocationManager` (z. B. `addProximityAlert` oder eigene Prüfung mit dem Fused-/Network-Provider des Systems), Berechtigungen `ACCESS_FINE_LOCATION` + `ACCESS_BACKGROUND_LOCATION` nur bei Nutzung der Funktion. Orte nur in der lokalen SQLCipher-DB, nicht im Sync. Play: Deklaration „Standort im Hintergrund“ nötig |
 | Hintergrund-Sync | WorkManager (`Xamarin.AndroidX.Work.Runtime`): periodisch und auf Netz-Constraint |
 | Widgets | `AppWidgetProvider` + `RemoteViews`/`RemoteViewsService` (native Android-Layouts im Kopfprojekt) |
-| Deep-Links | Intent-Filter `familyhome://` (Einladung, Termin öffnen). Alle Parameter gelten als feindlich und werden auf Länge und Format geprüft |
+| Deep-Links | Intent-Filter `familyhome://` (Termin öffnen; `join` nur als Hinweis auf den In-App-Scanner, ohne Code). Alle Parameter gelten als feindlich und werden auf Länge und Format geprüft |
 | Externe Apps | `PackageManager.GetLaunchIntentForPackage`; `<queries>` im Manifest für Paket-Sichtbarkeit. Keine freien Intent-URIs (Kap. 2.4) |
 | App-Sperre | `BiometricPrompt`; für private Inhalte und Notfallkarte wahlweise nur `BIOMETRIC_STRONG` (Kap. 5.1) |
 | Varianten | Ein Code, zwei Builds über `-p:Distribution=Play\|Direct`. **Play:** Updates über Play (In-App-Updates-API für Pflicht-Updates), kein `REQUEST_INSTALL_PACKAGES`. **Direct** (GitHub Releases): eigener Selbst-Updater mit Ed25519-signiertem Manifest, Installation per `PackageInstaller`-Session, nach dem ersten Update still (SICHERHEIT.md, Kap. 5.1) |
-| Passkeys | AndroidX Credential Manager. Die Relying-Party-ID ist die Domain des Familien-Servers, der `/.well-known/assetlinks.json` automatisch ausliefert |
+| Passkeys | AndroidX Credential Manager (`Xamarin.AndroidX.Credentials`) **ohne** `credentials-play-services-auth`, also ohne Google-SDK. Der Nutzer wählt den Passkey-Anbieter selbst (Google Passwortmanager, Bitwarden, 1Password …) oder einen Hardware-Sicherheitsschlüssel. Hat ein Gerät keinen Anbieter, sagt die App das klar und nennt diese Alternativen; eine Anmeldung ohne Passkey gibt es für Erwachsene nicht. Die Relying-Party-ID ist die Domain des Familien-Servers, der `/.well-known/assetlinks.json` automatisch ausliefert |
 | Gerätezertifikat | Schlüssel im Android Keystore (StrongBox, falls vorhanden), CSR beim Beitritt, mTLS über `AndroidMessageHandler` mit eigenem `KeyManager`; SignalR über Server-Sent Events (Spike in Phase 0) |
 | Play-Richtlinien | `USE_EXACT_ALARM` als Kalender-Kernfunktion deklarieren. Zielgruppe „Eltern“ (Familien-Richtlinie prüfen, da Kinder die App mitnutzen). Datensicherheits-Formular: keine Datenweitergabe, kein Tracking |
-| Härtung | `network_security_config` ohne Klartext, `allowBackup=false`, `FLAG_SECURE` auf sensiblen Screens (Notfallkarte, private Listen und Termine, Einladungs-QR, Wiederherstellungscode), nur nötige Komponenten exportiert, Join-Deep-Links zeigen den Server und verlangen eine Bestätigung. Eingabefelder für private und sensible Inhalte mit `IME_FLAG_NO_PERSONALIZED_LEARNING` (Tastatur-Apps lernen nicht mit). Bestätigungsdialoge (Beitritt, Step-up, Wiederherstellung) mit `filterTouchesWhenObscured` gegen Overlays |
+| Härtung | `network_security_config` ohne Klartext, `allowBackup=false`, `FLAG_SECURE` auf sensiblen Screens (Notfallkarte, private Listen und Termine, Einladungs-QR, Wiederherstellungscode), nur nötige Komponenten exportiert, der Beitritt zeigt den Server und verlangt eine Bestätigung. Vor jedem Step-up ein eigener Dialog mit der Aktion (Text aus einer lokalen Liste, nie vom Server). Eingabefelder für private und sensible Inhalte mit `IME_FLAG_NO_PERSONALIZED_LEARNING` (Tastatur-Apps lernen nicht mit). Bestätigungsdialoge (Beitritt, Step-up, Wiederherstellung) mit `filterTouchesWhenObscured` gegen Overlays |
 | Signierung | APK Signature Scheme v3. Play: Play App Signing, der Upload-Schlüssel liegt im GitHub-Environment `release`. Direct: eigener Release-Schlüssel ebenfalls nur dort, nie im Repo oder im DevContainer |
 
 ---
@@ -516,27 +540,45 @@ Alle Pfade außer den als **öffentlich** markierten verlangen ein gültiges Ger
 
 ```
 öffentlich  GET  /.well-known/assetlinks.json   für Passkeys (statisch)
-öffentlich  POST /api/v1/setup                  Ersteinrichtung (Setup-Code; danach dauerhaft deaktiviert)
-öffentlich  POST /api/v1/join                   Einladung einlösen: Code + Passkey-Registrierung + CSR → Gerätezertifikat
-                                                (nur erreichbar, solange eine Einladung offen ist); neues Gerät mit
-                                                vorhandenem Passkey (Stufe 0, wartet auf Bestätigung; Kap. 5.4)
+öffentlich  POST /api/v1/setup/begin            Ersteinrichtung, Runde 1: Setup-Code, Familien- und Anzeigename →
+                                                Passkey-Optionen + Attestation-Challenge (danach dauerhaft 404)
+öffentlich  POST /api/v1/setup/complete         Runde 2: Passkey-Registrierung + CSR + Attestierungskette →
+                                                Gerätezertifikat + Wiederherstellungscode (einmalig)
+öffentlich  POST /api/v1/join/begin             Einladung einlösen, Runde 1: Code → Name, Rolle, Passkey-Optionen
+                                                (fehlen bei Kind ohne Passkey) + Attestation-Challenge
+öffentlich  POST /api/v1/join/complete          Runde 2: Passkey-Registrierung + CSR → Gerätezertifikat (Gerät wartet)
+                                                + Vergleichscode. Beide Join-Routen nur erreichbar, solange eine
+                                                Einladung offen ist. Neues Gerät mit vorhandenem Passkey (Stufe 0):
+                                                eigene Routen, Kap. 5.4
 öffentlich  POST /api/v1/recovery               Wiederherstellung per Code (Stufe 2b) oder Zeremonie-Token (Stufe 2a),
                                                 Wiederfreischaltung eines gesperrten Geräts per Passkey; Rate Limit
                                                 pro IP, global und pro Konto (R7)
 
-GET  /api/v1/info                     Server-Version, API-Version, Capabilities, minAppVersion
-POST /api/v1/device/renew             neues Zertifikat per CSR (vor Ablauf, automatisch)
-POST /api/v1/stepup/begin · /finish   Passkey-Assertion für kritische Aktionen
+GET  /api/v1/info                     Server-Version, API-Version, Capabilities, minAppVersion (auch wartende Geräte)
+GET  /api/v1/enrollment/status        Pending | Approved (nur dieser Endpunkt und /info sind für ein wartendes
+                                      Gerät erreichbar; abgelehnte oder abgelaufene Geräte sind gelöscht → 401)
+POST /api/v1/device/renew             neues Zertifikat per CSR (automatisch ab < 3 Tagen Restlaufzeit); nur mit
+                                      demselben Schlüssel, max. 1×/Stunde je Gerät, CSR ≤ 4 KB
+POST /api/v1/stepup/begin            Challenge für eine kritische Aktion, gebunden an Gerät, Konto, Aktion,
+                                      Ressource und SHA-256 des Request-Bodys; 2 min, einmalig. Die Assertion
+                                      reist im Header X-FamilyHome-StepUp der kritischen Anfrage mit (kein
+                                      Token, kein /finish); fehlt sie: 428, ist sie ungültig: 403 + Audit-Log
 POST /api/v1/passkeys                 neuer Passkey auf einem eingeschriebenen Gerät (Stufe 1)
 GET  /api/v1/devices · POST /api/v1/devices/{id}/block   sehen bzw. sperren (eigene; Eltern: auch Kinder; Admin: alle)
 POST /api/v1/devices/{id}/unblock     (Admin, Step-up; eigenes Gerät 7 Tage lang per Passkey)
 GET  /api/v1/security-actions         ausstehende Aktionen, die das eigene Konto betreffen; Admin: alle
 POST /api/v1/security-actions/{id}/approve · /reject   (betroffenes Konto bzw. bei Stufe 0 bestätigender Admin;
-                                      Passkey oder BIOMETRIC_STRONG, R3)
+                                      Passkey oder BIOMETRIC_STRONG, R3). Beitritt: approve mit eingetipptem
+                                      Vergleichscode und Step-up (Admin, bei Kindern auch Eltern); reject ohne
+                                      Step-up, weil es nur Zugang entzieht
 POST /api/v1/security-actions/{id}/object              (Admin, Step-up; Einspruch nach Kap. 5.4)
 
 Admin (jede Aktion mit frischem Step-up):
-POST /api/v1/invitations              (Kinder-Geräte ohne Passkey auch Eltern)
+POST /api/v1/invitations              (Kinder-Geräte ohne Passkey auch Eltern); Codes nur in dieser Antwort
+GET  /api/v1/invitations · DELETE /api/v1/invitations/{id}   offene Einladungen ohne Codes; widerrufen
+                                      (Eltern: nur eigene)
+GET  /api/v1/invitations/people       Personenliste zum Einladen: nur ID, Anzeigename, Erstellungsdatum, Rolle,
+                                      Status (auch für reine Admin-Konten)
 GET/PATCH /api/v1/accounts            Rollen, Admin-Recht, Deaktivierung (Wartefristen nach Kap. 5.1)
 POST /api/v1/accounts/{id}/reset      Präsenz-Zeremonie Stufe 2a starten → kurzlebiges Zeremonie-Token als QR
 GET/PUT /api/v1/security-policy       Richtlinie (Kap. 5.5; Lockerung erst nach Frist)
@@ -571,7 +613,7 @@ intern   GET  /health                 nur im Container-Netz (Docker-Healthcheck)
 - Projektwebsite, Patreon-Seite
 - Ist ein Patreon-Link **in der Play-Variante** mit der Play-Zahlungsrichtlinie vereinbar? Bis zur Klärung steht er nur in der Direct-Variante, im README und auf der Website
 - F-Droid: Unterstützt deren Build-Infrastruktur .NET Android? Sind reproduzierbare Builds machbar?
-- Eigener Testserver für die Entwicklung (Homeserver/NAS/VPS mit Domain und Portfreigabe 443)
+- Eigener Testserver für die Entwicklung (Homeserver/NAS/VPS mit Domain und Portfreigabe 443). Er ist auch Voraussetzung für die manuelle Prüfung von Passkeys auf einem echten Gerät, weil Android Passkeys nur für eine Domain mit passender `assetlinks.json` anlegt
 - Bundesland für die Feiertage und die Quelle für das Schulferien-ICS
 - Gibt es bereits einen CalDAV-Server (Nextcloud o. ä.) für erste Integrationstests? Im DevContainer läuft zum Testen ein **Radicale**.
 - Welche Familienmitglieder bekommen Geräte bzw. Accounts (für Seed-/Testdaten)
