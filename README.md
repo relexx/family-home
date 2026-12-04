@@ -189,7 +189,7 @@ The container has no access to the LAN (egress firewall, docs/SICHERHEIT.md ch. 
 
 `adb -a` listens on all interfaces of the host. The host firewall must block port 5037 from the LAN.
 
-The phone reaches the development server through adb as well: VS Code forwards port 5080 to `localhost` on the host, and `adb reverse tcp:5080 tcp:5080` (run in the container, executed by the host's adb server) makes it available as `http://localhost:5080` on the phone.
+The phone reaches the development server only through adb (`adb reverse`), never through the LAN: VS Code forwards ports only to `localhost` on the host. Port 5080 (plain HTTP, no client certificate) is not exposed to the phone; the setup with a development Caddy (mTLS) follows with work package 628dba23.
 
 ### GitHub-Repository und Regeln
 
