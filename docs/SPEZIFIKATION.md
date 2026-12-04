@@ -157,7 +157,7 @@ Ein durchsuchbares Verzeichnis, in dem steht, wo sich was im Haus befindet (z. B
 | `FamilyHome.Client` | `net10.0` | Avalonia-UI (Views, ViewModels, Controls wie Kalender und Graph), lokale DB, Sync-Engine, Lokalisierung |
 | `FamilyHome.Client.Android` | `net10.0-android` | Android-Kopfprojekt, `IPlatformServices`-Implementierung |
 | `FamilyHome.Client.Desktop` | `net10.0` | Desktop-Kopfprojekt für schnelle UI-Iteration (kein Produktziel) |
-| `tests/*` | `net10.0` | xUnit v3: Shared-Logik, Server (WebApplicationFactory; Testcontainers/PostgreSQL geplant) |
+| `tests/*` | `net10.0` | xUnit v3: Shared-Logik, Server (WebApplicationFactory; Testcontainers/PostgreSQL geplant – the DevContainer has no Docker (SICHERHEIT.md ch. 8), so such tests would run only in the CI; locally the Compose service `db` is available) |
 
 ### 3.2 Plattform-Abstraktion
 
