@@ -1,6 +1,6 @@
 # FamilyHome – Bedrohungsmodell (STRIDE)
 
-Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderung fortgeschrieben (docs/SICHERHEIT.md Kap. 7.1).
+Stand: 2026-12-04 · Wird bei **jeder** Architektur- oder Schnittstellenänderung fortgeschrieben (docs/SICHERHEIT.md Kap. 7.1).
 
 ## Vertrauensgrenzen
 
@@ -9,9 +9,10 @@ Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderun
                                                           ├─TB4─ [externe CalDAV/CardDAV/ICS-Server]
                                                           └─TB11─ [Heimnetz / Docker-Host (SSRF)]
 [App-Prozess] ─TB5─ [Android Keystore / SQLCipher-DB]     [GitHub CI] ─TB6─ [GHCR / Releases] ─TB7─ [update.sh / Updater]
-[DevContainer: Claude, AI workers, project code] ─TB8─ [Host, LAN, Internet]
+[App-Prozess] ─TB8─ [Android-System: Benachrichtigungen, Tastatur, Widgets, Export-Dateien, andere Apps]
 [Gerät] ─TB9─ [Personen im Haushalt mit Zugriff auf das Gerät bzw. die Display-PIN]
 [Server] ─TB10─ [Host und Betreiber: Volumes, Backups, .env, Docker]
+[DevContainer: Claude, AI workers, project code, dependencies] ─TB12─ [Host, LAN, Internet]
 ```
 
 ## Datenklassen
@@ -76,3 +77,6 @@ Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderun
 | 47 | TB2 | T/E | Schutzmaßnahmen werden über die Sicherheitsrichtlinie abgeschaltet und sofort ausgenutzt | Lockerung erst nach Frist mit Benachrichtigung und Widerspruch aller Admins; feste Untergrenzen (SPEZIFIKATION.md Kap. 5.5) | Phase 2 |
 | 48 | TB1 | D | Spam-Wiederherstellungsanfragen zur Belästigung oder Verschleierung | Höchstens eine offene Anfrage und drei pro Woche pro Konto (R7), zusätzlich Rate Limits pro IP und global | Phase 0 |
 | 49 | TB9 | S | Präsenz-Zeremonie wird ohne die Person durchgeführt (Admin scannt mit eigenem Zweitgerät) | Technisch nicht verhinderbar; Alarm an alle Admins, Audit-Log, Banner beim nächsten Gerät des Opfers (R4); nur ohne aktive Geräte möglich | akzeptiert (erkannt) |
+| 50 | TB12 | I | Prompt injection or a malicious dependency makes an AI worker or build code send source code, the commit signing key or the Claude login to an attacker | Egress firewall: deny by default, allow list of domains plus GitHub ranges, no LAN, no IPv6, host only on ports 5037/47831; self-test at start, `post-start.sh` waits for it; Claude Code without non-essential traffic. Remaining risk: DNS tunnelling via Docker's resolver and exfiltration through allowed services (GitHub, npm, PyPI) | implemented (SICHERHEIT.md ch. 8) |
+| 51 | TB12 | E | Code in the container escapes to the host or switches the firewall off | No Docker socket, no `sudo`, not privileged; firewall script root-owned in the image; processes started as root use a PATH without user-writable directories; `devcontainer.yml` checks all of this. Wayland socket disabled in the VS Code user settings (owner) | implemented (SICHERHEIT.md ch. 8) |
+| 52 | TB12 | T | Tampered Security Gate scanners report a false green | Scanners copied from images pinned by digest into root-owned paths; same versions as in `security-lint.yml` (checked by `devcontainer.yml`); the CI runs the gate again as required checks | implemented |

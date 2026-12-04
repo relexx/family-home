@@ -173,6 +173,7 @@ Voraussetzung: Docker und VS Code mit der Extension „Dev Containers“ (oder d
    - Claude Code (CLI und VS-Code-Extension); die Konfiguration liegt im Volume `claude-config` und bleibt erhalten
    - PostgreSQL 18 (Service `db`) und Radicale als CalDAV/CardDAV-Testserver (Service `radicale`, Port 5232)
    - einen leichten Desktop per noVNC auf <http://localhost:6080> (Passwort `vscode`) für die Avalonia-Desktop-Variante
+   - the Security Gate scanners (gitleaks, Semgrep, zizmor, actionlint, hadolint, ShellCheck) in the versions used by the CI
 3. Claude starten: im Terminal des Containers `claude` aufrufen.
 
 The container is hardened (docs/SICHERHEIT.md ch. 8): outbound traffic only to an allow list, no Docker, no `sudo`. Additional tools belong in `.devcontainer/Dockerfile`; after changes there, rebuild the container. Recommended in your VS Code user settings: `"dev.containers.mountWaylandSocket": false`. The full Security Gate (`scripts/security-gate.sh`) runs only in the DevContainer, because the scanners are installed there.
@@ -188,7 +189,7 @@ The container has no access to the LAN (egress firewall, docs/SICHERHEIT.md ch. 
 
 `adb -a` listens on all interfaces of the host. The host firewall must block port 5037 from the LAN.
 
-Der Server muss vom Handy aus erreichbar sein. In der Entwicklung bedeutet das: die IP des Rechners und Port 5080, die von VS Code weitergeleitet werden.
+The phone reaches the development server through adb as well: VS Code forwards port 5080 to `localhost` on the host, and `adb reverse tcp:5080 tcp:5080` (run in the container, executed by the host's adb server) makes it available as `http://localhost:5080` on the phone.
 
 ### GitHub-Repository und Regeln
 

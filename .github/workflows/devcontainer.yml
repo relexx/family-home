@@ -3,10 +3,10 @@ name: DevContainer
 # Baut das DevContainer-Image bei Änderungen (und wöchentlich), damit die Entwicklungsumgebung nicht unbemerkt bricht.
 on:
   pull_request:
-    paths: [".devcontainer/**", ".github/workflows/devcontainer.yml"]
+    paths: [".devcontainer/**", ".github/workflows/devcontainer.yml", ".github/workflows/security-lint.yml"]
   push:
     branches: [main]
-    paths: [".devcontainer/**", ".github/workflows/devcontainer.yml"]
+    paths: [".devcontainer/**", ".github/workflows/devcontainer.yml", ".github/workflows/security-lint.yml"]
   schedule:
     - cron: "37 3 * * 0"
   workflow_dispatch:
@@ -73,17 +73,18 @@ jobs:
             echo "root PATH ok: $ROOT_PATH"'
 
       # Dependabot updates the FROM lines in the Dockerfile, but not the docker run lines in security-lint.yml
+      # Compares tags only ([^@ ]+), so that digests appended to the images in security-lint.yml do not break the check
       - name: Scanner-Versionen wie in security-lint.yml
         run: |
           set -e
           for image in zricethezav/gitleaks hadolint/hadolint rhysd/actionlint koalaman/shellcheck; do
             dev=$(grep -oE "FROM ${image}:[^@ ]+" .devcontainer/Dockerfile | cut -d: -f2)
-            ci=$(grep -oE "${image}:[^ ]+" .github/workflows/security-lint.yml | sort -u | cut -d: -f2)
+            ci=$(grep -oE "${image}:[^@ ]+" .github/workflows/security-lint.yml | sort -u | cut -d: -f2)
             echo "$image: devcontainer=$dev ci=$ci"
             test -n "$dev" && test "$dev" = "$ci"
           done
           dev=$(grep -oE 'SEMGREP_VERSION=[^ ]+' .devcontainer/Dockerfile | cut -d= -f2)
-          ci=$(grep -oE 'semgrep/semgrep:[^ ]+' .github/workflows/security-lint.yml | cut -d: -f2)
+          ci=$(grep -oE 'semgrep/semgrep:[^@ ]+' .github/workflows/security-lint.yml | cut -d: -f2)
           echo "semgrep: devcontainer=$dev ci=$ci"; test -n "$dev" && test "$dev" = "$ci"
           dev=$(grep -oE 'ZIZMOR_VERSION=[^ ]+' .devcontainer/Dockerfile | cut -d= -f2)
           ci=$(grep -oE 'zizmor==[^ ]+' .github/workflows/security-lint.yml | cut -d= -f3)
