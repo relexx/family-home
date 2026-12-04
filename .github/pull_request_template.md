@@ -4,7 +4,7 @@
 
 ## Security Gate (docs/SICHERHEIT.md Kap. 7)
 
-- [ ] `scripts/security-gate.sh` lokal grün
+- [ ] `scripts/security-gate.sh` grün (full run in the DevContainer)
 - [ ] Keine neuen Geheimnisse, Tokens oder echten personenbezogenen Daten im Diff oder in Testdaten
 - [ ] Neue Endpunkte verlangen Autorisierung und sind im Endpunkt-Inventar-Test erfasst (öffentliche nur mit Begründung)
 - [ ] Rechte pro Objekt über `PermissionRules` (deny by default), Eingaben validiert

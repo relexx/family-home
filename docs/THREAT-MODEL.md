@@ -1,6 +1,6 @@
 # FamilyHome – Bedrohungsmodell (STRIDE)
 
-Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderung fortgeschrieben (docs/SICHERHEIT.md Kap. 7.1).
+Stand: 2026-12-04 · Wird bei **jeder** Architektur- oder Schnittstellenänderung fortgeschrieben (docs/SICHERHEIT.md Kap. 7.1).
 
 ## Vertrauensgrenzen
 
@@ -12,6 +12,7 @@ Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderun
 [App-Prozess] ─TB8─ [Android-System: Benachrichtigungen, Tastatur, Widgets, Export-Dateien, andere Apps]
 [Gerät] ─TB9─ [Personen im Haushalt mit Zugriff auf das Gerät bzw. die Display-PIN]
 [Server] ─TB10─ [Host und Betreiber: Volumes, Backups, .env, Docker]
+[DevContainer: Claude, AI workers, project code, dependencies] ─TB12─ [Host, LAN, Internet]
 ```
 
 ## Datenklassen
@@ -46,7 +47,7 @@ Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderun
 | 17 | TB2 | E/D | Ein Elternteil bzw. Admin entfernt, entmachtet oder sperrt das andere still aus (z. B. bei einer Trennung) | Bestätigung oder 72 h Wartefrist mit Widerspruchsrecht, auch beim Entzug des Admin-Rechts; Wiederfreischaltung gesperrter Geräte per Passkey (7 Tage); Audit-Log für alle Admins, nicht löschbar | Phase 1 |
 | 18 | TB9 | S | Mitbewohner kennt die Display-PIN und besteht damit Step-up bzw. öffnet die App | App-Sperre für Eltern standardmäßig an; private Inhalte und Notfallkarte wahlweise nur mit `BIOMETRIC_STRONG` | Phase 1 |
 | 19 | TB9 | S | Wiederherstellungscode auf Papier wird von Mitbewohnern benutzt | Hat das Opfer aktive Geräte, müssen diese zustimmen (R1, ohne Antwort 7 Tage); sonst 72 h Frist mit Einspruch der Admins; einmalig nutzbar, Neuausstellung | Phase 0 |
-| 20 | TB1 | S | Abgefangene Einladung (Screenshot im Messenger, abfotografierter QR-Code), Wettlauf mit dem echten Gerät | Sechsstelliger Vergleichscode bei der Bestätigung, globale Fehlversuchsgrenze, `FLAG_SECURE` auf dem QR-Code | Phase 0 |
+| 20 | TB1 | S | Abgefangene Einladung (Screenshot im Messenger, abfotografierter QR-Code), Wettlauf mit dem echten Gerät | Sechsstelliger Vergleichscode, den die bestätigende Person eintippt (3 Versuche), Fehlversuchsgrenze pro Einladung, Name durch den Einladenden festgelegt, Einladung bleibt nach Ablehnung verbraucht, `FLAG_SECURE` auf dem QR-Code | Phase 0 |
 | 21 | TB2 | T/E | Patch ändert Besitz- oder Strukturfelder (`CreatedBy`, `ListId`, `Visibility`) und übernimmt bzw. verschiebt fremde Objekte | Server setzt Besitz- und Metadaten selbst; Rechteprüfung auf altem und neuem Zustand | Phase 0 |
 | 22 | TB2 | I | Abgeleitete Daten verraten private Inhalte (Einkaufshistorie, Vorschläge, Fortschritt im verknüpften Termin, Kategorienamen) | Historie getrennt nach Sichtbarkeit; Verknüpfungen nur für den Besitzer; Hinweis „Kategorien sind familienweit“ | Phase 1 |
 | 23 | TB8 | I | Inhalte auf Sperrbildschirm, in Tastatur-Apps, Widgets, Screenshots und der App-Übersicht | `VISIBILITY_PRIVATE`, `IME_FLAG_NO_PERSONALIZED_LEARNING`, keine privaten Inhalte in Widgets, `FLAG_SECURE` | Phase 1 |
@@ -76,3 +77,11 @@ Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderun
 | 47 | TB2 | T/E | Schutzmaßnahmen werden über die Sicherheitsrichtlinie abgeschaltet und sofort ausgenutzt | Lockerung erst nach Frist mit Benachrichtigung und Widerspruch aller Admins; feste Untergrenzen (SPEZIFIKATION.md Kap. 5.5) | Phase 2 |
 | 48 | TB1 | D | Spam-Wiederherstellungsanfragen zur Belästigung oder Verschleierung | Höchstens eine offene Anfrage und drei pro Woche pro Konto (R7), zusätzlich Rate Limits pro IP und global | Phase 0 |
 | 49 | TB9 | S | Präsenz-Zeremonie wird ohne die Person durchgeführt (Admin scannt mit eigenem Zweitgerät) | Technisch nicht verhinderbar; Alarm an alle Admins, Audit-Log, Banner beim nächsten Gerät des Opfers (R4); nur ohne aktive Geräte möglich | akzeptiert (erkannt) |
+| 50 | TB5 | S | Schadcode im App-Prozess (z. B. kompromittierte Abhängigkeit) nutzt den Gerätesschlüssel, der für den Hintergrund-Sync ohne Nutzer-Authentisierung freigegeben ist | Schlüssel nicht exportierbar; Sperren wirkt sofort; Zertifikat 7 Tage; kritische Aktionen nur mit Step-up per Passkey (UV) | akzeptiert |
+| 51 | TB8 | S | Fremde App registriert `familyhome://` und fängt einen Einladungslink samt Code ab | Code nur über den In-App-Scanner bzw. die Eingabe in der App, nie aus einem Link; Vergleichscode und verbrauchte Einladung machen einen Wettlauf sichtbar | Phase 0 |
+| 52 | TB1 | I | Jeder TLS-Client erfährt den Namen der Familien-CA (Caddy sendet ihn im Handshake) | Neutraler CA-Name mit zufälliger Kennung, kein Familienname | Phase 0 |
+| 53 | TB6 | T | Release aus einem Tag auf einem nicht geprüften Commit | Release-Job bricht ab, wenn der Tag-Commit nicht auf `main` liegt; Environment-Freigabe; Egress-Sperre im Release-Job | Phase 0 |
+| 54 | TB2 | E | Unbestätigtes Gerät erreicht Inhalte über einen falsch konfigurierten Endpunkt | Default-Policy verlangt ein bestätigtes Gerät; Inventar-Test für Ausnahmen; Zertifikat des wartenden Geräts gilt nur 48 h | Phase 0 |
+| 55 | TB12 | I | Prompt injection or a malicious dependency makes an AI worker or build code send source code, the commit signing key or the Claude login to an attacker | Egress firewall: deny by default, allow list of domains plus GitHub ranges, no LAN, no IPv6, host only on ports 5037/47831; self-test at start, `post-start.sh` waits for it; Claude Code without non-essential traffic. Remaining risk: DNS tunnelling via Docker's resolver and exfiltration through allowed services (GitHub, npm, PyPI) | implemented (SICHERHEIT.md ch. 8) |
+| 56 | TB12 | E | Code in the container escapes to the host or switches the firewall off | No Docker socket, no `sudo`, not privileged; firewall script root-owned in the image; processes started as root use a PATH without user-writable directories; `devcontainer.yml` checks all of this. Wayland socket disabled in the VS Code user settings (owner) | implemented (SICHERHEIT.md ch. 8) |
+| 57 | TB12 | T | Tampered Security Gate scanners report a false green | Scanners copied from images pinned by digest into root-owned paths; same versions as in `security-lint.yml` (checked by `devcontainer.yml`); the CI runs the gate again as required checks | implemented |

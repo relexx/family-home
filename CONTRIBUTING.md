@@ -30,6 +30,8 @@ Gemergt wird ausschließlich per **Squash-Merge**.
    scripts/security-gate.sh
    ```
 
+   The full gate runs only in the DevContainer, where the scanners are installed (see README). Outside it, `scripts/security-gate.sh --quick` runs the .NET checks; the CI then runs the full gate.
+
 4. PR öffnen und die Checkliste im PR-Template ausfüllen. Bei Architekturänderungen gehört eine Aktualisierung von [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) dazu.
 
 ## Grundregeln

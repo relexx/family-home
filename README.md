@@ -2,7 +2,7 @@
 
 [![Lizenz: Apache 2.0](https://img.shields.io/badge/Lizenz-Apache_2.0-blue.svg)](LICENSE)
 [![Status: in Entwicklung](https://img.shields.io/badge/Status-in_Entwicklung-orange.svg)](docs/SPEZIFIKATION.md#10-phasenplan)
-[![Plattform: Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84.svg?logo=android&logoColor=white)](#2-die-app-installieren)
+[![Plattform: Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84.svg?logo=android&logoColor=white)](#2-die-app-installieren)
 [![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4.svg?logo=dotnet&logoColor=white)](global.json)
 [![Kein Tracking](https://img.shields.io/badge/Tracking-keins-success.svg)](docs/SICHERHEIT.md#4-daten)
 
@@ -73,7 +73,7 @@ Der Server holt sich danach **selbstständig Sicherheits-Updates** und prüft da
 - **Google Play Store:** *(Link folgt)*
 - **Direkt als Datei (APK)** von der [Release-Seite](../../releases) *(folgt)*. Diese Variante aktualisiert sich selbst.
 
-Voraussetzung ist ein Android-Handy ab **Android 13**. Eine iPhone-Version ist derzeit nicht geplant.
+Voraussetzung ist ein Android-Handy ab **Android 14** mit einem Passkey-Dienst (z. B. Google Passwortmanager, Bitwarden oder 1Password) oder ein Hardware-Sicherheitsschlüssel. Eine iPhone-Version ist derzeit nicht geplant.
 
 ### 3. Die Familie einladen
 
@@ -81,7 +81,7 @@ Voraussetzung ist ein Android-Handy ab **Android 13**. Eine iPhone-Version ist d
 2. Unter **Mehr → Verwaltung** erzeugt ein Admin eine **Einladung** für ein Familienmitglied. Sie erscheint als QR-Code.
 3. Das Familienmitglied installiert die App und **scannt den QR-Code**.
 4. Zur Anmeldung wird ein **Passkey** angelegt. Das heißt: Entsperren mit Fingerabdruck, Gesicht oder Displaysperre wie beim Handy selbst. Es gibt **kein Passwort**, das man vergessen kann.
-5. Der Admin **bestätigt** das neue Gerät, und fertig.
+5. Das neue Handy zeigt einen sechsstelligen Code. Der Admin **tippt ihn ein** und bestätigt damit das neue Gerät, und fertig.
 
 **Tipp:** Macht mindestens **zwei Personen zu Admins**, z. B. beide Eltern. Verliert der einzige Admin alles, hilft sonst nur noch die Konsole des Servers. Wer den Server betreut, aber nicht zur Familie gehört, bekommt ein **reines Admin-Konto**: Damit lassen sich Konten und Geräte verwalten, aber keine Termine oder Listen sehen.
 
@@ -173,29 +173,23 @@ Voraussetzung: Docker und VS Code mit der Extension „Dev Containers“ (oder d
    - Claude Code (CLI und VS-Code-Extension); die Konfiguration liegt im Volume `claude-config` und bleibt erhalten
    - PostgreSQL 18 (Service `db`) und Radicale als CalDAV/CardDAV-Testserver (Service `radicale`, Port 5232)
    - einen leichten Desktop per noVNC auf <http://localhost:6080> (Passwort `vscode`) für die Avalonia-Desktop-Variante
+   - the Security Gate scanners (gitleaks, Semgrep, zizmor, actionlint, hadolint, ShellCheck) in the versions used by the CI
 3. Claude starten: im Terminal des Containers `claude` aufrufen.
+
+The container is hardened (docs/SICHERHEIT.md ch. 8): outbound traffic only to an allow list, no Docker, no `sudo`. Additional tools belong in `.devcontainer/Dockerfile`; after changes there, rebuild the container. Recommended in your VS Code user settings: `"dev.containers.mountWaylandSocket": false`. The full Security Gate (`scripts/security-gate.sh`) runs only in the DevContainer, because the scanners are installed there.
 
 #### Auf dem Handy testen
 
-Im Container läuft kein Android-Emulator, weil dafür KVM nötig wäre. Es gibt zwei Wege:
+Im Container läuft kein Android-Emulator, weil dafür KVM nötig wäre.
 
-**A) WLAN-Debugging, direkt aus dem Container** (Android 11+): *Entwickleroptionen → Kabelloses Debugging → Gerät mit Kopplungscode koppeln*. Danach im Container:
+The container has no access to the LAN (egress firewall, docs/SICHERHEIT.md ch. 8). The phone is therefore always connected through the **adb server on the host**, via USB or wireless debugging:
 
-```bash
-adb pair <ip>:<pair-port>
-```
+1. On the host: `adb -a nodaemon server start` (for wireless debugging, first `adb pair <ip>:<pair-port>` and `adb connect <ip>:<port>` on the host).
+2. In the container: `export ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`, then `dotnet build src/FamilyHome.Client.Android -t:Install`.
 
-```bash
-adb connect <ip>:<port>
-```
+`adb -a` listens on all interfaces of the host. The host firewall must block port 5037 from the LAN.
 
-```bash
-dotnet build src/FamilyHome.Client.Android -t:Install
-```
-
-**B) Host-adb nutzen** (USB-Gerät oder Emulator auf dem Host): Auf dem Host läuft `adb -a nodaemon server start`. Im Container wird `ADB_SERVER_SOCKET=tcp:host.docker.internal:5037` gesetzt.
-
-Der Server muss vom Handy aus erreichbar sein. In der Entwicklung bedeutet das: die IP des Rechners und Port 5080, die von VS Code weitergeleitet werden.
+The phone reaches the development server only through adb (`adb reverse`), never through the LAN: VS Code forwards ports only to `localhost` on the host. Port 5080 (plain HTTP, no client certificate) is not exposed to the phone; the setup with a development Caddy (mTLS) follows with work package 628dba23.
 
 ### GitHub-Repository und Regeln
 
