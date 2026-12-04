@@ -8,7 +8,7 @@ services:
     # Root only for the start: the egress firewall (.devcontainer/init-firewall.sh) and the desktop feature. VS Code and
     # all lifecycle commands run as the user vscode (devcontainer.json, remoteUser), which has no sudo.
     user: root
-    command: ["/bin/bash", "-c", "/usr/local/bin/init-firewall.sh && exec sleep infinity"]
+    command: ["/bin/bash", "-c", "/usr/local/bin/familyhome-firewall.sh && exec sleep infinity"]
     cap_add: [NET_ADMIN, NET_RAW]
     volumes:
       - ..:/workspaces/FamilyHome:cached

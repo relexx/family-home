@@ -54,8 +54,8 @@ jobs:
             zizmor --version
             iptables --version
             command -v ipset >/dev/null  # --version queries the kernel and needs NET_ADMIN
-            test -x /usr/local/bin/init-firewall.sh
-            test "$(stat -c %U /usr/local/bin/init-firewall.sh)" = root
+            test -x /usr/local/bin/familyhome-firewall.sh
+            test "$(stat -c %U /usr/local/bin/familyhome-firewall.sh)" = root
             if command -v docker; then echo "docker must not be in the image"; exit 1; fi
             if sudo -n true 2>/dev/null; then echo "the user must not have sudo"; exit 1; fi'
 
