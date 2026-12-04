@@ -1,6 +1,6 @@
 # FamilyHome – Bedrohungsmodell (STRIDE)
 
-Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderung fortgeschrieben (docs/SICHERHEIT.md Kap. 7.1).
+Stand: 2026-12-04 · Wird bei **jeder** Architektur- oder Schnittstellenänderung fortgeschrieben (docs/SICHERHEIT.md Kap. 7.1).
 
 ## Vertrauensgrenzen
 
@@ -12,6 +12,7 @@ Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderun
 [App-Prozess] ─TB8─ [Android-System: Benachrichtigungen, Tastatur, Widgets, Export-Dateien, andere Apps]
 [Gerät] ─TB9─ [Personen im Haushalt mit Zugriff auf das Gerät bzw. die Display-PIN]
 [Server] ─TB10─ [Host und Betreiber: Volumes, Backups, .env, Docker]
+[DevContainer: Claude, AI workers, project code, dependencies] ─TB12─ [Host, LAN, Internet]
 ```
 
 ## Datenklassen
@@ -81,3 +82,6 @@ Stand: 2026-12-03 · Wird bei **jeder** Architektur- oder Schnittstellenänderun
 | 52 | TB1 | I | Jeder TLS-Client erfährt den Namen der Familien-CA (Caddy sendet ihn im Handshake) | Neutraler CA-Name mit zufälliger Kennung, kein Familienname | Phase 0 |
 | 53 | TB6 | T | Release aus einem Tag auf einem nicht geprüften Commit | Release-Job bricht ab, wenn der Tag-Commit nicht auf `main` liegt; Environment-Freigabe; Egress-Sperre im Release-Job | Phase 0 |
 | 54 | TB2 | E | Unbestätigtes Gerät erreicht Inhalte über einen falsch konfigurierten Endpunkt | Default-Policy verlangt ein bestätigtes Gerät; Inventar-Test für Ausnahmen; Zertifikat des wartenden Geräts gilt nur 48 h | Phase 0 |
+| 55 | TB12 | I | Prompt injection or a malicious dependency makes an AI worker or build code send source code, the commit signing key or the Claude login to an attacker | Egress firewall: deny by default, allow list of domains plus GitHub ranges, no LAN, no IPv6, host only on ports 5037/47831; self-test at start, `post-start.sh` waits for it; Claude Code without non-essential traffic. Remaining risk: DNS tunnelling via Docker's resolver and exfiltration through allowed services (GitHub, npm, PyPI) | implemented (SICHERHEIT.md ch. 8) |
+| 56 | TB12 | E | Code in the container escapes to the host or switches the firewall off | No Docker socket, no `sudo`, not privileged; firewall script root-owned in the image; processes started as root use a PATH without user-writable directories; `devcontainer.yml` checks all of this. Wayland socket disabled in the VS Code user settings (owner) | implemented (SICHERHEIT.md ch. 8) |
+| 57 | TB12 | T | Tampered Security Gate scanners report a false green | Scanners copied from images pinned by digest into root-owned paths; same versions as in `security-lint.yml` (checked by `devcontainer.yml`); the CI runs the gate again as required checks | implemented |
