@@ -200,16 +200,22 @@ Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `re
 **Ruleset „main schützen“** (Settings → Rules):
 - Änderungen nur per **Pull Request**; Löschen und Force-Push sind verboten, der Verlauf bleibt linear.
 - **Signierte Commits** auf `main`. Erlaubt ist nur **Squash-Merge**; den Squash-Commit signiert GitHub selbst, sodass auch PRs mit unsignierten Einzelcommits gemergt werden können.
-- **Review durch einen CODEOWNER.** Kommentar-Threads müssen gelöst sein, und Reviews verfallen bei neuen Pushes.
-- **Ausnahme:** Repo-Admins dürfen das Review umgehen, **aber nur über einen PR**. Ohne diese Ausnahme könnte ein einzelner Maintainer seine eigenen PRs nie mergen. Direkte Pushes auf `main` bleiben auch für Admins gesperrt.
+- **No required review:** FamilyHome currently has a single maintainer, so the controls are the required checks and the owner's merge. Comment threads must be resolved, and reviews are dismissed on new pushes. As soon as there is a second maintainer, a CODEOWNER review becomes required.
+- Repo admins may bypass the ruleset **only through a PR**. Direct pushes to `main` stay blocked, also for admins.
 - **Pflicht-Checks**, und der PR muss auf dem aktuellen Stand von `main` sein:
   - Build (Analyzer = Fehler), Format, Audit, Test und Android-APK;
   - Secrets (gitleaks), Semgrep, Workflows (zizmor, actionlint), Dockerfiles & Skripte (hadolint, ShellCheck);
   - CodeQL (C# und Actions), Dependency Review;
   - **DCO**: Jeder Commit braucht `Signed-off-by` mit der Autor-E-Mail (`git commit -s`). Bots wie Dependabot sind ausgenommen.
-- **Auto-Merge** ist erlaubt. Dependabot-Patch-Updates werden automatisch gemergt, **sobald die CI grün ist und ein Review vorliegt**.
+- **Auto-Merge** ist erlaubt. Dependabot patch updates are merged automatically **as soon as all required checks are green**; minor and major updates are merged by hand.
 
-**Noch einzurichten: Environment `release`** (für Releases). Dich als Pflicht-Reviewer eintragen und Deployments nur von Tags `v*` erlauben. Dort folgende Secrets anlegen:
+**Environment `release`** (Settings → Environments): the owner is the required reviewer (self-review allowed, otherwise a single maintainer could never release), admins cannot bypass the approval, and deployments are allowed only from tags `v*`.
+
+**Tag rulesets for `v*`** (Settings → Rules), split in two because a bypass always applies to a whole ruleset:
+- „Release-Tags unveränderlich“: release tags cannot be deleted or moved, without exception. A wrong tag stays; the fix is a new version.
+- „Release-Tags nur durch Admins“: only repo admins can create release tags.
+
+**Still to do: secrets in the environment `release`** (only by the owner, never through the DevContainer):
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`;
 - `UPDATE_MANIFEST_ED25519_PEM`, erzeugt mit `openssl genpkey -algorithm ed25519`. Der öffentliche Teil kommt in die App.
 
