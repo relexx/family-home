@@ -198,7 +198,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 ### 5.3 Versionspolitik
 - **.NET LTS** (aktuell .NET 10, Support bis Nov. 2028). Der Wechsel auf die nächste LTS erfolgt spätestens 3 Monate nach Erscheinen.
 - **Android `targetSdk`** wird jährlich auf die neueste API angehoben; das verlangt auch Google Play.
-- **Abhängigkeiten:** Dependabot. Für Patch-Updates ist Auto-Merge aktiviert; gemergt wird nach grüner CI **und** CODEOWNER-Review (Ruleset). Minor- und Major-Updates mit manuellem Merge.
+- **Abhängigkeiten:** Dependabot. Für Patch-Updates ist Auto-Merge aktiviert; they are merged as soon as all required checks are green (no required review while there is a single maintainer, see ch. 6.1). Minor- und Major-Updates mit manuellem Merge.
 
 ---
 
@@ -210,8 +210,9 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
   - PR-Pflicht, alle Pflicht-Checks aus 6.2, Branch muss aktuell sein;
   - signierte Commits, linearer Verlauf, **nur Squash-Merge** (GitHub signiert den Squash-Commit);
   - kein Force-Push, kein Löschen;
-  - CODEOWNERS-Review, gelöste Threads, Reviews verfallen bei neuen Pushes;
-  - Repo-Admins dürfen das Review **nur über einen PR** umgehen, weil ein einzelner Maintainer sonst eigene PRs nicht mergen könnte. Direkte Pushes bleiben gesperrt.
+  - no required review while there is a single maintainer: the required checks and the owner's merge are the control; a CODEOWNER review becomes required with a second maintainer;
+  - gelöste Threads, Reviews verfallen bei neuen Pushes;
+  - repo admins may bypass the ruleset **only through a PR**. Direkte Pushes bleiben gesperrt.
 - **Secret Scanning + Push Protection**, **Dependabot Alerts + Security Updates**, **Private Vulnerability Reporting** (`SECURITY.md`), **OpenSSF Scorecard** öffentlich.
 - **Actions-Härtung:**
   - Actions auf Commit-SHA gepinnt;
