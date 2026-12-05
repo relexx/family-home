@@ -15,6 +15,17 @@ updates:
         patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "Microsoft.Testing*"]
       android:
         patterns: ["Xamarin.*"]
+    ignore:
+      # Packages versioned with .NET stay on the current LTS (.NET 10); the switch to the next LTS is a deliberate
+      # change (docs/SICHERHEIT.md ch. 5.3), not a Dependabot update. Minor and patch updates continue.
+      - dependency-name: "Microsoft.AspNetCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
