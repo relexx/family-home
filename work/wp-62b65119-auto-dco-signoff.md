@@ -1,82 +1,102 @@
 ---
-status: open
-branch:
-assignee:
+status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+branch:                  # wp/62b65119-auto-dco-signoff, filled in when claiming
+assignee:                # name/model of the worker, filled in when claiming
 depends_on: []
+requires: []
+touches:
+  - .devcontainer/setup-signing.sh
+  - .github/CODEOWNERS
+  - CONTRIBUTING.md
+base: c4aac23
+size: S
 security_relevant: true  # git hooks run code on the developer machine
 ---
 
 # Add the DCO sign-off automatically in the DevContainer
 
-## Language
-Everything written into the repo is English: code, string literals, comments, documentation, commit messages, PR texts
-and the log below. The app UI supports English and German; user-facing texts go only into
-`Resources/Strings*.resx` (German neutral, English), never hard-coded.
+**Worker:** read `work/README.md` ("Rules for workers") first. It defines claiming, language, commits, the general
+stop conditions, completion and the log format. This package only adds what is specific to it.
 
 ## Goal
-A forgotten `-s` can no longer fail the required check DCO.
-- A committed hook `.githooks/prepare-commit-msg` adds `Signed-off-by: <user.name> <user.email>` to every commit message.
-- `.devcontainer/setup-signing.sh` enables the hook on every container start.
+A forgotten `-s` can no longer fail the required check DCO: a committed git hook adds
+`Signed-off-by: <user.name> <user.email>` to every commit message in this repository, and the DevContainer enables the
+hook on every start.
+
+## Read first
+- `.devcontainer/setup-signing.sh`: runs on every container start (via `post-start.sh`), exits early without `user.email`.
+- `CONTRIBUTING.md`, section on the DCO.
+- `.github/CODEOWNERS`.
+- `git help interpret-trailers` (options `--in-place`, `--if-exists`, `--trailer`) and `git help githooks`
+  (`prepare-commit-msg`, `core.hooksPath`).
 
 ## Background and decisions
+All decisions are settled with the owner; do not decide anything differently.
 - **Why:** in PR #13 the DCO check failed because one commit was made without `-s`.
-- **A committed hook directory instead of a hook in `.git/hooks`.** The hook is versioned and reviewed like any other code. `git config core.hooksPath .githooks` is set repo-locally (not `--global`), so it only affects this repository.
-- **Security:** with `core.hooksPath`, every file in `.githooks/` runs on the developer machine. Therefore `.githooks/` gets an entry in `CODEOWNERS`, like `.devcontainer/`.
-- **Enabled from `setup-signing.sh`.** That script already runs on every start and already exits early without `user.email`; without an e-mail a sign-off would be useless anyway.
-- **Idempotent:** the hook uses `git interpret-trailers --if-exists addIfDifferent`. An identical `Signed-off-by` (e.g. from `-s`) is not added twice; other trailers such as `Co-Authored-By` stay.
-- Merge commits get a sign-off as well. That is harmless; the DCO check ignores merges.
-- `git commit -s` stays documented in `CONTRIBUTING.md` for contributors outside the DevContainer.
-- The complete change was built and tested before this package was written (throwaway `HOME` and repository); it is included below as a patch. Results:
-  - sign-off added for `-m`, together with other trailers, and for merges;
-  - no duplicate with `-s`;
-  - no action without `user.email`;
-  - started from another directory, the script still sets `core.hooksPath` in the repository;
-  - test commit signed (`G`) and signed off;
-  - ShellCheck green for both scripts.
+- **A committed hook directory**, `.githooks/`, instead of a hook in `.git/hooks`: the hook is versioned and reviewed
+  like any other code. The hook is `.githooks/prepare-commit-msg` (bash, executable, `set -euo pipefail`).
+- **Behaviour of the hook:**
+  - It reads `user.name` and `user.email` from git; if either is empty, it does nothing and exits 0.
+  - It adds the trailer to the message file (`$1`) with `git interpret-trailers --in-place --if-exists addIfDifferent`,
+    so an identical `Signed-off-by` (e.g. from `-s`) is never added twice and other trailers such as
+    `Co-Authored-By` stay.
+  - Merge commits get a sign-off as well. That is harmless; the DCO check ignores merges.
+  - A header comment says what it does, that `.devcontainer/setup-signing.sh` enables it, and that it is idempotent.
+- **Enabling:** `setup-signing.sh` sets `core.hooksPath` to `.githooks` **repo-locally** (not `--global`), right after the
+  existing `git config --global` lines. It must work no matter from which directory the script is started, so it
+  resolves the repository from the script's own location. The header comment of the script gets one sentence saying
+  that it also enables the repo's git hooks. Without `user.email` the script already exits early; that is correct,
+  because a sign-off would be useless then.
+- **Security:** with `core.hooksPath`, every file in `.githooks/` runs on the developer machine. Therefore
+  `.githooks/` gets its own line in `.github/CODEOWNERS`, aligned like the `/.devcontainer/` line, with the same owner.
+- **Documentation:** `CONTRIBUTING.md` keeps `git commit -s` for contributors outside the DevContainer and gets, after
+  the first code block of the DCO section, exactly this sentence:
+  `In the DevContainer, the hook .githooks/prepare-commit-msg adds the sign-off automatically (enabled by .devcontainer/setup-signing.sh).`
+  (with the two paths in backticks). The rest of `CONTRIBUTING.md` stays German (work package bd2b179e translates it).
+- The author built and tested this approach before writing the package (throwaway `HOME` and repository): sign-off
+  added for `-m`, together with other trailers and for merges; no duplicate with `-s`; nothing without `user.email`;
+  `core.hooksPath` set correctly when started from another directory; commit still signed; ShellCheck green.
 
 ## Out of scope
-- No other hooks (no pre-commit or pre-push checks).
-- No change to the DCO workflow.
-- No translation of the existing German text in `CONTRIBUTING.md` (work package bd2b179e).
+- Other hooks (no pre-commit or pre-push checks).
+- The DCO workflow.
+- Translating `CONTRIBUTING.md`.
 
 ## Allowed files
-Exactly the 4 files in the patch, plus this work package file:
-- `.githooks/prepare-commit-msg` (new, executable)
+Only these files may be changed or created in the PR (plus this package file):
+- `.githooks/prepare-commit-msg` (new, mode 755)
 - `.devcontainer/setup-signing.sh`
 - `.github/CODEOWNERS`
-- `CONTRIBUTING.md`
+- `CONTRIBUTING.md` (only the one sentence)
 
 ## Preconditions
-- [ ] Work happens in the DevContainer, `main` is up to date.
-- [ ] PR #23 (DevContainer hardening) is merged: `gh pr view 23 --json state -q .state` prints `MERGED`. The DevContainer has been rebuilt since (`command -v gitleaks` prints a path).
-- [ ] `git config --global --get commit.gpgsign` prints `true` (signing from wp-30936f54 is active).
-
-## Claiming
-1. `git fetch origin --prune`
-2. `git branch -a --list "*wp/62b65119*"` and `gh pr list --state all --head wp/62b65119-auto-dco-signoff` must both be empty, and `status` must be `open`. Otherwise **do not start**.
-3. `git switch -c wp/62b65119-auto-dco-signoff`
-4. In the front matter, set `status: in-progress`, `branch: wp/62b65119-auto-dco-signoff` and `assignee`.
-5. `git commit -s -m "WP 62b65119: claimed" work/wp-62b65119-auto-dco-signoff.md && git push -u origin HEAD`
+- [ ] Claiming conditions in `work/README.md` are met.
+- [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.
+- [ ] `git config --global --get commit.gpgsign` → `true` (signing from wp-30936f54 is active).
+- [ ] Anchor checks: `grep -c 'git config --global tag.gpgsign true' .devcontainer/setup-signing.sh` → `1`;
+      `grep -c '^/.devcontainer/' .github/CODEOWNERS` → `1`.
 
 ## Steps
 
-### Step 1: Extract and check the patch
-Write the patch from the section "Patch" at the end of this file into a temporary file:
-```bash
-awk '/^```diff$/{f=1;next} /^```$/{f=0} f' work/wp-62b65119-auto-dco-signoff.md > "${TMPDIR:-/tmp}/wp-62b65119.patch"
-git apply --check "${TMPDIR:-/tmp}/wp-62b65119.patch" && echo OK
-```
-Expected: `OK`. If it fails (the files changed on `main` since this package was written): **stop**. Do not edit the patch by hand.
+### Step 1: The hook
+- Do: write `.githooks/prepare-commit-msg` as decided; make it executable and commit the mode
+  (`git update-index --chmod=+x` if needed).
+- Check: `git ls-files -s .githooks/prepare-commit-msg` starts with `100755`;
+  `shellcheck .githooks/prepare-commit-msg` → no output (the Security Gate only checks `*.sh`, so run it explicitly).
 
-### Step 2: Apply the patch
-```bash
-git apply "${TMPDIR:-/tmp}/wp-62b65119.patch"
-git status --short
-test -x .githooks/prepare-commit-msg && echo EXECUTABLE
-```
-Expected: the 4 allowed files are changed or new (plus the untracked lock files, if they still exist), and `EXECUTABLE`.
+### Step 2: Enable it, CODEOWNERS, CONTRIBUTING
+- Do: the changes to `setup-signing.sh`, `CODEOWNERS` and `CONTRIBUTING.md` as decided.
+- Check: `shellcheck .devcontainer/setup-signing.sh` → no output.
 
-### Step 3: Test in a throwaway environment (never with the real HOME)
+### Step 3: Test in a throwaway environment, then use it
+- Do: run the test from "Tests" (never with the real `HOME`).
+- Do: `bash .devcontainer/setup-signing.sh`, then `git config core.hooksPath` → `.githooks`.
+- From now on, make the remaining commits of this package **without** `-s`.
+
+## Tests
+No test file is committed; run this check in a shell and record the output in the log. It uses a temporary `HOME` and
+repository so that the real git configuration is not touched:
+
 ```bash
 real_home="$HOME"; t="$(mktemp -d)"; export HOME="$t/home"; mkdir -p "$HOME/.signing"
 git config --global user.email test@example.org; git config --global user.name Test
@@ -87,132 +107,42 @@ git -C "$t/r" config core.hooksPath
 (cd "$t/r" && git commit -q --allow-empty -m one && git log -1 --format=%B | grep -c "Signed-off-by: Test <test@example.org>")
 (cd "$t/r" && git commit -q --allow-empty -s -m two && git log -1 --format=%B | grep -c "Signed-off-by")
 (cd "$t/r" && git commit -q --allow-empty -m three -m "Co-Authored-By: X <x@example.org>" && git log -1 --format=%B | grep -c -e "Co-Authored-By" -e "Signed-off-by")
-(cd "$t/r" && git log -1 --format='sig=%G?')
+(cd "$t/r" && git config user.email "" && git commit -q --allow-empty -m four && git log -1 --format=%B | grep -c "Signed-off-by" || true)
+(cd "$t/r" && git log -2 --format='sig=%G?' | tail -1)
 rm -rf "$t"; export HOME="$real_home"
 ```
-Expected, in this order: `.githooks`, `1`, `1`, `2`, `sig=G`.
-Afterwards: `git config --global user.email` prints the real address again (the test did not touch the real configuration).
 
-### Step 4: ShellCheck for the hook
-The Security Gate only checks `*.sh` files, so check the hook explicitly:
-```bash
-shellcheck - < .githooks/prepare-commit-msg && echo OK
-```
-Expected: `OK`.
+Expected, in this order: `.githooks`, `1` (positive), `1` (no duplicate with `-s`), `2` (other trailers kept), `0`
+(negative: no sign-off without an e-mail), `sig=G` (commit three still signed). Afterwards
+`git config --global user.email` prints the real address again.
 
-### Step 5: Enable it in this container and use it
-```bash
-bash .devcontainer/setup-signing.sh
-git config core.hooksPath
-```
-Expected: `.githooks`. From now on, make the remaining commits of this package **without** `-s` and check that they still pass DCO.
+## Documentation to update
+- `CONTRIBUTING.md`: the one sentence above. Nothing else.
 
 ## Checks (before the PR, all must pass)
-- [ ] `scripts/security-gate.sh` is green (ShellCheck checks `setup-signing.sh`).
-- [ ] Steps 3–5 fulfilled.
-- [ ] `git diff --name-only origin/main...HEAD` lists only allowed files.
-- [ ] Every commit is signed: `for c in $(git rev-list origin/main..HEAD); do git cat-file -p "$c" | grep -q 'BEGIN SSH SIGNATURE' || echo "UNSIGNED $c"; done` → no output. After pushing, the PR shows every commit as "Verified".
-- [ ] Every commit is signed off: `for c in $(git rev-list --no-merges origin/main..HEAD); do git log -1 --format=%B "$c" | grep -q '^Signed-off-by: ' || echo "NO SIGN-OFF $c"; done` → no output.
+The general checks from `work/README.md` ("Completion") apply. In addition:
+- [ ] The test above gave exactly the expected output.
+- [ ] At least one commit of this PR was made without `-s` and has a sign-off.
 
 ## Acceptance criteria ("done")
-- [ ] All checks passed.
-- [ ] All required checks on the PR are green, including DCO.
-- [ ] At least one commit of this PR was made without `-s` and still has a sign-off (noted in the log).
+- [ ] All checks passed; all required checks on the PR are green, including DCO.
+- [ ] The PR is marked security-relevant (git hooks run code on the developer machine).
 
-## Stop conditions
-If any of the following happens, **stop immediately**: set `status: blocked`, write what you found into the log and ask the owner. Do not improvise, weaken or suppress anything:
-- A commit cannot be signed. Never disable signing (`--no-gpg-sign`, `-c commit.gpgsign=false`).
-- A check cannot really run in your environment. Report it as "not run" with the reason; never report it as green.
-- `git apply --check` fails.
-- A result in step 3 differs from the expected one, or the test changed the real git configuration.
-- ShellCheck or another check reports anything. Do not suppress it.
-- A file outside the allowed list would have to change.
+### Owner verification
+- After the next container start: `git config core.hooksPath` → `.githooks`, and a commit without `-s` has a sign-off.
 
-## Completion by the worker
-1. Fill in the log, set `status: in-review`.
-2. Commit, push, open a PR against `main` that references this file:
-   - title: `Add the DCO sign-off automatically in the DevContainer (WP 62b65119)`;
-   - fill in the PR template (`.github/pull_request_template.md`) completely; a list of commits is not a description;
-   - tick "security-relevant" (git hooks run code on the developer machine);
-   - if the worker is a Claude model, the PR text ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-3. Do not merge it yourself.
-
-## Acceptance by the owner
-On the PR branch: set `status: done`, `git mv work/wp-62b65119-auto-dco-signoff.md work/archive/`, then squash-merge.
+## Stop conditions (in addition to `work/README.md`)
+- The test changed the real git configuration.
+- The sign-off is missing for a commit without `-s`, or appears twice with `-s`.
 
 ## Log (filled in by the worker)
-- Date/assignee:
+- Status history:
+- Assignee and model:
 - PR:
+- Time spent:
 - Output of the checks (shortened):
+- Output of the test:
 - Commit made without `-s`:
+- Checks not run, with reason:
+- Questions to the owner:
 - Deviations/observations:
-
-## Patch
-Tested against `main` at 73ea64b. Do not edit; extract it with the command from step 1.
-
-```diff
-diff --git a/.devcontainer/setup-signing.sh b/.devcontainer/setup-signing.sh
-index 137533d..4466fb8 100755
---- a/.devcontainer/setup-signing.sh
-+++ b/.devcontainer/setup-signing.sh
-@@ -3,6 +3,7 @@
- # It lives on the named volume "git-signing" and therefore survives rebuilds. The owner registers it on GitHub
- # by hand as a "Signing Key"; the container is deliberately not allowed to register keys itself.
- # Runs on every container start and is idempotent: an existing key is never replaced.
-+# It also enables the repo's git hooks (.githooks/), which add the DCO sign-off to every commit.
- set -euo pipefail
- 
- dir="${FAMILYHOME_SIGNING_DIR:-$HOME/.signing}"
-@@ -31,6 +32,9 @@ git config --global gpg.ssh.allowedSignersFile "$dir/allowed_signers"
- git config --global commit.gpgsign true
- git config --global tag.gpgsign true
- 
-+# DCO sign-off for every commit in this repository (.githooks/prepare-commit-msg)
-+git -C "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" config core.hooksPath .githooks
-+
- if [[ "$created" == true ]]; then
-   echo "New commit signing key. Add it on GitHub once: Settings > SSH and GPG keys > New SSH key > Key type: Signing Key"
-   cat "$key.pub"
-diff --git a/.githooks/prepare-commit-msg b/.githooks/prepare-commit-msg
-new file mode 100755
-index 0000000..0f71ddd
---- /dev/null
-+++ b/.githooks/prepare-commit-msg
-@@ -0,0 +1,11 @@
-+#!/usr/bin/env bash
-+# Adds the DCO sign-off (CONTRIBUTING.md) to every commit message, so that a forgotten `-s` cannot fail the DCO check.
-+# Enabled by .devcontainer/setup-signing.sh via `git config core.hooksPath .githooks`. Idempotent: an identical
-+# Signed-off-by line is never added twice.
-+set -euo pipefail
-+
-+name="$(git config user.name || true)"
-+email="$(git config user.email || true)"
-+[[ -n "$name" && -n "$email" ]] || exit 0
-+
-+git interpret-trailers --in-place --if-exists addIfDifferent --trailer "Signed-off-by: $name <$email>" "$1"
-diff --git a/.github/CODEOWNERS b/.github/CODEOWNERS
-index c6ddf03..23225c2 100644
---- a/.github/CODEOWNERS
-+++ b/.github/CODEOWNERS
-@@ -2,6 +2,7 @@
- /.github/                    @relexx
- /deploy/                     @relexx
- /.devcontainer/              @relexx
-+/.githooks/                  @relexx
- /docs/SICHERHEIT.md          @relexx
- /src/**/Security/            @relexx
- /src/FamilyHome.Server/Auth/ @relexx
-diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
-index 219f553..d0823fd 100644
---- a/CONTRIBUTING.md
-+++ b/CONTRIBUTING.md
-@@ -10,6 +10,8 @@ Statt eines CLA nutzen wir das [DCO](https://developercertificate.org/). Jeder C
- git commit -s -m "Beschreibung"
- ```
- 
-+In the DevContainer, the hook `.githooks/prepare-commit-msg` adds the sign-off automatically (enabled by `.devcontainer/setup-signing.sh`).
-+
- Mit dem Sign-off bestätigst du, dass du den Beitrag unter der Projektlizenz einreichen darfst.
- 
- Der Pflicht-Check **DCO** prüft jeden Commit im PR. Die Sign-off-Adresse muss mit der Autor-E-Mail übereinstimmen. Fehlt der Sign-off, lässt er sich nachträglich ergänzen:
-```

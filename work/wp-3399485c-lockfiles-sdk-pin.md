@@ -1,208 +1,167 @@
 ---
-status: open
-branch:
-assignee:
-depends_on: []           # requires PR #23 (DevContainer hardening), see Preconditions
+status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+branch:                  # wp/3399485c-lockfiles-sdk-pin, filled in when claiming
+assignee:                # name/model of the worker, filled in when claiming
+depends_on: []
+requires: []
+touches:
+  - global.json
+  - .devcontainer/Dockerfile
+  - .github/workflows/ci.yml
+  - .github/workflows/release-android.yml
+  - .github/workflows/devcontainer.yml
+  - .github/dependabot.yml
+  - docs/SICHERHEIT.md
+base: c4aac23
+size: L
 security_relevant: true  # pipeline (workflows) and supply chain (lock files, SDK)
 ---
 
-# Commit the lock files and pin the .NET SDK exactly for Android
+# Commit the Android lock file and pin the .NET SDK exactly for Android
+
+**Worker:** read `work/README.md` ("Rules for workers") first. It defines claiming, language, commits, the general
+stop conditions, completion and the log format. This package only adds what is specific to it.
 
 ## Goal
-The untracked Android lock file `src/FamilyHome.Client.Android/packages.lock.json` goes into the repo and enables locked restore for Android as well. (`.devcontainer/devcontainer-lock.json` is already committed by PR #23.)
+The Android project gets a committed `packages.lock.json`, so that it is restored in locked mode like all other
+projects. So that the Android build does not break on every SDK patch as a result, the SDK version is pinned exactly in
+one place (`global.json`), and the DevContainer and the Android CI jobs use and check exactly that version.
 
-To keep the Android build in CI from breaking on every SDK patch as a result, the SDK version is pinned exactly in one place (`global.json`). The DevContainer and the Android CI jobs use exactly that version and check it.
+## Read first
+- `docs/SICHERHEIT.md` Kap. 6.3 (supply chain in the build) and the workflow table in Kap. 6.2.
+- `global.json`, the `# .NET SDK` section of `.devcontainer/Dockerfile`.
+- `.github/workflows/ci.yml` (jobs `build-test` and `android`), `.github/workflows/release-android.yml`,
+  `.github/workflows/devcontainer.yml` (step `Werkzeuge im Image prüfen`), `.github/dependabot.yml`.
 
 ## Background and decisions
-- The Android lock file contains `Microsoft.NET.ILLink.Tasks`, an implicit dependency that the SDK adds. Its version is the runtime version that ships with the SDK (SDK `10.0.403` → `10.0.14`). With any other SDK, locked restore fails (NU1004). The other projects are not affected.
-- So far, CI (`setup-dotnet` with `rollForward: latestFeature`) and the DevContainer (`--channel 10.0`) each fetch the newest SDK. These versions drift apart.
-- **Decision:**
-  - `global.json` names the exact version `10.0.403` and is the single source.
-  - `rollForward: latestFeature` stays, so that the server image (`sdk:10.0`) and other machines keep building; for them the version is a minimum.
-  - The version is enforced exactly only where the Android lock file is created or checked: in the DevContainer and in the Android CI jobs.
-  - In CI the SDK is installed in isolation (`DOTNET_INSTALL_DIR`), so that no newer SDK preinstalled on the runner wins through roll-forward. A check step fails on any mismatch.
-- **SDK updates are triggered automatically from now on:**
-  - Dependabot (`dotnet-sdk`) bumps `global.json`.
-  - The DevContainer version and the Android lock file are updated in the same PR (procedure in SICHERHEIT.md 6.3).
-  - Until then the Android check is red. That is intended: auto-merge cannot merge anything inconsistent.
-  - Fully automating that follow-up is a separate, later work package.
-- Signed commits are not needed locally: GitHub signs squash merges. DCO (`-s`) is mandatory.
-- **Language:** everything written into the repo is English, including the snippets below, even where the surrounding file is still German (work package bd2b179e translates the rest later). Copy the snippets exactly as written.
+All decisions are settled with the owner; do not decide anything differently.
+- **Why the SDK matters:** the Android lock file contains `Microsoft.NET.ILLink.Tasks`, an implicit dependency added by
+  the SDK. Its version is the runtime version shipped with the SDK (SDK `10.0.403` → `10.0.14`). With any other SDK,
+  locked restore fails (NU1004). Other projects are not affected.
+- **The lock file is generated fresh** by the worker with `dotnet restore src/FamilyHome.Client.Android --force-evaluate`.
+  An untracked copy in someone's working tree is not used: the author found that such a copy from before the package
+  updates of PR #53/#62 lacks `Microsoft.NET.ILLink.Tasks`, while a freshly generated one (2026-12-05) has `10.0.14`.
+- **Single source:** `global.json` names the exact version `10.0.403`. `rollForward: latestFeature` and the `test`
+  section stay, so that the server image (`sdk:10.0`) and other machines keep building; for them it is a minimum.
+- **Exact only where the Android lock file is created or checked:**
+  - DevContainer: `ARG DOTNET_CHANNEL=10.0` becomes `ARG DOTNET_SDK_VERSION=10.0.403` with the comment
+    `# Must match global.json (Android lock file, docs/SICHERHEIT.md 6.3); checked in devcontainer.yml`, and the install
+    script gets `--version ${DOTNET_SDK_VERSION}` instead of `--channel ${DOTNET_CHANNEL}`.
+  - `devcontainer.yml`: `global.json` is added to `paths` of both triggers. A new step directly after
+    `Werkzeuge im Image prüfen`, named `SDK version matches global.json`, compares `jq -r .sdk.version global.json` with
+    `dotnet --version` inside the built image (`familyhome-devcontainer:ci`, as the existing steps use it) and fails on a
+    mismatch, printing both values.
+  - Android CI jobs (`android` in `ci.yml` and the job in `release-android.yml`): the version is read from
+    `global.json` in a step with an `id`; `setup-dotnet` (same pinned SHA as today) installs exactly that version into an
+    isolated directory (`DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet`), so that no newer SDK preinstalled on the
+    runner wins through roll-forward; a step `Check SDK version` fails unless `dotnet --version` equals it. The version
+    reaches `run:` only through `env`. A comment above `setup-dotnet` explains the reason (ILLink in the lock file).
+  - `ci.yml`, `android` job only: a step `Restore (locked mode)` before `Build APK` runs
+    `dotnet restore src/FamilyHome.Client.Android --locked-mode`, so that a lock mismatch gives a clear error.
+  - The `build-test` job keeps `global-json-file: global.json`.
+- **SDK updates from now on:** Dependabot (`package-ecosystem: dotnet-sdk`, `directory: /`, weekly) bumps `global.json`.
+  A comment says: update the DevContainer version and the Android lock file in the same PR (`docs/SICHERHEIT.md` 6.3).
+  Until then the Android check is red; that is intended, so auto-merge cannot merge anything inconsistent. Automating
+  that follow-up is a later package.
 
 ## Out of scope
-- No update of packages, actions, images or of the SDK itself; the version stays `10.0.403`.
-- No change to the `build-test` job in `ci.yml`, to the server `Dockerfile` or to `Directory.Build.props`.
-- No pinning of the workload version.
-- No automation of the lock refresh in Dependabot PRs.
-- No change to any other `packages.lock.json`.
+- Updating packages, actions, images or the SDK itself; the version stays `10.0.403`.
+- The `build-test` job, the server `Dockerfile`, `Directory.Build.props`, the workload version.
+- Any other `packages.lock.json`.
 
 ## Allowed files
-- `src/FamilyHome.Client.Android/packages.lock.json` (new, content unchanged)
+Only these files may be changed or created in the PR (plus this package file):
+- `src/FamilyHome.Client.Android/packages.lock.json` (new)
 - `global.json`
-- `.devcontainer/Dockerfile`
+- `.devcontainer/Dockerfile` (only the SDK version)
 - `.github/workflows/ci.yml` (`android` job only)
-- `.github/workflows/release-android.yml`
+- `.github/workflows/release-android.yml` (only the SDK steps)
 - `.github/workflows/devcontainer.yml`
 - `.github/dependabot.yml`
-- `docs/SICHERHEIT.md` (only ch. 6.3 and the workflow table)
-- this work package file
+- `docs/SICHERHEIT.md` (only Kap. 6.3 and the workflow table)
 
 ## Preconditions
-- [ ] PR #23 (DevContainer hardening) is merged: `gh pr view 23 --json state -q .state` prints `MERGED`. The DevContainer has been rebuilt since (`command -v gitleaks` prints a path).
-- [ ] Work happens in the DevContainer.
-- [ ] `dotnet --version` prints `10.0.403`. If it prints anything else: **stop**.
-- [ ] On `main`, `git status --short` shows exactly this line:
-```
-?? src/FamilyHome.Client.Android/packages.lock.json
-```
-
-## Claiming
-1. `git fetch origin --prune`
-2. `git branch -a --list "*wp/3399485c*"` and `gh pr list --state all --head wp/3399485c-lockfiles-sdk-pin` must both be empty, and `status` must be `open`. Otherwise **do not start**.
-3. `git switch -c wp/3399485c-lockfiles-sdk-pin`. The untracked file comes along.
-4. In the front matter, set `status: in-progress`, `branch: wp/3399485c-lockfiles-sdk-pin` and `assignee`.
-5. `git commit -s -m "WP 3399485c: claimed" work/wp-3399485c-lockfiles-sdk-pin.md && git push -u origin HEAD`
+- [ ] Claiming conditions in `work/README.md` are met.
+- [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.
+- [ ] `dotnet --version` → `10.0.403`; `dotnet --list-runtimes | grep NETCore.App` shows `10.0.14`.
+- [ ] Anchor checks: `jq -r .sdk.version global.json` → `10.0.100`;
+      `grep -c 'ARG DOTNET_CHANNEL=10.0' .devcontainer/Dockerfile` → `1`;
+      `grep -c 'global-json-file: global.json' .github/workflows/ci.yml` → `2`;
+      `grep -c 'global-json-file: global.json' .github/workflows/release-android.yml` → `1`;
+      `grep -c 'name: Werkzeuge im Image prüfen' .github/workflows/devcontainer.yml` → `1`.
+- [ ] `git ls-files src/FamilyHome.Client.Android/packages.lock.json` → no output (not committed yet).
 
 ## Steps
 
-### Step 1: Check the lock file
-- Check: `CI=true dotnet restore src/FamilyHome.Client.Android --locked-mode`
-  → finishes without errors and reports `Restored …FamilyHome.Client.Android.csproj`.
-- Check: `jq -r '.dependencies[]["Microsoft.NET.ILLink.Tasks"].resolved' src/FamilyHome.Client.Android/packages.lock.json`
-  → must show the same version as `dotnet --list-runtimes | grep NETCore.App` (currently `10.0.14`).
-- Check: `dotnet restore FamilyHome.slnx`, then `git status --short`
-  → no change apart from the new file, in particular no other `packages.lock.json` changed.
-- Do: `git add src/FamilyHome.Client.Android/packages.lock.json`
+### Step 1: Generate and commit the Android lock file
+- Do: if an untracked `src/FamilyHome.Client.Android/packages.lock.json` exists, move it out of the repository first
+  (do not delete someone else's file). Then `dotnet restore src/FamilyHome.Client.Android --force-evaluate`.
+- Check: `CI=true dotnet restore src/FamilyHome.Client.Android --locked-mode` succeeds;
+  `jq -r '.dependencies[]["Microsoft.NET.ILLink.Tasks"].resolved // empty' src/FamilyHome.Client.Android/packages.lock.json`
+  → `10.0.14`; `dotnet restore FamilyHome.slnx` followed by `git status --short` shows no other changed lock file.
 
-### Step 2: `global.json`
-- Do: `"version": "10.0.100"` → `"version": "10.0.403"`. `rollForward` and the `test` section stay unchanged.
-- Check: `jq -r .sdk.version global.json` → `10.0.403`. `dotnet --version` → still `10.0.403`.
+### Step 2: `global.json` and the DevContainer
+- Do: `global.json` version `10.0.403`; the Dockerfile change as decided.
+- Check: `jq -r .sdk.version global.json` → `10.0.403`; `grep -n DOTNET_ .devcontainer/Dockerfile` shows no
+  `DOTNET_CHANNEL` and `DOTNET_SDK_VERSION` exactly twice; `hadolint` green (part of the gate).
 
-### Step 3: The DevContainer installs exactly this version
-In `.devcontainer/Dockerfile`:
-- Replace `ARG DOTNET_CHANNEL=10.0` with:
-```dockerfile
-# Must match global.json (Android lock file, docs/SICHERHEIT.md 6.3); checked in devcontainer.yml
-ARG DOTNET_SDK_VERSION=10.0.403
-```
-- In the `# .NET SDK` section, replace `--channel ${DOTNET_CHANNEL}` with `--version ${DOTNET_SDK_VERSION}`.
-- Check: `grep -n DOTNET_ .devcontainer/Dockerfile`
-  → `DOTNET_CHANNEL` no longer appears; `DOTNET_SDK_VERSION` appears exactly twice (ARG and usage).
-- Rebuilding the container locally is not needed, because it already has 10.0.403. The workflow from step 4 checks the image.
+### Step 3: `devcontainer.yml` checks the version
+- Do: as decided.
+- Check: `actionlint` and `zizmor` green.
 
-### Step 4: `devcontainer.yml` checks the version
-- Do: add `"global.json"` to both `pull_request.paths` and `push.paths`.
-- Do: directly after the step `Werkzeuge im Image prüfen` (before the steps that follow it), insert a new step. Indentation: 6 spaces before `-`, like the other steps:
-```yaml
-      - name: SDK version matches global.json
-        run: |
-          expected="$(jq -r .sdk.version global.json)"
-          actual="$(docker run --rm familyhome-devcontainer:ci dotnet --version)"
-          echo "global.json: $expected, Image: $actual"
-          test "$expected" = "$actual"
-```
+### Step 4: The Android jobs use exactly this version
+- Do: as decided for both workflows.
+- Check: `grep -n 'global-json-file' .github/workflows/*.yml` → only the `build-test` job of `ci.yml`;
+  `git diff origin/main -- .github/workflows/ci.yml` shows no change in the `build-test` job; the `setup-dotnet` SHA is
+  unchanged everywhere.
 
-### Step 5: The Android jobs use exactly this version
-In `.github/workflows/ci.yml` (`android` job only) and in `.github/workflows/release-android.yml`, replace this block:
-```yaml
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-```
-with:
-```yaml
-      - name: SDK version from global.json
-        id: sdk
-        run: echo "version=$(jq -r .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+### Step 5: Dependabot and documentation
+- Do: the Dependabot entry after the `nuget` entry, and the documentation below.
+- Check: the GitHub docs "Dependabot options reference" list `dotnet-sdk` as a valid `package-ecosystem`.
 
-      # Exactly this version, isolated from the SDKs preinstalled on the runner: the Android lock file
-      # contains Microsoft.NET.ILLink.Tasks in the runtime version of the SDK (docs/SICHERHEIT.md 6.3)
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.sdk.outputs.version }}
+## Tests
+No unit tests; the pipeline checks are the tests:
+- positive: on the PR, "Android-APK" shows `10.0.403` in `Check SDK version` and a green `Restore (locked mode)`;
+  the "DevContainer" workflow runs (because of `.devcontainer/**` and `global.json`) and `SDK version matches global.json`
+  is green.
+- negative (local, not committed): set `global.json` to `10.0.404` temporarily and run the comparison command of the new
+  `devcontainer.yml` step by hand against the local SDK → it must fail; restore `global.json` afterwards.
 
-      - name: Check SDK version
-        env:
-          EXPECTED: ${{ steps.sdk.outputs.version }}
-        run: |
-          dotnet --version
-          test "$(dotnet --version)" = "$EXPECTED"
-```
-In `ci.yml` only (`android` job), also insert this before `Build APK`, so that a lock mismatch gives a clear error message:
-```yaml
-      - name: Restore (locked mode)
-        run: dotnet restore src/FamilyHome.Client.Android --locked-mode
-```
-- Check: `grep -n "global-json-file" .github/workflows/*.yml`
-  → only the one occurrence in the `build-test` job of `ci.yml` remains.
-- Check: `git diff .github/workflows/ci.yml`
-  → no change in the `build-test` job.
-- The `setup-dotnet` SHA stays exactly the same. Do not add any other actions.
-
-### Step 6: Dependabot for the SDK
-In `.github/dependabot.yml`, insert after the `nuget` entry:
-```yaml
-  # Bumps global.json. Update the DevContainer version and the Android lock file in the same PR (docs/SICHERHEIT.md 6.3)
-  - package-ecosystem: dotnet-sdk
-    directory: /
-    schedule:
-      interval: weekly
-```
-- Check: in the GitHub docs "Dependabot options reference" → `package-ecosystem` must list `dotnet-sdk` as a valid value. If it does not: **stop**.
-
-### Step 7: Documentation
-In `docs/SICHERHEIT.md`:
-- Ch. 6.3 gets this new bullet (in English, although the chapter is still German):
-```markdown
-- **.NET SDK pinned exactly:** `global.json` names the version (single source). The DevContainer and the Android CI jobs install exactly this version and check it, because the Android lock file contains `Microsoft.NET.ILLink.Tasks` in the runtime version of the SDK. Procedure for an SDK update (Dependabot PR for `global.json`): align `DOTNET_SDK_VERSION` in `.devcontainer/Dockerfile`, rebuild the container, run `dotnet restore src/FamilyHome.Client.Android --force-evaluate`, commit the lock file in the same PR. Until then the Android check is red, so auto-merge does not apply.
-```
-- In the workflow table, change the `devcontainer.yml` row:
-  - trigger: `change to .devcontainer/ or global.json, weekly`;
-  - append `, SDK version = global.json` to the description.
+## Documentation to update
+- `docs/SICHERHEIT.md` Kap. 6.3: a new bullet (English) "**.NET SDK pinned exactly:**" that says `global.json` is the
+  single source, the DevContainer and the Android CI jobs install and check exactly that version because of
+  `Microsoft.NET.ILLink.Tasks` in the Android lock file, and gives the update procedure: align `DOTNET_SDK_VERSION`,
+  rebuild the container, `dotnet restore src/FamilyHome.Client.Android --force-evaluate`, commit the lock file in the
+  same PR; until then the Android check is red, so auto-merge does not apply.
+- Workflow table, row `devcontainer.yml`: trigger also on `global.json`; append "SDK version = global.json" to the description.
 
 ## Checks (before the PR, all must pass)
-- [ ] `scripts/security-gate.sh` is green (it includes actionlint, zizmor, hadolint and locked restore, among others).
+The general checks from `work/README.md` ("Completion") apply. In addition:
 - [ ] `CI=true dotnet restore src/FamilyHome.Client.Android --locked-mode` succeeds.
 - [ ] `dotnet build src/FamilyHome.Client.Android -c Debug` runs without warnings.
-- [ ] `git diff --name-only origin/main...HEAD` lists only allowed files.
-- [ ] `git log origin/main..HEAD --format=%B | grep -c "Signed-off-by"` is at least the number of commits.
-- [ ] Every commit is signed: `for c in $(git rev-list origin/main..HEAD); do git cat-file -p "$c" | grep -q 'BEGIN SSH SIGNATURE' || echo "UNSIGNED $c"; done` → no output. After pushing, the PR shows every commit as "Verified".
 
 ## Acceptance criteria ("done")
-- [ ] All checks passed.
-- [ ] All 10 required checks on the PR are green.
-- [ ] In the log of the "Android-APK" check, the step "Check SDK version" shows `10.0.403` and the step "Restore (locked mode)" is green.
-- [ ] The "DevContainer" workflow ran on the PR (because of `.devcontainer/**` or `global.json`) and is green, including "SDK version matches global.json".
-- [ ] The PR is marked as security-relevant (pipeline, supply chain).
+- [ ] All checks passed; all required checks on the PR are green.
+- [ ] The positive pipeline checks from "Tests" are visible in the PR's check logs.
+- [ ] The PR is marked security-relevant (pipeline, supply chain) and summarizes the decision.
 
-## Stop conditions
-**Stop immediately**, set `status: blocked`, write what you found into the log and ask the owner if:
-- a commit cannot be signed. Never disable signing (`--no-gpg-sign`, `-c commit.gpgsign=false`);
-- a check cannot really run in your environment (e.g. a Security Gate step fails for environmental reasons). Report it as "not run" with the reason; never report it as green;
-- a check in step 1 gives a different result, especially another lock file that changed or an ILLink version ≠ runtime version;
-- `dotnet --version` in the DevContainer is not `10.0.403`;
-- "Check SDK version" shows a different version in CI. That would mean `DOTNET_INSTALL_DIR` does not work as expected. Do not work around it with other tricks;
-- zizmor, actionlint, Semgrep or hadolint report anything. Do not suppress it with an ignore;
-- `dotnet-sdk` is not a valid Dependabot ecosystem;
-- a file outside the allowed list would have to change;
-- a different action version or a new SHA seems necessary.
+### Owner verification
+- After merging: rebuild the DevContainer; `dotnet --version` → `10.0.403`. The next Dependabot `dotnet-sdk` PR shows the
+  red Android check until the follow-up is done in the same PR.
 
-## Completion by the worker
-1. Fill in the log and set `status: in-review`.
-2. `git commit -s`, push, open a PR against `main`:
-   - title: `Commit lock files, pin .NET SDK exactly for Android (WP 3399485c)`;
-   - in the PR template, tick "security-relevant" (pipeline, supply chain) and briefly summarize the decision from "Background";
-   - if the worker is a Claude model, the PR text ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-   - fill in the PR template (`.github/pull_request_template.md`) completely; a list of commits is not a description;
-3. Do not merge it yourself.
-
-## Acceptance by the owner
-On the PR branch: set `status: done`, `git mv work/wp-3399485c-lockfiles-sdk-pin.md work/archive/`, then squash-merge.
+## Stop conditions (in addition to `work/README.md`)
+- The ILLink version in the generated lock file differs from the runtime version, or another lock file changes.
+- "Check SDK version" shows a different version in CI (then `DOTNET_INSTALL_DIR` does not isolate as expected). Do not
+  work around it.
+- `dotnet-sdk` is not a valid Dependabot ecosystem.
+- A different action version or SHA seems necessary.
 
 ## Log (filled in by the worker)
-- Date/assignee:
+- Status history:
+- Assignee and model:
 - PR:
+- Time spent:
 - Output of the checks (shortened):
+- Checks not run, with reason:
+- Questions to the owner:
 - Deviations/observations:

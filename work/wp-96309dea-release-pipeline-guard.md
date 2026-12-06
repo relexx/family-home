@@ -3,136 +3,128 @@ status: open             # open | in-progress | blocked | in-review | done (only
 branch:                  # wp/96309dea-release-pipeline-guard, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
 depends_on: []
+requires: []
+touches:
+  - .github/workflows/release-android.yml
+  - .github/workflows/dco.yml
+base: c4aac23
+size: S
 security_relevant: true  # release pipeline, signing keys
 ---
 
 # Release pipeline guard: releases only from `main`, egress blocked in the release job, robust DCO bot rule
 
-## Language
-Everything written into the repo is English: code, string literals, comments, documentation, commit messages, PR texts
-and the log below. This also applies where surrounding files are still German. This package adds no UI texts.
+**Worker:** read `work/README.md` ("Rules for workers") first. It defines claiming, language, commits, the general
+stop conditions, completion and the log format. This package only adds what is specific to it.
 
 ## Goal
-The release job, which holds the APK keystore and the update manifest key, has three gaps:
-1. It runs for any tag `v*`, even on a commit that never went through a reviewed PR to `main`.
+The release job, which holds the APK keystore and the update manifest key, has two gaps, and the DCO check has one:
+1. The release runs for any tag `v*`, even on a commit that never went through a reviewed PR to `main`.
 2. Its network egress is only audited, not blocked.
-3. Separately, the DCO check skips every commit whose author *name* ends in `[bot]`, and anyone can set that name.
+3. The DCO check skips every commit whose author *name* ends in `[bot]`, and anyone can set that name.
 
-After this package:
-- a release runs only for commits on `main`;
-- the release job can only reach a fixed list of hosts;
-- the DCO check only skips PRs that GitHub itself reports as opened by a bot.
+After this package a release runs only for commits on `main`, the release job can reach only a fixed list of hosts, and
+the DCO check skips only PRs that GitHub itself reports as opened by Dependabot.
 
 Background: security audit of 2026-12-03 (findings M1, I4), threat model rows 29, 36 and 53, `docs/SICHERHEIT.md` Kap. 6.1/6.2.
+
+## Read first
+- `.github/workflows/release-android.yml` and `.github/workflows/dco.yml`: the whole files.
+- `docs/SICHERHEIT.md` Kap. 6.1 and 6.2 (pipeline rules: pinned actions, minimal permissions, `persist-credentials: false`).
+- Any other workflow using `step-security/harden-runner`, to see the syntax of `allowed-endpoints` in this repo.
 
 ## Background and decisions
 All decisions are settled with the owner; do not decide anything differently.
 - **Ancestor check:**
-  - The first step after checkout fetches `main` and stops the job unless the tagged commit is an ancestor of `origin/main` (or equal to its head).
-  - It runs before Java, .NET or any secret is touched.
-  - The checkout uses `fetch-depth: 0` and keeps `persist-credentials: false`. The repository is public, so `git fetch` works without credentials.
+  - A new step directly after the checkout fetches `main` and fails the job unless the tagged commit is an ancestor of
+    `origin/main` (or equal to its head). It runs before Java, .NET or any secret is touched.
+  - The tag commit is passed through `env` (`${{ github.sha }}`), never inline in `run`. On failure it prints a
+    `::error::` line that names the commit and says the release was refused.
+  - The checkout gets `fetch-depth: 0` and keeps `persist-credentials: false`. The repository is public, so `git fetch`
+    works without credentials.
 - **Egress:**
-  - `step-security/harden-runner` in the release job switches from `egress-policy: audit` to `block` with exactly this `allowed-endpoints` list (one per line, port 443):
-    - **GitHub:** `github.com`, `api.github.com`, `codeload.github.com`, `uploads.github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `*.actions.githubusercontent.com`, `*.blob.core.windows.net`;
-    - **Java (Temurin):** `api.adoptium.net`;
-    - **.NET:** `builds.dotnet.microsoft.com`, `dotnetcli.azureedge.net`, `ci.dot.net`, `aka.ms`, `dot.net`;
-    - **NuGet:** `api.nuget.org`, `globalcdn.nuget.org`;
-    - **Android:** `dl.google.com`, `maven.google.com`;
-    - **Sigstore (build provenance):** `fulcio.sigstore.dev`, `rekor.sigstore.dev`, `tuf-repo-cdn.sigstore.dev`.
-  - A blocked host makes the release fail, which is the safe failure: no release is published. Adding a host later is a change to this workflow and needs the owner's review.
-  - The other workflows keep `audit` (Phase 2, see `docs/SICHERHEIT.md` Kap. 9).
+  - `step-security/harden-runner` in the release job switches from `egress-policy: audit` to `block` with exactly this
+    `allowed-endpoints` list (each as `host:443`, one per line in a block scalar):
+    - GitHub: `github.com`, `api.github.com`, `codeload.github.com`, `uploads.github.com`, `objects.githubusercontent.com`,
+      `release-assets.githubusercontent.com`, `*.actions.githubusercontent.com`, `*.blob.core.windows.net`;
+    - Java (Temurin): `api.adoptium.net`;
+    - .NET: `builds.dotnet.microsoft.com`, `dotnetcli.azureedge.net`, `ci.dot.net`, `aka.ms`, `dot.net`;
+    - NuGet: `api.nuget.org`, `globalcdn.nuget.org`;
+    - Android: `dl.google.com`, `maven.google.com`;
+    - Sigstore (build provenance): `fulcio.sigstore.dev`, `rekor.sigstore.dev`, `tuf-repo-cdn.sigstore.dev`.
+  - Above the list, the comment `# Adding a host needs the owner's review (docs/SICHERHEIT.md Kap. 6.1).`
+  - A blocked host makes the release fail, which is the safe failure: no release is published.
+  - The other workflows keep `audit` (Phase 2, `docs/SICHERHEIT.md` Kap. 9).
 - **DCO bot rule:**
-  - `dco.yml` skips the whole check only if the PR author is a bot according to the event (`github.event.pull_request.user.type == 'Bot'`) **and** the login is `dependabot[bot]`. Pass both values through `env`, never inline in `run`.
-  - The author-name rule (`*"[bot]"`) is removed. Commits in a human PR are always checked, whatever their author name.
+  - The step gets `PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}` and
+    `PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login }}` in its `env`.
+  - The script skips the whole check only if `PR_AUTHOR_TYPE` is `Bot` **and** `PR_AUTHOR_LOGIN` is `dependabot[bot]`;
+    it then prints `Dependabot PR, DCO check skipped` and exits 0.
+  - The per-commit skip for author names ending in `[bot]` is removed. Commits in a human PR are always checked.
 
 ## Out of scope
-- Tag rulesets and environment protection rules in the GitHub settings (owner, by hand).
+- Tag rulesets and environment protection rules (already set by the owner on 2026-12-05).
 - Play/Direct build variants, manifest expiry (Phase 1).
 - Egress blocking in other workflows.
 
 ## Allowed files
-Only these files may be changed or created in the PR (plus this work package file itself):
+Only these files may be changed or created in the PR (plus this package file):
 - `.github/workflows/release-android.yml`
 - `.github/workflows/dco.yml`
 
-If anything else has to change → **stop** (see below).
-
 ## Preconditions
-- [ ] All packages listed in `depends_on` are in `work/archive/`.
-- [ ] Work happens in the DevContainer, `main` is up to date (`git switch main && git pull --ff-only`).
-- [ ] `scripts/security-gate.sh` is green on `main` before you start.
-
-## Claiming
-1. `git fetch origin --prune`
-2. Check whether the branch already exists: `git branch -a --list "*wp/96309dea*"`, and also `gh pr list --state all --head wp/96309dea-release-pipeline-guard`.
-   (Do not search for the work ID in PR texts: the PR that created the package mentions it too.)
-   If either finds something, or `status` is not `open` → **do not start**, tell the owner.
-3. `git switch -c wp/96309dea-release-pipeline-guard`
-4. In the front matter, set `status: in-progress` and fill in `branch` and `assignee`.
-5. `git commit -s -am "WP 96309dea: claimed"` and `git push -u origin HEAD`. Only the pushed branch counts as a claim.
+- [ ] Claiming conditions in `work/README.md` are met.
+- [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.
+- [ ] Anchor checks: `grep -c 'egress-policy: audit' .github/workflows/release-android.yml` → `1`;
+      `grep -c '\[bot\]' .github/workflows/dco.yml` → at least `1`.
 
 ## Steps
-Code blocks are written exactly as they go into the file, including leading spaces; copy the raw text unchanged.
 
 ### Step 1: Ancestor check in the release job
-- Do: in `release-android.yml`, set `fetch-depth: 0` on the checkout and insert directly after it:
-
-```yaml
-      - name: Only release commits that are on main
-        env:
-          TAG_SHA: ${{ github.sha }}
-        run: |
-          git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "$TAG_SHA" origin/main; then
-            echo "::error::Tag commit $TAG_SHA is not on main; release refused."
-            exit 1
-          fi
-```
-
-- Check: `actionlint` and `zizmor` (part of the gate) are green.
+- Do: as decided under "Ancestor check".
+- Check: `actionlint` and `zizmor` are green (`scripts/security-gate.sh` runs both).
 
 ### Step 2: Block egress in the release job
-- Do: change the harden-runner step of the release job to `egress-policy: block` with the `allowed-endpoints` list from "Background and decisions" (a YAML block scalar, one `host:443` per line). Add the comment `# Adding a host needs the owner's review (docs/SICHERHEIT.md Kap. 6.1).`
-- Check: `actionlint` green.
+- Do: as decided under "Egress".
+- Check: `grep -c 'egress-policy: block' .github/workflows/release-android.yml` → `1`;
+  `git diff origin/main -- .github/workflows | grep -c 'egress-policy'` shows changes only in `release-android.yml`.
 
 ### Step 3: DCO bot rule
-- Do: in `dco.yml`, add `PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}` and `PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login }}` to the step's `env`.
-  - At the start of the script: if `PR_AUTHOR_TYPE` is `Bot` and `PR_AUTHOR_LOGIN` is `dependabot[bot]`, print `Dependabot PR, DCO check skipped` and `exit 0`.
-  - Remove the per-commit `*"[bot]"` skip.
-- Check: `actionlint`, `zizmor`, ShellCheck (via actionlint) green.
+- Do: as decided under "DCO bot rule".
+- Check: `actionlint` (includes ShellCheck for `run:` scripts) and `zizmor` are green;
+  `grep -c 'author_name.*\[bot\]' .github/workflows/dco.yml` → `0`.
+
+## Tests
+There is no test harness for workflows. The checks above and the real runs replace it:
+- positive: the DCO check runs on this PR itself (a human PR) and is green.
+- negative: none possible before the next release; see "Owner verification".
+
+## Documentation to update
+- none: `docs/SICHERHEIT.md` Kap. 6.1/6.2 already describe both rules as the target.
 
 ## Checks (before the PR, all must pass)
-- [ ] `scripts/security-gate.sh` is green.
-- [ ] `git diff --name-only origin/main...HEAD` lists only allowed files.
-- [ ] `grep -n "egress-policy" .github/workflows/release-android.yml` shows `block`; all other workflows are unchanged.
-- [ ] On the PR itself, the DCO check runs and is green (it is a human PR, so it must not be skipped).
-- [ ] Every commit is signed: `for c in $(git rev-list origin/main..HEAD); do git cat-file -p "$c" | grep -q 'BEGIN SSH SIGNATURE' || echo "UNSIGNED $c"; done` → no output. After pushing, the PR shows every commit as "Verified".
+The general checks from `work/README.md` ("Completion") apply. In addition:
+- [ ] On the PR, the DCO check ran (not skipped) and is green.
 
 ## Acceptance criteria ("done")
 - [ ] All checks passed; all required checks on the PR are green.
-- [ ] The PR is marked security-relevant and says that the ancestor check and the egress list can only be verified fully by the next real release. The owner checks the harden-runner insights of that run.
+- [ ] The PR is marked security-relevant and says that the ancestor check and the egress list can only be verified by
+      the next real release.
 
-## Stop conditions
-If any of the following happens, **stop immediately**: set `status: blocked`, write what you found into the log and ask the owner. Do not improvise, weaken or suppress anything:
-- A commit cannot be signed. Never disable signing (`--no-gpg-sign`, `-c commit.gpgsign=false`).
-- A check cannot really run in your environment. Report it as "not run" with the reason; never report it as green.
-- A change outside the allowed files would be needed.
-- `zizmor` or `actionlint` reports a finding you cannot fix without an ignore.
-- The installed harden-runner version does not support wildcard entries in `allowed-endpoints`.
-- A command gives a different result than expected.
+### Owner verification
+- At the next real release: the step "Only release commits that are on main" (or however the worker named it) passed,
+  and the harden-runner insights show no blocked host. A blocked host is added only by a reviewed change.
 
-## Completion by the worker
-1. Fill in the log, set `status: in-review`.
-2. Commit with `git commit -s`, push, open a PR against `main` that references this file. Mark the PR as security-relevant.
-   Fill in the PR template (`.github/pull_request_template.md`) completely; a list of commits is not a description.
-3. Do not merge it yourself.
-
-## Acceptance by the owner
-On the PR branch: set `status: done`, `git mv work/wp-96309dea-release-pipeline-guard.md work/archive/`, then squash-merge.
-After the next real release: check the harden-runner insights; a blocked host is added only by a reviewed change.
+## Stop conditions (in addition to `work/README.md`)
+- `zizmor` or `actionlint` reports a finding that cannot be fixed without an ignore.
+- The harden-runner version used in this repo does not support wildcard entries in `allowed-endpoints`.
 
 ## Log (filled in by the worker)
-- Date/assignee:
+- Status history:
+- Assignee and model:
 - PR:
+- Time spent:
 - Output of the checks (shortened):
+- Checks not run, with reason:
+- Questions to the owner:
 - Deviations/observations:

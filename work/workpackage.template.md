@@ -2,91 +2,88 @@
 status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch:                  # wp/<work-id>-<short-name>, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
-depends_on: []           # work IDs that must be done first
+depends_on: []           # work IDs whose result this package needs; they must be in work/archive/ first
+requires: []             # prerequisites outside work packages; each has a check under "Preconditions"
+touches:                 # every file this package changes that exists at start (on main or created by depends_on), one per line; own new files are not listed
+  - path/to/existing/file
+base:                    # commit of main the package was written and checked against
+size: S                  # S (≤ 3 steps, ≤ 5 files) | M (≤ 6 steps, ≤ 10 files) | L (≤ 8 steps, ≤ 15 files); larger → split
 security_relevant: false # true if auth, permissions, crypto, pipeline or deployment are touched
 ---
 
 # <Title of the work package>
 
-> File name: `work/wp-<work-id>-<short-name>.md`. The work ID is 8 hex characters (`openssl rand -hex 4`).
-> Before creating it, check that the ID exists neither in `work/` nor in `work/archive/`.
+> For authors: file name `work/wp-<work-id>-<short-name>.md`; rules in `work/README.md` ("Rules for authors").
+> Steps are prose plus at most a few targeted snippets; never complete files, scripts or patches. Delete this note.
 
-## Language
-Everything written into the repo is English: code, string literals, comments, documentation, commit messages, PR texts
-and the log below. This also applies where surrounding files are still German. The app UI supports English and German;
-user-facing texts go only into `Resources/Strings*.resx` (German neutral, English), never hard-coded.
+**Worker:** read `work/README.md` ("Rules for workers") first. It defines claiming, language, commits, the general
+stop conditions, completion and the log format. This package only adds what is specific to it.
 
 ## Goal
 What is different once this is done, in 1–3 sentences, and why it is needed.
 
+## Read first
+- `docs/…` ch. …: why it matters for this package
+- `src/…`: the existing pattern to follow
+
 ## Background and decisions
-Only what the worker needs to know so that they don't have to decide anything themselves. Decisions that have been
-made go here, with their reasons. Open decisions do not belong in a work package; they are settled beforehand.
+Only what the worker needs so that they don't have to decide anything themselves. Every decision with its reason.
+What the author verified in the repo or tried out before writing the package.
 
 ## Out of scope
 - …
 
 ## Allowed files
-Only these files may be changed or created in the PR (plus this work package file itself):
-- `…`
-
-If anything else has to change → **stop** (see below).
+Only these files may be changed or created in the PR (plus this package file):
+- `…` (new)
+- `…` (only: …)
 
 ## Preconditions
-- [ ] All packages listed in `depends_on` are in `work/archive/`.
-- [ ] Work happens in the DevContainer, `main` is up to date (`git switch main && git pull --ff-only`).
-- [ ] …
-
-## Claiming
-1. `git fetch origin --prune`
-2. Check whether the branch already exists: `git branch -a --list "*wp/<work-id>*"`, and also `gh pr list --state all --head wp/<work-id>-<short-name>`.
-   (Do not search for the work ID in PR texts: the PR that created the package mentions it too.)
-   If either finds something, or `status` is not `open` → **do not start**, tell the owner.
-3. `git switch -c wp/<work-id>-<short-name>`
-4. In the front matter, set `status: in-progress` and fill in `branch` and `assignee`.
-5. `git commit -s -am "WP <work-id>: claimed"` and `git push -u origin HEAD`. Only the pushed branch counts as a claim.
+- [ ] Claiming conditions in `work/README.md` are met (status, `depends_on`, nobody else, `touches`).
+- [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.
+- [ ] Anchor checks (the texts the steps rely on still exist): `grep -c '<exact text>' <file>` → `1`
+- [ ] For each entry in `requires`: `<check command>` → `<expected result>`
 
 ## Steps
-Each step: what to do, the exact command or change, and the expected result.
-Code blocks are written exactly as they go into the file or terminal, including leading spaces; copy the raw text unchanged.
-When writing a package: never indent code blocks under list items, and exclude `work/` from checks that grep the diff (the log mentions the check itself).
+Each step: what to build, in prose, with the decisions that apply; then how to check it.
 
 ### Step 1: …
 - Do: …
 - Check: `…` → expected: …
 
+## Tests
+Test cases the worker must write; the implementation is up to the worker. Positive **and** negative cases.
+- File `tests/…`:
+  - positive: …
+  - negative: …
+
+If no tests are needed, write "none" and why.
+
+## Documentation to update
+- `docs/…` ch. …: what changes, in a few words
+- or "none", and why
+
 ## Checks (before the PR, all must pass)
-- [ ] `scripts/security-gate.sh` is green.
-- [ ] `git diff --name-only origin/main...HEAD` lists only allowed files.
-- [ ] Every commit is signed: `for c in $(git rev-list origin/main..HEAD); do git cat-file -p "$c" | grep -q 'BEGIN SSH SIGNATURE' || echo "UNSIGNED $c"; done` → no output. After pushing, the PR shows every commit as "Verified".
+The general checks from `work/README.md` ("Completion") apply. In addition:
 - [ ] …
 
 ## Acceptance criteria ("done")
-- [ ] All checks passed.
-- [ ] All required checks on the PR are green.
-- [ ] …
+- [ ] All checks passed; all required checks on the PR are green.
+- [ ] The PR says …
 
-## Stop conditions
-If any of the following happens, **stop immediately**: set `status: blocked`, write what you found into the log and ask the owner. Do not improvise, weaken or suppress anything:
-- A commit cannot be signed. Never disable signing (`--no-gpg-sign`, `-c commit.gpgsign=false`).
-- A check cannot really run in your environment (e.g. a Security Gate step fails for environmental reasons). Report it as "not run" with the reason; never report it as green.
-- A change outside the allowed files would be needed.
-- A command gives a different result than expected.
-- The Security Gate or a CI check is red and the cause is not obviously a typo of your own.
-- The task would deviate from the specification or the security concept in `docs/`.
+### Owner verification
+What the worker cannot check (rebuild, root, device, passkey, real release), with exact steps and expected results.
+"None" if there is nothing.
+
+## Stop conditions (in addition to `work/README.md`)
 - …
 
-## Completion by the worker
-1. Fill in the log, set `status: in-review`.
-2. Commit with `git commit -s`, push, open a PR against `main` that references this file. If the package is security-relevant, mark the PR accordingly.
-   Fill in the PR template (`.github/pull_request_template.md`) completely; a list of commits is not a description.
-3. Do not merge it yourself.
-
-## Acceptance by the owner
-On the PR branch: set `status: done`, `git mv work/wp-<work-id>-<short-name>.md work/archive/`, then squash-merge.
-
 ## Log (filled in by the worker)
-- Date/assignee:
+- Status history:
+- Assignee and model:
 - PR:
+- Time spent:
 - Output of the checks (shortened):
+- Checks not run, with reason:
+- Questions to the owner:
 - Deviations/observations:

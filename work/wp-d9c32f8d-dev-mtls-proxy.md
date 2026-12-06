@@ -1,0 +1,124 @@
+---
+status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+branch:                  # wp/d9c32f8d-dev-mtls-proxy, filled in when claiming
+assignee:                # name/model of the worker, filled in when claiming
+depends_on: []
+requires: []
+touches:
+  - .devcontainer/docker-compose.yml
+  - .devcontainer/devcontainer.json
+  - src/FamilyHome.Server/appsettings.Development.json
+  - README.md
+base: c4aac23
+size: S
+security_relevant: true  # development environment, TLS/mTLS
+---
+
+# Development mTLS proxy (Caddy) in the DevContainer
+
+**Worker:** read `work/README.md` ("Rules for workers") first. It defines claiming, language, commits, the general
+stop conditions, completion and the log format. This package only adds what is specific to it.
+
+## Goal
+The phone can talk to the development server the same way it talks to production: through Caddy with mTLS, via
+`adb reverse tcp:8443 tcp:8443`. Port 5080 (plain HTTP, no client certificate) stays unreachable from the phone. This is
+the local setup for the device test in 628dba23 and for later enrollment tests.
+
+## Read first
+- `deploy/Caddyfile` and the `caddy` service in `deploy/docker-compose.yml` (image, `client_auth`, header handling).
+- `.devcontainer/docker-compose.yml` (service `workspace`, volumes) and `.devcontainer/devcontainer.json`
+  (`forwardPorts`, `portsAttributes`).
+- `src/FamilyHome.Server/Security/CertificateAuthorityProvider.cs` (`CaExportPath`, `TrustedProxyNetworks`).
+- README, section "Auf dem Handy testen" (the paragraph that starts with "The phone reaches the development server only through adb").
+- `docs/SICHERHEIT.md` Kap. 8 (DevContainer, egress firewall).
+
+## Background and decisions
+All decisions are settled with the owner; do not decide anything differently.
+- **Service `caddy`** in `.devcontainer/docker-compose.yml`: the same pinned image as `deploy/docker-compose.yml`
+  (`caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b`), `network_mode: service:workspace`
+  (so it listens on `localhost:8443` of the workspace container), the dev Caddyfile mounted read-only, and one shared
+  named volume through which the server's exported family CA reaches Caddy.
+- **`.devcontainer/Caddyfile.dev`** (new): `tls internal`, listening on `:8443`, the same `client_auth` and header handling
+  as `deploy/Caddyfile` (trusted CA from the shared volume, client certificate header to the server, removal of incoming
+  copies of that header), the same `@public` matcher, and `reverse_proxy localhost:5080`. A header comment says it
+  mirrors `deploy/Caddyfile` and must be kept in sync.
+- **Server, Development only** (`appsettings.Development.json`): `Security:CaExportPath` points into the shared volume;
+  `Security:TrustedProxyNetworks` is `["127.0.0.1/32"]`.
+- **Port forwarding:** `devcontainer.json` gets `8443` in `forwardPorts` and `"8443": { "label": "Caddy (mTLS, dev)" }` in
+  `portsAttributes`. Since PR #23 the container uses the adb server on the host, so `adb reverse` points to
+  `localhost:8443` of the host; VS Code forwards it there, only to `localhost`.
+- **Firewall:** Caddy needs no outbound connection (`tls internal`), so the egress firewall stays unchanged.
+- **README** (developer section): replace the paragraph that starts with "The phone reaches the development server only
+  through adb" with the rule from the security audit (2026-12-03, finding N11): VS Code forwards ports only to
+  `localhost`, never to the LAN; the phone reaches the server only through the dev Caddy (mTLS) via
+  `adb reverse tcp:8443 tcp:8443`; port 5080 is never reachable from the phone or the network. Then the steps: start the
+  server, start Caddy (it starts with the container), install Caddy's local root CA on the phone (how to get it out of
+  the Caddy data directory), run `adb reverse`.
+
+## Out of scope
+- The app side (628dba23); the Android network security config; production Caddy.
+
+## Allowed files
+Only these files may be changed or created in the PR (plus this package file):
+- the files listed under `touches` (`docker-compose.yml`: only the `caddy` service and one volume; `devcontainer.json`:
+  only port 8443; `README.md`: only the developer section "Auf dem Handy testen")
+- `.devcontainer/Caddyfile.dev` (new)
+
+## Preconditions
+- [ ] Claiming conditions in `work/README.md` are met.
+- [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.
+- [ ] Anchor checks: `grep -c 'The phone reaches the development server only through adb' README.md` → `1`;
+      `grep -c 'caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b' deploy/docker-compose.yml` → `1`;
+      `grep -c '"forwardPorts"' .devcontainer/devcontainer.json` → `1`.
+
+## Steps
+
+### Step 1: Caddy service and dev Caddyfile
+- Do: as decided.
+- Check: the `@public` paths and the `client_auth` block in `Caddyfile.dev` equal those in `deploy/Caddyfile`
+  (`diff <(grep -A6 'client_auth' deploy/Caddyfile) <(grep -A6 'client_auth' .devcontainer/Caddyfile.dev)` shows only
+  path differences of the CA file); the image line equals the one in `deploy/docker-compose.yml`.
+
+### Step 2: Server configuration and port forwarding
+- Do: as decided.
+- Check: `jq . src/FamilyHome.Server/appsettings.Development.json` parses; `grep -n 8443 .devcontainer/devcontainer.json`
+  shows both entries.
+
+### Step 3: README
+- Do: as decided.
+- Check: `grep -c 'adb reverse tcp:8443 tcp:8443' README.md` → at least `1`; `grep -c 'adb reverse tcp:5080' README.md` → `0`.
+
+## Tests
+None automated: this is development configuration. The owner verification below is the test, including the negative case.
+
+## Documentation to update
+- `README.md`: as decided.
+- `docs/SICHERHEIT.md` Kap. 8: none; the egress firewall does not change.
+
+## Checks (before the PR, all must pass)
+The general checks from `work/README.md` ("Completion") apply.
+
+## Acceptance criteria ("done")
+- [ ] All checks passed; all required checks on the PR are green, including the DevContainer workflow.
+- [ ] The PR is marked security-relevant (development environment) and says that the container must be rebuilt.
+
+### Owner verification
+After rebuilding the DevContainer and starting the server:
+- `curl -sk https://localhost:8443/api/v1/info` → rejected (no client certificate); `curl -sk https://localhost:8443/health`
+  is not public either (only the `@public` paths are).
+- `curl -sk https://localhost:8443/.well-known/assetlinks.json` reaches the server.
+- On the host: port 8443 is bound only to `localhost` (`ss -ltn | grep 8443`).
+
+## Stop conditions (in addition to `work/README.md`)
+- Caddy needs an outbound connection or the firewall would have to be changed.
+- The dev Caddyfile cannot mirror the production `client_auth` handling.
+
+## Log (filled in by the worker)
+- Status history:
+- Assignee and model:
+- PR:
+- Time spent:
+- Output of the checks (shortened):
+- Checks not run, with reason:
+- Questions to the owner:
+- Deviations/observations:
