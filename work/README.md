@@ -173,12 +173,12 @@ parallel, as long as their `touches` do not overlap.
 | 225cf580 | Passkeys and step-up (Android client) | L | 749e9d04, 3399485c |
 | 04bffcf2 | Device certificate renewal (server) | M | 20729c23, c3d5d6cb |
 | d9c32f8d | Development mTLS proxy (Caddy) in the DevContainer | S | – |
-| 628dba23 | mTLS client with a Keystore key | L | 225cf580, 04bffcf2, d9c32f8d |
+| 628dba23 | mTLS client with a Keystore key | L | 225cf580, 04bffcf2, d9c32f8d, d8d53bfc |
 | 674503b1 | Enrollment foundation (data model, codes, approval policy) | L | 20729c23, 04bffcf2 |
 | 14aab0cb | Enrollment: first setup | L | 674503b1, 2cf5ed3c, c3d5d6cb, d9c32f8d |
 | 861ffbbc | Enrollment: invitations and join | L | 14aab0cb, 749e9d04 |
 | fd8c42ce | Enrollment: approval, rejection, expiry | M | 861ffbbc |
-| d8d53bfc | Small hardening from the security audit | M | – |
+| d8d53bfc | Small hardening from the security audit (incl. no cleartext in release) | L | – |
 | 96309dea | Release pipeline guard | S | – |
 | 8ef2c891 | Backups of `update.sh`: root only, rotated | S | – |
 | 62b65119 | DCO sign-off automatically in the DevContainer | S | – |
@@ -192,5 +192,6 @@ Chains of the security core (a package needs all of its predecessors from the ta
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
 - 20729c23 → 04bffcf2 → 674503b1 → 14aab0cb → 861ffbbc → fd8c42ce
 - d9c32f8d → 14aab0cb and d9c32f8d → 628dba23 (the dev proxy is needed for setup tests on Caddy and for the device test)
+- d8d53bfc → 628dba23 (debug-only network config file)
 - 3399485c, d188095c → bd2b179e → 3c247e78 → 65c15bb6 (translation last, it touches almost every file; each needs
   that no other package is in progress)

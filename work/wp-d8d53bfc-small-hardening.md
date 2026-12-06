@@ -13,23 +13,27 @@ touches:
   - src/FamilyHome.Client.Android/Platform/Receivers.cs
   - .github/workflows/security-lint.yml
   - deploy/docker-compose.yml
+  - src/FamilyHome.Client.Android/Resources/xml/network_security_config.xml
+  - src/FamilyHome.Client.Android/FamilyHome.Client.Android.csproj
 base: c4aac23
-size: M
-security_relevant: true  # certificate authority, Android component, pipeline, deployment
+size: L
+security_relevant: true  # certificate authority, Android component and network config, pipeline, deployment
 ---
 
-# Small hardening from the security audit: neutral CA name, receiver check, scanner digests, host filtering
+# Small hardening from the security audit: neutral CA name, receiver check, scanner digests, host filtering, no cleartext in release
 
 **Worker:** read `work/README.md` ("Rules for workers") first. It defines claiming, language, commits, the general
 stop conditions, completion and the log format. This package only adds what is specific to it.
 
 ## Goal
-Four small, independent fixes from the security audit of 2026-12-03:
+Five small, independent fixes from the security audit of 2026-12-03 and the package review of 2026-12-06:
 1. **N2:** Caddy sends the subject of the family CA to every TLS client. The subject gets a neutral, random name
    without the family name.
 2. **N7:** the exported `RescheduleReceiver` ignores broadcasts other than the three expected ones.
 3. **N8:** the scanner images in `security-lint.yml` are pinned by digest, and Semgrep gets a read-only mount.
 4. **I6:** the server only answers for its own host name (host filtering).
+5. **Cleartext:** the app allows cleartext HTTP to `localhost` and `10.0.2.2` in release builds too. The exception
+   moves to debug builds only, as `docs/SICHERHEIT.md` Kap. 3.2 already states.
 
 Threat model rows 27 and 52; `docs/SICHERHEIT.md` Kap. 4 ("Familien-CA") and 6.3.
 
@@ -39,6 +43,8 @@ Threat model rows 27 and 52; `docs/SICHERHEIT.md` Kap. 4 ("Familien-CA") and 6.3
 - `src/FamilyHome.Client.Android/Platform/Receivers.cs`: both receivers.
 - `.github/workflows/security-lint.yml` and the `FROM` lines at the top of `.devcontainer/Dockerfile`.
 - `deploy/docker-compose.yml`: the `server` service and how the Caddy service requires `FAMILYHOME_DOMAIN`.
+- `src/FamilyHome.Client.Android/Resources/xml/network_security_config.xml` and the `AndroidResource` item with `Link`
+  in `src/FamilyHome.Client.Android/FamilyHome.Client.Android.csproj`.
 
 ## Background and decisions
 All decisions are settled with the owner; do not decide anything differently.
@@ -73,9 +79,21 @@ All decisions are settled with the owner; do not decide anything differently.
   `AllowedHosts: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN fehlt};localhost"`, the same required-variable pattern as
   elsewhere in the file. `localhost` is needed because the container health check calls `http://localhost:8080/health`.
   `appsettings.json` keeps `"*"` for development.
+- **Cleartext only in debug builds:** Android's `<debug-overrides>` covers trust anchors only, not cleartext, so the
+  debug build gets its own copy of the file:
+  - `Resources/xml/network_security_config.xml` (used by release) loses the `<domain-config>` with
+    `cleartextTrafficPermitted="true"` and its comment; the `base-config` stays unchanged.
+  - New `src/FamilyHome.Client.Android/DebugResources/xml/network_security_config.xml`: the current file unchanged
+    (base config plus the localhost/`10.0.2.2` exception), with an added comment that it is used only by debug builds
+    and must otherwise match the release file.
+  - The csproj gets an `ItemGroup` with `Condition="'$(Configuration)' == 'Debug'"` that removes the release file from
+    `AndroidResource` and includes the debug file with `Link="Resources/xml/network_security_config.xml"`.
+  - The author tried this on `base`: both configurations build, and the compiled
+    `obj/<Configuration>/net10.0-android/res/xml/network_security_config.xml` contains the exception in Debug only.
 
 ## Out of scope
 - CA rotation (open point before Phase 1), anything in `scripts/security-gate.sh`, other receivers.
+- Trusting user CAs in debug builds (628dba23 adds that to the debug file).
 
 ## Allowed files
 Only these files may be changed or created in the PR (plus this package file):
@@ -87,13 +105,17 @@ Only these files may be changed or created in the PR (plus this package file):
 - `src/FamilyHome.Client.Android/Platform/Receivers.cs` (only `RescheduleReceiver.OnReceive`)
 - `.github/workflows/security-lint.yml`
 - `deploy/docker-compose.yml` (only `AllowedHosts`)
+- `src/FamilyHome.Client.Android/Resources/xml/network_security_config.xml` (only removing the exception)
+- `src/FamilyHome.Client.Android/FamilyHome.Client.Android.csproj` (only the debug `ItemGroup`)
+- `src/FamilyHome.Client.Android/DebugResources/xml/network_security_config.xml` (new)
 
 ## Preconditions
 - [ ] Claiming conditions in `work/README.md` are met.
 - [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.
 - [ ] Anchor checks: `grep -c 'CreateNew(string familyName' src/FamilyHome.Server/Security/FamilyCertificateAuthority.cs` → `1`;
       `grep -c 'Compares tags only' .github/workflows/devcontainer.yml` → `1`;
-      `grep -c 'semgrep/semgrep:1.182.1 ' .github/workflows/security-lint.yml` → `1`.
+      `grep -c 'semgrep/semgrep:1.182.1 ' .github/workflows/security-lint.yml` → `1`;
+      `grep -c 'cleartextTrafficPermitted="true"' src/FamilyHome.Client.Android/Resources/xml/network_security_config.xml` → `1`.
 - [ ] The four non-Semgrep digests above still equal the `FROM` lines: `grep -c '<digest>' .devcontainer/Dockerfile` → `1` for each.
 
 ## Steps
@@ -116,11 +138,17 @@ Only these files may be changed or created in the PR (plus this package file):
 - Check: `grep -n 'AllowedHosts' deploy/docker-compose.yml` shows exactly the decided value in the `server` service.
   There is no Docker in the DevContainer, so `docker compose config` is not run; the owner checks it (see below).
 
+### Step 5: Cleartext only in debug builds
+- Do: as decided under "Cleartext only in debug builds".
+- Check: `dotnet build src/FamilyHome.Client.Android -c Debug` and `-c Release` succeed; then
+  `grep -c 'cleartextTrafficPermitted="true"'` on `obj/Debug/net10.0-android/res/xml/network_security_config.xml` → `1`
+  and on `obj/Release/net10.0-android/res/xml/network_security_config.xml` → `0`.
+
 ## Tests
 - `tests/FamilyHome.Server.Tests/FamilyCertificateAuthorityTests.cs`:
   - positive: the subject matches `^CN=Device CA [0-9a-f]{8}$`.
   - negative: two CAs get different subjects; the subject contains neither `FamilyHome` nor a family name.
-- Receiver, workflow and compose changes: no automated test possible in this repo; the build, the CI runs and the
+- Receiver, network config, workflow and compose changes: no automated test possible in this repo; the build, the CI runs and the
   owner verification cover them.
 
 ## Documentation to update
@@ -129,11 +157,12 @@ Only these files may be changed or created in the PR (plus this package file):
 ## Checks (before the PR, all must pass)
 The general checks from `work/README.md` ("Completion") apply. In addition:
 - [ ] `grep -rn 'CreateNew("' src tests` → no output.
+- [ ] The step 5 check passes on the final commit.
 
 ## Acceptance criteria ("done")
 - [ ] All checks passed; all required checks on the PR are green, including "Security Lint" and "DevContainer".
-- [ ] The PR is marked security-relevant and mentions that development databases must be recreated (new CA name) and
-      that self-hosters get `AllowedHosts` with the next release.
+- [ ] The PR is marked security-relevant and mentions that development databases must be recreated (new CA name) ,
+      that self-hosters get `AllowedHosts` with the next release, and that release builds no longer allow cleartext.
 
 ### Owner verification
 - On a machine with Docker: `docker compose -f deploy/docker-compose.yml config` with a dummy `.env`
@@ -141,6 +170,8 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
   `AllowedHosts: example.invalid;localhost` for the server.
 
 ## Stop conditions (in addition to `work/README.md`)
+- The debug-only file cannot be selected through the csproj as described, or the release build still contains the
+  exception.
 - A digest above does not match its tag any more (the registry shows a different one), which means the tag was moved.
   Do not pick the new digest yourself.
 

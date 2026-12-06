@@ -2,14 +2,14 @@
 status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch:                  # wp/628dba23-mtls-client, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
-depends_on: [225cf580, 04bffcf2, d9c32f8d]   # client test project + Android 14; renew endpoint + contracts; dev mTLS proxy
+depends_on: [225cf580, 04bffcf2, d9c32f8d, d8d53bfc]   # client test project + Android 14; renew endpoint + contracts; dev mTLS proxy; debug-only network config
 requires: [android-device]
 touches:
   - src/FamilyHome.Client/Platform/IPlatformServices.cs
   - src/FamilyHome.Client/Platform/DesktopPlatformServices.cs
   - src/FamilyHome.Client/Sync/SyncEngine.cs
   - src/FamilyHome.Client.Android/Platform/AndroidPlatformServices.cs
-  - src/FamilyHome.Client.Android/Resources/xml/network_security_config.xml
+  - src/FamilyHome.Client.Android/DebugResources/xml/network_security_config.xml
   - tests/FamilyHome.Client.Tests/FamilyHome.Client.Tests.csproj
   - tests/FamilyHome.Client.Tests/packages.lock.json
 base: c4aac23
@@ -81,17 +81,17 @@ public interface IDeviceIdentity
   the client certificate. In Release, `DesktopPlatformServices.DeviceIdentity.IsSupported` is `false` and every method
   throws `PlatformNotSupportedException`.
 - **Development trust on Android:** Debug builds may trust user-installed CAs, **only** inside `<debug-overrides>` of
-  `network_security_config.xml` (comment: debug builds only, local development root for the mTLS device test, see
-  README). The release configuration does not change.
+  the debug-only `DebugResources/xml/network_security_config.xml` from d8d53bfc (comment: debug builds only, local
+  development root for the mTLS device test, see README). The release file does not change.
 
 ## Out of scope
 - First issuance on join and attestation verification (enrollment); pinning the server key from the QR code (Phase 1);
-  wiping local data on `DeviceRevoked` (Phase 1); any UI; other changes to `network_security_config.xml`.
+  wiping local data on `DeviceRevoked` (Phase 1); any UI; any change to the release file `Resources/xml/network_security_config.xml`.
 
 ## Allowed files
 Only these files may be changed or created in the PR (plus this package file):
-- the files listed under `touches` (`SyncEngine.cs`: only the handler and the renewal call; `network_security_config.xml`:
-  only the `<debug-overrides>` block; test project file and lock: only a project reference to `FamilyHome.Server` for
+- the files listed under `touches` (`SyncEngine.cs`: only the handler and the renewal call; the debug
+  `network_security_config.xml`: only the `<debug-overrides>` block; test project file and lock: only a project reference to `FamilyHome.Server` for
   the CSR test)
 - `src/FamilyHome.Client/Platform/DesktopDeviceIdentity.cs` (new), `src/FamilyHome.Client/Api/CertificateRenewal.cs` (new)
 - `src/FamilyHome.Client.Android/Platform/AndroidDeviceIdentity.cs` (new), `src/FamilyHome.Client.Android/Platform/KeystoreSignatureGenerator.cs` (new)
@@ -104,7 +104,7 @@ Only these files may be changed or created in the PR (plus this package file):
       step 5, then set `status: blocked` and tell the owner.
 - [ ] Anchor checks: `grep -c 'TODO Phase 0: HttpMessageHandlerFactory' src/FamilyHome.Client/Sync/SyncEngine.cs` → `1`;
       `grep -c 'record RenewResponse' src/FamilyHome.Shared/Api/DeviceContracts.cs` → `1`;
-      `grep -c 'debug-overrides' src/FamilyHome.Client.Android/Resources/xml/network_security_config.xml` → `0`.
+      `grep -c 'debug-overrides' src/FamilyHome.Client.Android/DebugResources/xml/network_security_config.xml` → `0`.
 
 ## Steps
 
@@ -126,8 +126,8 @@ Only these files may be changed or created in the PR (plus this package file):
 - Check: all test projects green.
 
 ### Step 5: Release config check
-- Check: `dotnet build src/FamilyHome.Client.Android -c Release`; in the merged network security config of the build
-  output, `src="user"` appears only inside `debug-overrides`.
+- Check: build Debug and Release; `grep -c 'src="user"'` on
+  `obj/Release/net10.0-android/res/xml/network_security_config.xml` → `0`, on the Debug counterpart → `1`.
 
 ### Step 6: Device test (spike), manual
 - Do: start the server and the dev Caddy, install Caddy's local root on the phone, `adb reverse tcp:8443 tcp:8443`
