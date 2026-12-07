@@ -1,7 +1,7 @@
 ---
 status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch:                  # wp/<work-id>-<short-name>, filled in when claiming
-assignee:                # name/model of the worker, filled in when claiming
+assignee:                # neutral label of the worker (e.g. agent, or a GitHub handle), never a provider, model or tool name
 depends_on: []           # work IDs whose result this package needs; they must be in work/archive/ first
 requires: []             # prerequisites outside work packages; each has a check under "Preconditions"
 touches:                 # every file this package changes that exists at start (on main or created by depends_on), one per line; own new files are not listed
@@ -80,7 +80,7 @@ What the worker cannot check (rebuild, root, device, passkey, real release), wit
 
 ## Log (filled in by the worker)
 - Status history:
-- Assignee and model:
+- Assignee:
 - PR:
 - Time spent:
 - Output of the checks (shortened):

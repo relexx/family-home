@@ -99,7 +99,8 @@ you found under "Questions to the owner", commit, push, and ask the owner. Do no
      "not needed" or "not possible", followed by the steps from "Owner verification" as commands with their expected
      output, and what is due after merging (e.g. rebuild the DevContainer, recreate the dev database). Give full
      links, not only `#<number>`. Run every check you can run yourself and report its result instead of handing it over.
-   - If the worker is a Claude model, the PR text ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+   - No attribution: commit messages, the PR title and text and the log never name an AI provider, model or tool. No
+     `Co-Authored-By` trailer for an agent, no "Generated with …" line; the assignee is a neutral label (see "Log format").
 4. Do not merge it yourself. After review comments, fix them in new commits on the same branch; the status stays
    `done`. If a stop condition comes up during review, move the file back to `work/`, set `status: blocked`, and ask.
 
@@ -109,7 +110,7 @@ Every package ends with this log, filled in by the worker:
 ```markdown
 ## Log (filled in by the worker)
 - Status history: <date> <status> <who>, one line per change
-- Assignee and model:
+- Assignee:
 - PR:
 - Time spent:
 - Output of the checks (shortened):
@@ -129,7 +130,7 @@ The owner reviews the PR, including "Testing by the owner", and then either
 The owner does not edit the package file for acceptance.
 
 ## Rules for authors
-Packages are written (by the owner or by Claude for the owner) only on the long-lived branch `work-package-management`
+Packages are written (by the owner or by an AI agent for the owner) only on the long-lived branch `work-package-management`
 and reach `main` by PR. Bring the branch up to date first:
 `git switch work-package-management && git pull --ff-only && git merge origin/main`.
 
@@ -195,6 +196,7 @@ parallel, as long as their `touches` do not overlap.
 | fd8c42ce | Enrollment: approval, rejection, expiry | M | 861ffbbc |
 | d8d53bfc | Small hardening from the security audit (incl. no cleartext in release) | L | – |
 | 96309dea | Release pipeline guard | S | – |
+| e25acec2 | No AI attribution in commits and PRs | L | 62b65119 |
 | d188095c | Localize holiday names and hard-coded UI texts | M | – |
 | bd2b179e | Translate the repository to English: documents | L | 3399485c, d188095c |
 | 3c247e78 | Translate the repository to English: configuration and pipeline | L | bd2b179e |
