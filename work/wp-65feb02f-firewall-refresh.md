@@ -214,7 +214,7 @@ After rebuilding the DevContainer from the PR branch:
   - 2026-12-07 in-progress Claude Opus 5.5
   - 2026-12-07 in-review Claude Opus 5.5
 - Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
-- PR: see the PR from branch `wp/65feb02f-firewall-refresh`
+- PR: https://github.com/relexx/family-home/pull/66
 - Time spent: about 40 minutes
 - Output of the checks (shortened):
   - Claiming: status open, no `depends_on`, no branch, no PR, no overlapping package in progress; `main` was 1 commit
