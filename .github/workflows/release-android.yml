@@ -30,9 +30,29 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: SDK version from global.json
+        id: sdk
+        run: echo "version=$(jq -r .sdk.version global.json)" >> "$GITHUB_OUTPUT"
+
+      # Exactly the SDK of global.json, in a directory of its own: the Android lock file contains
+      # Microsoft.NET.ILLink.Tasks in the runtime version of the SDK (docs/SICHERHEIT.md 6.3), and a newer SDK
+      # preinstalled on the runner would otherwise win through roll-forward.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: global.json
+          dotnet-version: ${{ steps.sdk.outputs.version }}
+
+      - name: Check SDK version
+        env:
+          EXPECTED: ${{ steps.sdk.outputs.version }}
+        run: |
+          actual=$(dotnet --version)
+          echo "global.json: $EXPECTED, dotnet: $actual"
+          if [ "$actual" != "$EXPECTED" ]; then
+            echo "::error::dotnet $actual is not the SDK of global.json ($EXPECTED)"
+            exit 1
+          fi
 
       - name: Android-Workload
         run: dotnet workload install android
