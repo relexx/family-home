@@ -1,5 +1,5 @@
 ---
-status: in-progress      # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch: wp/65feb02f-firewall-refresh # wp/65feb02f-firewall-refresh, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -212,10 +212,34 @@ After rebuilding the DevContainer from the PR branch:
 ## Log (filled in by the worker)
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: see the PR from branch `wp/65feb02f-firewall-refresh`
+- Time spent: about 40 minutes
 - Output of the checks (shortened):
+  - Claiming: status open, no `depends_on`, no branch, no PR, no overlapping package in progress; `main` was 1 commit
+    ahead of `base` (#64), all five anchor checks → `1`. Security Gate on `main` → "Security Gate bestanden."
+  - Step 1: `shellcheck` → no output; `bash .devcontainer/init-firewall.sh --foo` → usage line, `2`; rule check → no output.
+  - Step 2: `shellcheck` → no output; rule check → no output; `bash scripts/test-firewall-refresh.sh` → 10 × `ok`,
+    "All firewall refresh tests passed." Mutation check: without the "half of the domains" threshold and without the
+    swap back, the test fails as expected.
+  - Step 3: `--refresh-loop` → `1`; `NONESSENTIAL_TRAFFIC: "1"` → `0`; `claude doctor` without the variable and with the
+    three `DISABLE_*` variables → "Control this session from claude.ai/code or the Claude mobile app", no
+    "requires feature-flag evaluation".
+  - Step 4: `every 15 minutes` → `1`; `NONESSENTIAL_TRAFFIC=1` → `0`; `non-essential traffic` → `0`; row 58 → `1`.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden." (exit 0); diff lists only allowed files and this
+    package; all commits signed and signed off.
 - Checks not run, with reason:
-- Questions to the owner:
+  - A real run of start, refresh and loop with `iptables`/`ipset` (needs root and `NET_ADMIN`, which the worker does
+    not have): only tested with stubs; see "Owner verification".
+  - YAML parse of `docker-compose.yml`: PyYAML is not installed; the change only replaces lines with the same
+    indentation.
+- Questions to the owner: none
 - Deviations/observations:
+  - A failing `curl` for `api.github.com/meta` used to end the script via `set -e` with curl's exit code (22). It is now
+    caught explicitly with `ERROR: api.github.com/meta is not reachable` and exit 1, so that `--refresh` exits 1 as the
+    tests require. At start this only changes the exit code (22 → 1); the container still stops.
+  - The loop runs each refresh with its output sent to `/dev/null`, because the refresh writes to the log through its
+    own `tee`; otherwise every refresh line would appear twice in the log. Refresh lines therefore do not show up in
+    `docker logs`, only in `/var/log/familyhome-firewall.log`.
+  - Waiting for the lock is bounded to 300 s (`flock -w 300`), then the run exits 1 instead of hanging.
