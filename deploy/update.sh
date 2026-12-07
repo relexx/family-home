@@ -7,6 +7,8 @@
 #  3. Backup der DB, Rollout, Healthcheck
 #  4. Bei Fehlschlag: zurück auf den vorherigen Digest
 set -euo pipefail
+# The backups contain all family data unencrypted: everything this script creates is readable only by its owner (root)
+umask 077
 cd "$(dirname "$0")"
 
 # shellcheck disable=SC1091
@@ -30,9 +32,20 @@ cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISS
 echo "Signatur gültig."
 
 echo "Backup …"
-mkdir -p backups
+install -d -m 700 backups
+# An existing directory from older versions keeps its mode
+chmod 700 backups
+shopt -s nullglob
+# Dumps from older versions may still be readable by everyone
+old_dumps=(backups/familyhome-*.dump)
+if (( ${#old_dumps[@]} > 0 )); then chmod 600 -- "${old_dumps[@]}"; fi
 docker compose exec -T db pg_dump -U familyhome_owner -Fc familyhome > "backups/familyhome-$(date +%Y%m%d-%H%M%S).dump"
-# TODO Phase 1: Backup mit restic verschlüsselt außer Haus kopieren, alte lokale Dumps rotieren
+# TODO Phase 1: encrypt backups with restic and copy them off-site
+
+# Keep the 7 newest dumps, only after the new one was written. The names contain YYYYmmdd-HHMMSS, so name order is time order.
+dumps=(backups/familyhome-*.dump)
+mapfile -t dumps < <(printf '%s\n' "${dumps[@]}" | LC_ALL=C sort)
+if (( ${#dumps[@]} > 7 )); then rm -- "${dumps[@]:0:${#dumps[@]}-7}"; fi
 
 set_image() { sed -i "s#^FAMILYHOME_IMAGE=.*#FAMILYHOME_IMAGE=$1#" .env; }
 
