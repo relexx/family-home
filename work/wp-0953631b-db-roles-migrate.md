@@ -1,5 +1,5 @@
 ---
-status: in-progress      # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch: wp/0953631b-db-roles-migrate # wp/0953631b-db-roles-migrate, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -160,10 +160,39 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 ## Log (filled in by the worker)
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: see the PR from branch `wp/0953631b-db-roles-migrate`
+- Time spent: about 45 minutes
 - Output of the checks (shortened):
+  - Claiming: status open, no deps, no branch, no PR, nothing in progress with overlapping `touches`; anchors → `1`,
+    `1`, `1`; `pg_isready -h db` → accepting connections.
+  - Step 1: `shellcheck deploy/db-init/20-role-passwords.sh` → no output; password grep → no output.
+  - Step 2: `dotnet run --project src/FamilyHome.Server -- migrate` without the connection string → exit 2,
+    "migrate: connection string 'FamilyHomeMigrator' is missing (environment variable ConnectionStrings__FamilyHomeMigrator)."
+  - Step 3: with `FAMILYHOME_TEST_POSTGRES=…db…` → 22 passed, 0 skipped (7 role tests); without it → 7 skipped; with
+    `FAMILYHOME_TEST_POSTGRES_REQUIRED=1` and no database → 7 failed. No `fh_roles_*` database left afterwards.
+    `actionlint` and `zizmor` on `ci.yml` → no findings.
+  - Step 4: the grep shows the service, the mount, both variables and the dependency.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden." (the gate runs without
+    `FAMILYHOME_TEST_POSTGRES`, so the role tests are skipped there; they ran separately, see step 3); diff lists only
+    allowed files; all commits signed and signed off.
 - Checks not run, with reason:
-- Questions to the owner:
+  - `docker compose config` (no Docker in the DevContainer): owner verification.
+  - The role tests in CI run on the PR (required, not skippable there).
+- Questions to the owner: none
 - Deviations/observations:
+  - **Mutation check:** without the `REVOKE` in `DatabaseMigrator`, the UPDATE and DELETE tests on `"AuditLog"` fail
+    (TRUNCATE stays blocked anyway, the default privileges never grant it).
+  - `20-role-passwords.sh` tested against the dev cluster with a password containing `'`, `"`, `$` and `;`: the app role
+    can log in with it; with an empty variable the script exits 1. Afterwards the role tests set random passwords again.
+  - Roles are cluster-wide: running the role tests creates `familyhome_migrator` and `familyhome_app` in the dev
+    cluster (with random passwords); dev itself keeps the superuser, as decided.
+  - `ExecuteSqlRawAsync` is banned (RS0030). The revoke runs via `ExecuteSqlAsync(FormattableStringFactory.Create(AuditLogRevokeSql))`:
+    a constant without arguments, so nothing is interpolated.
+  - `ALTER ROLE` accepts no bind parameters. The test passes each password as a parameter to `set_config` and lets a
+    `DO` block read it with `current_setting(…)`, so a password never appears in SQL text.
+  - Program.cs reads `ConnectionStrings:FamilyHomeMigrator` from `appsettings.json` and the environment and passes it
+    to `RunAsync(string, CancellationToken)`; `RunAsync` returns 2 for an empty value.
+  - The psql `-v` values in `20-role-passwords.sh` are visible in the process list of the db container for the moment
+    the init script runs (only on first start, inside the container). As decided; noted for completeness.
