@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FamilyHome.Client.Resources;
 using FamilyHome.Client.Sync;
 using FamilyHome.Shared.Holidays;
 using FamilyHome.Shared.Model;
@@ -12,9 +13,12 @@ public partial class TodayViewModel : ViewModelBase
     public TodayViewModel()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        Title = today.ToString("dddd, d. MMMM", CultureInfo.CurrentUICulture);
+        Title = today.ToString(Strings.TodayTitleFormat, CultureInfo.CurrentUICulture);
         // TODO: Bundesland aus den Familieneinstellungen
-        HolidayText = GermanHolidays.For(today.Year, FederalState.BY).FirstOrDefault(h => h.Date == today)?.NameDe;
+        var holiday = GermanHolidays.For(today.Year, FederalState.BY).FirstOrDefault(h => h.Date == today);
+        HolidayText = holiday is null
+            ? null
+            : Strings.ResourceManager.GetString(GermanHolidays.ResourceName(holiday.Key), CultureInfo.CurrentUICulture);
     }
 
     public string Title { get; }
@@ -38,12 +42,12 @@ public partial class ListsViewModel : ViewModelBase
 public partial class MoreViewModel(SyncEngine sync) : ViewModelBase
 {
     [ObservableProperty]
-    public partial string SyncStatus { get; set; } = "Nicht verbunden";
+    public partial string SyncStatus { get; set; } = Strings.SyncNotConnected;
 
     [RelayCommand]
     private async Task SyncNowAsync()
     {
         SyncStatus = "…";
-        SyncStatus = await sync.SyncNowAsync() ? "Synchronisiert" : "Sync fehlgeschlagen";
+        SyncStatus = await sync.SyncNowAsync() ? Strings.SyncSucceeded : Strings.SyncFailed;
     }
 }
