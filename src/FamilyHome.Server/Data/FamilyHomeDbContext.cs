@@ -29,6 +29,11 @@ public class FamilyHomeDbContext(DbContextOptions<FamilyHomeDbContext> options) 
     public DbSet<TodoItem> TodoItems => Set<TodoItem>();
     public DbSet<PurchaseHistory> PurchaseHistory => Set<PurchaseHistory>();
 
+    private static readonly string RoleAdminPersonSql =
+        $"""("Role" = {(int)Role.Parent} AND "PersonId" IS NOT NULL)"""
+        + $""" OR ("Role" = {(int)Role.Child} AND "PersonId" IS NOT NULL AND NOT "IsAdmin")"""
+        + $""" OR ("Role" = {(int)Role.None} AND "PersonId" IS NULL AND "IsAdmin")""";
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ChangeLogEntry>().HasKey(c => c.Seq);
@@ -36,6 +41,11 @@ public class FamilyHomeDbContext(DbContextOptions<FamilyHomeDbContext> options) 
         modelBuilder.Entity<Device>().HasIndex(d => d.CertThumbprint).IsUnique();
         modelBuilder.Entity<Passkey>().HasIndex(p => p.CredentialId).IsUnique();
         modelBuilder.Entity<AuditLogEntry>().HasIndex(a => a.At);
+
+        // Same rules as AccountInvariants.IsValid; "IsAdmin" is only used as a truth value, so that the expression works
+        // on PostgreSQL (boolean) and SQLite (integer) alike.
+        modelBuilder.Entity<Account>().ToTable(t => t.HasCheckConstraint("CK_Accounts_RoleAdminPerson", RoleAdminPersonSql));
+        modelBuilder.Entity<Invitation>().ToTable(t => t.HasCheckConstraint("CK_Invitations_RoleAdminPerson", RoleAdminPersonSql));
 
         // Gemeinsame Konfiguration aller synchronisierten Entitäten
         foreach (var type in modelBuilder.Model.GetEntityTypes().Where(t => typeof(EntityBase).IsAssignableFrom(t.ClrType)))
@@ -79,7 +89,9 @@ public class Invitation
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public string CodeHash { get; set; } = "";
     public Role Role { get; set; }
-    public Guid PersonId { get; set; }
+    /// <summary><c>null</c> only for an admin-only invitation (<see cref="Role.None"/>); same rules as for accounts.</summary>
+    public Guid? PersonId { get; set; }
+    public bool IsAdmin { get; set; }
     public Guid CreatedByAccountId { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? RedeemedAt { get; set; }
