@@ -2,6 +2,7 @@
 /.github/                    @relexx
 /deploy/                     @relexx
 /.devcontainer/              @relexx
+/.githooks/                  @relexx
 /docs/SICHERHEIT.md          @relexx
 /src/**/Security/            @relexx
 /src/FamilyHome.Server/Auth/ @relexx
