@@ -182,7 +182,6 @@ parallel, as long as their `touches` do not overlap.
 | 96309dea | Release pipeline guard | S | – |
 | 8ef2c891 | Backups of `update.sh`: root only, rotated | S | – |
 | 62b65119 | DCO sign-off automatically in the DevContainer | S | – |
-| 65feb02f | Firewall allow list refresh, Remote Control | M | – |
 | d188095c | Localize holiday names and hard-coded UI texts | M | – |
 | bd2b179e | Translate the repository to English: documents | L | 3399485c, d188095c |
 | 3c247e78 | Translate the repository to English: configuration and pipeline | L | bd2b179e |

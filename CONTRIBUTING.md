@@ -10,6 +10,8 @@ Statt eines CLA nutzen wir das [DCO](https://developercertificate.org/). Jeder C
 git commit -s -m "Beschreibung"
 ```
 
+In the DevContainer, the hook `.githooks/prepare-commit-msg` adds the sign-off automatically (enabled by `.devcontainer/setup-signing.sh`).
+
 Mit dem Sign-off bestätigst du, dass du den Beitrag unter der Projektlizenz einreichen darfst.
 
 Der Pflicht-Check **DCO** prüft jeden Commit im PR. Die Sign-off-Adresse muss mit der Autor-E-Mail übereinstimmen. Fehlt der Sign-off, lässt er sich nachträglich ergänzen:
