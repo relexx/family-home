@@ -86,7 +86,7 @@ public sealed class FamilyCertificateAuthorityTests
         using var ca = FamilyCertificateAuthority.CreateNew(_time);
         using var otherCa = FamilyCertificateAuthority.CreateNew(_time);
 
-        Assert.NotEqual(ca.Certificate.Subject, otherCa.Certificate.Subject);
+        Assert.NotEqual(ca.Certificate.Subject, otherCa.Certificate.Subject, StringComparer.Ordinal);
         Assert.DoesNotContain("FamilyHome", ca.Certificate.Subject, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Family", ca.Certificate.Subject, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Muster", ca.Certificate.Subject, StringComparison.OrdinalIgnoreCase);
