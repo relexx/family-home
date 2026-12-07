@@ -16,6 +16,8 @@
       <Color x:Key="MdOnSurface">#1D1B20</Color>
       <Color x:Key="MdOnSurfaceVariant">#49454F</Color>
       <Color x:Key="MdOutline">#79747E</Color>
+      <!-- Fluent-Akzent = MdPrimary (Wert bewusst dupliziert: StaticResource findet Keys aus ThemeDictionaries seit Avalonia 12.2 nicht mehr) -->
+      <Color x:Key="SystemAccentColor">#6750A4</Color>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <Color x:Key="MdPrimary">#D0BCFF</Color>
@@ -28,9 +30,7 @@
       <Color x:Key="MdOnSurface">#E6E0E9</Color>
       <Color x:Key="MdOnSurfaceVariant">#CAC4D0</Color>
       <Color x:Key="MdOutline">#938F99</Color>
+      <Color x:Key="SystemAccentColor">#D0BCFF</Color>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
-
-  <!-- Fluent-Akzent auf Material-Primary umbiegen -->
-  <StaticResource x:Key="SystemAccentColor" ResourceKey="MdPrimary" />
 </ResourceDictionary>
