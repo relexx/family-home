@@ -180,7 +180,7 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
   - 2026-12-07 in-progress Claude Opus 5.5
   - 2026-12-07 in-review Claude Opus 5.5
 - Assignee and model: Claude Opus 5.5 (overnight run, owner asleep)
-- PR: (follows)
+- PR: https://github.com/relexx/family-home/pull/76
 - Time spent: about 1.5 h
 - Output of the checks (shortened):
   - `scripts/security-gate.sh` → "Security Gate bestanden." (Shared 6/6, Server 17/17, 0 skipped)
