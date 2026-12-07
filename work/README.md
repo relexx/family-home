@@ -60,7 +60,8 @@ If any of these fails: **do not start**, tell the owner.
 - **Not allowed, ever:**
   - destructive git commands: `git reset --hard`, `git push --force` (also `--force-with-lease`), `git clean -fdx`,
     `git checkout -- .`, rewriting history that is already pushed;
-  - changing any other `work/wp-*.md` than your own, or anything in `work/archive/`;
+  - changing any other `work/wp-*.md` than your own, or anything in `work/archive/` (the only exception: moving your
+    own package there at completion);
   - adding packages, actions, images or tools that the package does not name;
   - suppressing findings: `#pragma warning disable`, `[SuppressMessage]`, `.editorconfig` severities, `// nosemgrep`,
     `# shellcheck disable`, zizmor or gitleaks ignores, `--no-verify`;
@@ -85,14 +86,22 @@ you found under "Questions to the owner", commit, push, and ask the owner. Do no
    - `git diff --name-only origin/main...HEAD` lists only allowed files and this package file;
    - every commit is signed: `for c in $(git rev-list origin/main..HEAD); do git cat-file -p "$c" | grep -q 'BEGIN SSH SIGNATURE' || echo "UNSIGNED $c"; done` → no output;
    - every commit is signed off: `for c in $(git rev-list --no-merges origin/main..HEAD); do git log -1 --format=%B "$c" | grep -q '^Signed-off-by: ' || echo "NO SIGN-OFF $c"; done` → no output.
-2. Fill in the log completely, set `status: in-review`, add a line to "Status history", commit, push.
+2. Fill in the log completely, set `status: done`, add a line to "Status history", move the file with
+   `git mv work/wp-<id>-<name>.md work/archive/`, commit (`WP <id>: done`), push. `done` on the branch is the worker's
+   claim; it only counts once the owner merges the PR (see "Acceptance by the owner"). Never edit the overview in
+   this file.
 3. Open a PR against `main`. Title: the package title followed by `(WP <id>)`.
    - Fill in the PR template (`.github/pull_request_template.md`) completely; a list of commits is not a description.
    - Reference the package file. If `security_relevant: true`, mark the PR as security-relevant.
    - Say what was **not** tested for real: checks reported as "not run", things only tested with stubs, and everything
      under "Owner verification".
+   - Add a section `## Testing by the owner` that starts with exactly one of "Before merging: needed", "optional",
+     "not needed" or "not possible", followed by the steps from "Owner verification" as commands with their expected
+     output, and what is due after merging (e.g. rebuild the DevContainer, recreate the dev database). Give full
+     links, not only `#<number>`. Run every check you can run yourself and report its result instead of handing it over.
    - If the worker is a Claude model, the PR text ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-4. Do not merge it yourself. After review comments, fix them in new commits on the same branch.
+4. Do not merge it yourself. After review comments, fix them in new commits on the same branch; the status stays
+   `done`. If a stop condition comes up during review, move the file back to `work/`, set `status: blocked`, and ask.
 
 ### Log format
 Every package ends with this log, filled in by the worker:
@@ -112,8 +121,12 @@ Every package ends with this log, filled in by the worker:
 A package may add lines (e.g. "Device test").
 
 ### Acceptance by the owner
-The owner works through "Owner verification" of the package, then on the PR branch: sets `status: done`,
-`git mv work/wp-<id>-<name>.md work/archive/`, and squash-merges.
+The owner reviews the PR, including "Testing by the owner", and then either
+- squash-merges it: this is the acceptance, and the package arrives on `main` as `done` in `work/archive/`; or
+- asks for changes in the PR: the worker makes them in new commits (see "Completion", step 4); or
+- closes it unmerged: on `main` the package is still `open`, so nothing has to be undone there.
+
+The owner does not edit the package file for acceptance.
 
 ## Rules for authors
 Packages are written (by the owner or by Claude for the owner) only on the long-lived branch `work-package-management`
@@ -157,7 +170,9 @@ and reach `main` by PR. Bring the branch up to date first:
   commit.
 
 ## Packages and dependencies
-Open packages and their functional dependencies (`depends_on`). Current status: `grep -H '^status:' work/wp-*.md`.
+Packages and their functional dependencies (`depends_on`). What counts is `work/archive/`: a package is done once it
+is there on `main`. Archived packages are removed from this table in batches on `work-package-management` (workers
+never edit it, so that parallel PRs do not conflict here). Status on `main`: `grep -H '^status:' work/wp-*.md`.
 A package can start once everything it depends on is archived; packages without a path between them can run in
 parallel, as long as their `touches` do not overlap.
 

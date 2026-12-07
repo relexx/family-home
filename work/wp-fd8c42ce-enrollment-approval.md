@@ -1,5 +1,5 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch:                  # wp/fd8c42ce-enrollment-approval, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
 depends_on: [861ffbbc]   # waiting devices and pending actions come from the join
