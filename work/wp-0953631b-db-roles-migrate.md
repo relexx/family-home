@@ -177,9 +177,10 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
   - Completion: `scripts/security-gate.sh` → "Security Gate bestanden." (the gate runs without
     `FAMILYHOME_TEST_POSTGRES`, so the role tests are skipped there; they ran separately, see step 3); diff lists only
     allowed files; all commits signed and signed off.
+- Role tests in CI: PR #72, job "Build (Analyzer = Fehler), Format, Audit, Test": Server tests "total: 22, succeeded: 22,
+  skipped: 0", i.e. the 7 role tests ran against the CI PostgreSQL service.
 - Checks not run, with reason:
   - `docker compose config` (no Docker in the DevContainer): owner verification.
-  - The role tests in CI run on the PR (required, not skippable there).
 - Questions to the owner: none
 - Deviations/observations:
   - **Mutation check:** without the `REVOKE` in `DatabaseMigrator`, the UPDATE and DELETE tests on `"AuditLog"` fail
