@@ -104,7 +104,7 @@ None.
   - 2026-12-07 in-progress Claude Opus 5.5
   - 2026-12-07 in-review Claude Opus 5.5
 - Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
-- PR: see the PR from branch `wp/8ef2c891-backup-permissions`
+- PR: https://github.com/relexx/family-home/pull/68
 - Time spent: about 20 minutes
 - Output of the checks (shortened):
   - Claiming: status open, no branch, no PR, nothing in progress with overlapping `touches`; `main` 2 commits ahead of
