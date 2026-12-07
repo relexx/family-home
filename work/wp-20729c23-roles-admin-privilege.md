@@ -1,5 +1,5 @@
 ---
-status: in-progress      # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch: wp/20729c23-roles-admin-privilege # wp/20729c23-roles-admin-privilege, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -179,10 +179,33 @@ None.
 ## Log (filled in by the worker)
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: see the PR from branch `wp/20729c23-roles-admin-privilege`
+- Time spent: about 1 hour
 - Output of the checks (shortened):
-- Checks not run, with reason:
-- Questions to the owner:
+  - Claiming: status open, no deps, no branch, no PR, nothing in progress; anchors → `1`, `1`, no output, `1`.
+  - Step 1: `dotnet build src/FamilyHome.Shared -warnaserror` → 0 warnings, 0 errors.
+  - Step 2: same → 0/0; `grep -rn 'CanManageSourcesAccountsDevices' src tests` → no output.
+  - Steps 3 and 4: `dotnet build src/FamilyHome.Server -warnaserror` → 0/0, but only together: after step 2 the server
+    does not compile until `GetActor` passes the admin flag (step 4); the two steps are separate commits.
+  - Step 5: `dotnet test --project tests/FamilyHome.Server.Tests` → 15/15 (existing tests).
+  - Step 6: Shared tests 31/31, Server tests 22/22.
+  - `git diff origin/main...HEAD -- src | grep -n "Migrations"` → no output; `DeviceEndpoints.cs` unchanged; endpoint
+    inventory tests green.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden."; diff lists only allowed files; all commits
+    signed and signed off.
+- Checks not run, with reason: none
+- Questions to the owner: none
 - Deviations/observations:
+  - **Check constraint on both databases:** verified by hand that the same SQL expression accepts exactly the four
+    valid combinations of all 12 on PostgreSQL 18 (temp table in the dev database `db`, rolled back) and on SQLite.
+  - **Mutation check:** with the sync guard disabled, `AdminOnly_IsAuthenticated_ButGetsNoContent` fails.
+  - `SendViaProxyAsync` got, besides `method`, an optional `jsonBody` parameter, and it now splits a query string off
+    the path. Both were needed for the sync tests: a path with `?since=0` used to end up in `Request.Path` (→ 404, which
+    made "parent gets no 403" pass vacuously; the test now also asserts 200), and `TestServer.SendAsync` marks requests
+    as bodiless (`IHttpRequestBodyDetectionFeature`), so minimal APIs ignored the push body (→ 400). Existing calls behave
+    as before.
+  - The push guard runs inside the handler, i.e. after model binding: a malformed body still gets `400` before `403`.
+    No content is read or returned either way.
+  - `Actor.IsAttendee` (internal helper) wraps the attendee check, which only works with a person.
