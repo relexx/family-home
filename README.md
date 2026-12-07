@@ -215,6 +215,10 @@ Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `re
 - „Release-Tags unveränderlich“: release tags cannot be deleted or moved, without exception. A wrong tag stays; the fix is a new version.
 - „Release-Tags nur durch Admins“: only repo admins can create release tags.
 
+**Ruleset „work-package-management schützen“** (Settings → Rules): the long-lived branch for work packages cannot be
+deleted or force-pushed, without exception. Head branches are deleted automatically after a merge (Settings → General);
+the ruleset keeps `work-package-management` from being deleted by that.
+
 **Still to do: secrets in the environment `release`** (only by the owner, never through the DevContainer):
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`;
 - `UPDATE_MANIFEST_ED25519_PEM`, erzeugt mit `openssl genpkey -algorithm ed25519`. Der öffentliche Teil kommt in die App.
