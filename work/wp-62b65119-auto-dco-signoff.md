@@ -1,7 +1,7 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
-branch:                  # wp/62b65119-auto-dco-signoff, filled in when claiming
-assignee:                # name/model of the worker, filled in when claiming
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
+branch: wp/62b65119-auto-dco-signoff # wp/62b65119-auto-dco-signoff, filled in when claiming
+assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
 requires: []
 touches:
@@ -137,12 +137,25 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 
 ## Log (filled in by the worker)
 - Status history:
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-progress Claude Opus 5.5
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: https://github.com/relexx/family-home/pull/67
+- Time spent: about 20 minutes
 - Output of the checks (shortened):
-- Output of the test:
-- Commit made without `-s`:
-- Checks not run, with reason:
-- Questions to the owner:
+  - Claiming: status open, no branch, no PR, nothing in progress; `main` 2 commits ahead of `base` (#64, #65, docs and
+    work packages only); anchors → `1`, `1`; `commit.gpgsign` → `true`. Security Gate on `main` was green earlier the
+    same night (82905b3; #65 changes only docs).
+  - Step 1: `git ls-files -s .githooks/prepare-commit-msg` → `100755 …`; `shellcheck` → no output.
+  - Step 2: `shellcheck .devcontainer/setup-signing.sh` → no output.
+  - Step 3: `bash .devcontainer/setup-signing.sh`, then `git config core.hooksPath` → `.githooks`.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden."; diff, signature and sign-off checks below in the PR.
+- Output of the test: `.githooks`, `1`, `1`, `2`, `0`, `sig=G` (exactly as expected); `git config --global user.email`
+  unchanged afterwards.
+- Commit made without `-s`: "WP 62b65119: in review" (this log commit); its sign-off comes from the hook.
+- Checks not run, with reason: none
+- Questions to the owner: none
 - Deviations/observations:
+  - `core.hooksPath` is repo-local, so it also applies to other worktrees and branches of the clone. On branches
+    without `.githooks/` (all branches cut before this PR is merged) git finds no hook and commits behave as before;
+    `-s` is still needed there.
