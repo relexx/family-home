@@ -155,7 +155,7 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
   - 2026-12-07 in-progress Claude Opus 5.5
   - 2026-12-07 in-review Claude Opus 5.5
 - Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
-- PR: see the PR from branch `wp/d188095c-localize-ui-texts`
+- PR: https://github.com/relexx/family-home/pull/69
 - Time spent: about 30 minutes
 - Output of the checks (shortened):
   - Claiming: status open, no branch, no PR, nothing in progress; `main` 2 commits ahead of `base` (#64, #65); anchors →
