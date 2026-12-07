@@ -235,7 +235,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 | `codeql.yml` | PR, Push, wöchentlich | CodeQL für C# und Actions (`security-extended`) |
 | `dependency-review.yml` | PR | Blockiert Abhängigkeiten mit Schwachstellen ab „moderate“ sowie inkompatible Lizenzen (GPL/AGPL; Apache-2.0-kompatibel bleiben) |
 | `container.yml` | Push `main`, wöchentlich | Multi-Arch-Image, **Grype-Scan** (bricht bei High/Critical ab), GHCR, cosign, SBOM, Provenance |
-| `devcontainer.yml` | Änderung an `.devcontainer/`, wöchentlich | DevContainer-Image bauen und Werkzeuge prüfen (.NET + Android-Workload, JDK, Android SDK). Also checks the hardening: Security Gate scanners present and in the same versions as in `security-lint.yml`, firewall script owned by root, no Docker, no `sudo`, no user-writable directory in the root PATH |
+| `devcontainer.yml` | Änderung an `.devcontainer/` oder `global.json`, wöchentlich | DevContainer-Image bauen und Werkzeuge prüfen (.NET + Android-Workload, JDK, Android SDK). Also checks the hardening: Security Gate scanners present and in the same versions as in `security-lint.yml`, firewall script owned by root, no Docker, no `sudo`, no user-writable directory in the root PATH; SDK version = global.json |
 | `release-android.yml` | Tag `v*` (nur auf einem Commit von `main`) | Signierte APK, signiertes Update-Manifest, Provenance, GitHub Release. Getrennte Play-/Direct-Varianten (`-p:Distribution=…`) sind noch nicht umgesetzt |
 | `scorecard.yml` | wöchentlich | OpenSSF Scorecard |
 | Dependabot | täglich/wöchentlich | NuGet, Actions, Docker, Compose, DevContainer |
@@ -250,6 +250,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 - NuGet-Audit (`all`, Fehler ab „moderate“).
 - Images per Digest gepinnt.
 - Neue Abhängigkeiten nur mit Begründung im PR. Analyzer werden als `PrivateAssets=all` eingebunden.
+- **.NET SDK pinned exactly:** `global.json` is the single source of the SDK version. The DevContainer (`DOTNET_SDK_VERSION`) and the Android CI jobs (`ci.yml`, `release-android.yml`) install and check exactly that version, because the Android lock file contains `Microsoft.NET.ILLink.Tasks` in the runtime version of the SDK and a locked restore fails with any other SDK; `devcontainer.yml` checks that the image matches `global.json`. Updating the SDK (Dependabot `dotnet-sdk` bumps `global.json`): align `DOTNET_SDK_VERSION` in `.devcontainer/Dockerfile`, rebuild the container, run `dotnet restore src/FamilyHome.Client.Android --force-evaluate` and commit the lock file in the same PR. Until then the Android check is red, so auto-merge does not apply.
 
 ---
 
