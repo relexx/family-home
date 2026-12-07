@@ -1,7 +1,7 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
-branch:                  # wp/0953631b-db-roles-migrate, filled in when claiming
-assignee:                # name/model of the worker, filled in when claiming
+status: in-progress      # open | in-progress | blocked | in-review | done (only the owner sets done)
+branch: wp/0953631b-db-roles-migrate # wp/0953631b-db-roles-migrate, filled in when claiming
+assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
 requires: []
 touches:
@@ -159,6 +159,7 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 
 ## Log (filled in by the worker)
 - Status history:
+  - 2026-12-07 in-progress Claude Opus 5.5
 - Assignee and model:
 - PR:
 - Time spent:
