@@ -43,11 +43,17 @@ All decisions are settled with the owner (2026-12-07); do not decide anything di
   COMMIT_MESSAGES`, verified with `gh api repos/{owner}/{repo}`), these lines reached `main`.
 - **The history is not rewritten** (owner's decision). Older commits on `main` and the files in `work/archive/` stay as
   they are.
-- **Term list** (single source, owner's decision): `claude`, `opus`, `sonnet`, `anthropic`, `openai`, `codex`,
-  `copilot`, `gemini`, `qwen`, `mistral`. Matching is case-insensitive and by **substring**, so glued forms such as
-  `claude-opus-5-5`, `ClaudeCode`, `Sonnett` and `noreply@anthropic.com` are caught as well. The list lives only in
-  `scripts/check-no-ai-attribution.sh`, as one array at the top with a comment saying that it is the single source and
-  that extending it is an owner decision. Hook and CI call this script; nothing else holds its own copy.
+- **Term list** (single source, owner's decisions 2026-12-07):
+  - Matched as a **substring**, case-insensitive: `claude`, `opus`, `sonnet`, `anthropic`, `openai`, `codex`,
+    `copilot`, `gemini`, `qwen`, `mistral`, `gpt`, `chatgpt`, `llama`, `deepseek`, `kilocode`. Glued forms such as
+    `claude-opus-5-5`, `ClaudeCode`, `Sonnett`, `gpt-4o`, `codellama` and `noreply@anthropic.com` are caught as well.
+  - Matched as a **whole word**, case-insensitive: `cline`, `kilo`, `grok`. A word here means: not directly preceded
+    or followed by an ASCII letter (digits, `-`, `_`, `.` and spaces are boundaries). Reason: as substrings they hit
+    ordinary words (`decline`, `incline`, `kilobyte`, `kilometre`, `grokking`); "decline" is likely in the coming
+    enrollment packages. `Cline`, `cline-3`, `Kilo Code`, `grok4` and `Grok-2` are caught.
+  - Both lists live only in `scripts/check-no-ai-attribution.sh`, as two arrays at the top (substring, whole word)
+    with a comment saying that they are the single source and that extending them is an owner decision. Hook and CI
+    call this script; nothing else holds its own copy.
 - **What is checked:** commit messages (subject, body, all trailers) and PR title and body. **Not** checked: file
   contents. File names, tool configuration and commands must keep working (`CLAUDE.md`, `.claude/`, the claude-code
   DevContainer feature, firewall host names, `claude-config` volume).
@@ -137,7 +143,7 @@ All decisions are settled with the owner (2026-12-07); do not decide anything di
 - Rewriting history or editing `work/archive/`.
 - File contents outside the six neutral-wording places (no repo-wide search and replace).
 - Repository settings and the ruleset (squash message, required checks): the owner does that, see "Owner verification".
-- Extending the term list beyond the ten terms.
+- Extending the term list beyond the eighteen terms above.
 - Running the check from `scripts/security-gate.sh`.
 
 ## Allowed files
@@ -212,9 +218,11 @@ non-zero on the first failed assertion and prints which one). It must neither re
 configuration: for the hook cases use a throwaway repository with `GIT_CONFIG_GLOBAL` pointing to a temporary file and
 `GIT_CONFIG_NOSYSTEM=1`. Commit signing is then simply not configured there; that is not "disabling signing" in the
 sense of `work/README.md`.
-- Script, positive (exit `0`, no output): a plain message; a message with only a `Signed-off-by` trailer; empty input;
+- Script, positive (exit `0`, no output): a plain message; `Decline an invitation`, `incline`, `64 kilobytes`,
+  `grokking`; a message with only a `Signed-off-by` trailer; empty input;
   two clean files given as arguments.
-- Script, negative (exit `1`): each of the ten terms once in upper or mixed case; `Sonnett`; `claude-opus-5-5`; a
+- Script, negative (exit `1`): each of the eighteen terms once in upper or mixed case; `Kilo Code`; `grok4`;
+  `cline-3`; `Sonnett`; `claude-opus-5-5`; a
   `Co-Authored-By` trailer with `noreply@anthropic.com`; the line
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`; a hit in line 2 of the second of two files
   (the output names that file and line `2`); an unreadable file (exit `2`).
