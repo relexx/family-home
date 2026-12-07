@@ -1,5 +1,5 @@
 ---
-status: in-progress      # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch: wp/d9c32f8d-dev-mtls-proxy # wp/d9c32f8d-dev-mtls-proxy, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -116,10 +116,38 @@ After rebuilding the DevContainer and starting the server:
 ## Log (filled in by the worker)
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: see the PR from branch `wp/d9c32f8d-dev-mtls-proxy`
+- Time spent: about 30 minutes
 - Output of the checks (shortened):
-- Checks not run, with reason:
-- Questions to the owner:
+  - Claiming: status open, no deps, no branch, no PR, nothing in progress with overlapping `touches`; anchors → `1`, `1`, `1`.
+  - Step 1: `diff <(grep -A6 'client_auth' deploy/Caddyfile) <(grep -A6 'client_auth' .devcontainer/Caddyfile.dev)` →
+    no difference at all (Caddy mounts the CA at the same path `/ca/family-ca.crt`); `@public` lines identical; image
+    lines identical.
+  - Step 2: `jq .` parses; `grep -n 8443 .devcontainer/devcontainer.json` → `forwardPorts` and `portsAttributes`.
+  - Step 3: `adb reverse tcp:8443 tcp:8443` → `2`; `adb reverse tcp:5080` → `0`.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden."; diff lists only allowed files; all commits
+    signed and signed off.
+- Checks not run, with reason: there is no Docker and no Caddy binary in the DevContainer, so neither
+  `docker compose config` nor `caddy validate` could run; everything under "Owner verification" is untested.
+- Questions to the owner: none
 - Deviations/observations:
+  - **Shared volume as tmpfs owned by uid 1000:** a new named volume belongs to root, but the dev server runs as
+    `vscode` and must write the CA into it (the Dockerfile, which creates the other user-owned volume directories, is
+    not an allowed file). The volume `dev-ca-export` therefore uses the local driver with
+    `type: tmpfs, o: uid=1000,gid=1000,mode=0755`. The server re-exports the CA on every start, so losing it on a
+    container restart is harmless. Mounted at `/familyhome-ca` in the workspace and read-only at `/ca` in Caddy.
+  - The workspace service got one volume line for that mount (needed for "one shared named volume").
+  - **Caddy restarts until the CA exists** (`restart: unless-stopped`): it starts with the container, before the dev
+    server has exported the CA, and cannot load its trust pool until then.
+  - `admin off` is essential here: Caddy shares the workspace's network namespace, so its admin API on
+    `localhost:2019` would otherwise be reachable by the container user. `skip_install_trust` avoids a pointless
+    attempt to install the local root CA in the container.
+  - Site address `localhost:8443` instead of a bare `:8443`: `tls internal` needs a name to issue a certificate for;
+    with `adb reverse` the phone connects to `localhost`.
+  - The production HSTS header is left out in dev (HSTS for `localhost` would stick in browsers); `-Server` is kept.
+  - **The DevContainer must be rebuilt:** before that, `/familyhome-ca` does not exist and the dev server cannot export
+    the CA (`Security:CaExportPath` is set for Development now).
+  - Caddy's local CA lives in the image's anonymous `/data` volume; it survives restarts but not a recreated container,
+    so the phone needs the new root CA after a rebuild (README step 3).
