@@ -39,7 +39,7 @@ public class GermanHolidaysTests
             {
                 foreach (var holiday in GermanHolidays.For(year, state))
                 {
-                    Assert.True(GermanHolidays.AllKeys.Contains(holiday.Key), $"{year} {state}: unknown key {holiday.Key}");
+                    Assert.True(GermanHolidays.AllKeys.Contains(holiday.Key, StringComparer.Ordinal), $"{year} {state}: unknown key {holiday.Key}");
                 }
             }
         }
