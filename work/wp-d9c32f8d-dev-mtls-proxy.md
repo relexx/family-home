@@ -118,7 +118,7 @@ After rebuilding the DevContainer and starting the server:
   - 2026-12-07 in-progress Claude Opus 5.5
   - 2026-12-07 in-review Claude Opus 5.5
 - Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
-- PR: see the PR from branch `wp/d9c32f8d-dev-mtls-proxy`
+- PR: https://github.com/relexx/family-home/pull/73
 - Time spent: about 30 minutes
 - Output of the checks (shortened):
   - Claiming: status open, no deps, no branch, no PR, nothing in progress with overlapping `touches`; anchors → `1`, `1`, `1`.
