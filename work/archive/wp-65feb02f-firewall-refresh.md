@@ -1,5 +1,5 @@
 ---
-status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: done             # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch: wp/65feb02f-firewall-refresh # wp/65feb02f-firewall-refresh, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -213,6 +213,7 @@ After rebuilding the DevContainer from the PR branch:
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
   - 2026-12-07 in-review Claude Opus 5.5
+  - 2026-12-07 done (owner verification passed: start, `refreshed (157 entries)` after 15 min, NuGet 200, example.com blocked, Remote Control works, stop in 0.2 s; accepted by Claude Opus 5.5 on behalf of the owner, as authorised)
 - Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
 - PR: https://github.com/relexx/family-home/pull/66
 - Time spent: about 40 minutes
