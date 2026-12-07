@@ -213,6 +213,8 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
   - no required review while there is a single maintainer: the required checks and the owner's merge are the control; a CODEOWNER review becomes required with a second maintainer;
   - gelöste Threads, Reviews verfallen bei neuen Pushes;
   - repo admins may bypass the ruleset **only through a PR**. Direkte Pushes bleiben gesperrt.
+- **Ruleset „work-package-management schützen“** (active): the long-lived work package branch cannot be deleted or
+  force-pushed, without bypass. Head branches are deleted automatically after a merge; the ruleset exempts this branch.
 - **Secret Scanning + Push Protection**, **Dependabot Alerts + Security Updates**, **Private Vulnerability Reporting** (`SECURITY.md`), **OpenSSF Scorecard** öffentlich.
 - **Actions-Härtung:**
   - Actions auf Commit-SHA gepinnt;
