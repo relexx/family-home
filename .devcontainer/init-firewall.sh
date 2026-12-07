@@ -3,8 +3,15 @@
 # Runs as root when the container starts (docker-compose.yml, `command`); the container user cannot run it (no sudo).
 # Outbound traffic is denied by default. Allowed: loopback (incl. Docker's DNS on 127.0.0.11), the Compose network
 # (db, radicale), the host only on HOST_PORTS, and the IPs of ALLOWED_DOMAINS plus GitHub's ranges.
-# Modes: no argument = start (build the rules and the allow list, self-test, then write READY_FILE, which
-# .devcontainer/post-start.sh waits for). Further modes are added by later steps; any other argument prints the usage.
+# Modes:
+# - no argument: start. Builds the rules and the allow list, runs the self-test, then writes READY_FILE, which
+#   .devcontainer/post-start.sh waits for.
+# - --refresh: resolves the same domains and GitHub's ranges again into the ipset "allowed-new" and swaps it with
+#   "allowed" atomically; never touches the iptables rules. Keeps the current list if DNS, api.github.com/meta or the
+#   self-test fails. Only after a successful start.
+# - --refresh-loop: the container's main process; runs --refresh every REFRESH_INTERVAL seconds as a separate process.
+# Start and refresh are serialised with flock on LOCK_FILE. The container user cannot trigger a refresh; restarting the
+# container refreshes immediately.
 set -euo pipefail
 IFS=$'\n\t'
 # Runs as root: never take commands from a directory the user can write to
@@ -33,8 +40,16 @@ ALLOWED_DOMAINS=(
 )
 READY_FILE=/run/familyhome-firewall.ready
 LOG_FILE=/var/log/familyhome-firewall.log
+LOCK_FILE=/run/familyhome-firewall.lock
+REFRESH_INTERVAL=900
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
 
-usage() { echo "Usage: $(basename "$0") [no argument = start]" >&2; }
+usage() { echo "Usage: $(basename "$0") [--refresh | --refresh-loop]" >&2; }
+
+take_lock() {
+  exec 9>"$LOCK_FILE"
+  if ! flock -w 300 9; then echo "ERROR: $LOCK_FILE is held by another run"; exit 1; fi
+}
 
 # Builds the iptables and ip6tables rules; the OUTPUT rule refers to the ipset "allowed", which it (re)creates empty.
 build_rules() {
@@ -99,7 +114,9 @@ fill_set() {
   local meta cidr domain
   # GitHub first: its ranges come from api.github.com/meta
   add_domain "$1" api.github.com || true
-  meta="$(curl -fsS --connect-timeout 10 https://api.github.com/meta)"
+  if ! meta="$(curl -fsS --connect-timeout 10 https://api.github.com/meta)"; then
+    echo "ERROR: api.github.com/meta is not reachable"; exit 1
+  fi
   if ! jq -e '.web and .api and .git' >/dev/null <<<"$meta"; then echo "ERROR: unexpected answer from api.github.com/meta"; exit 1; fi
   while read -r cidr; do
     ipset add -exist "$1" "$cidr"
@@ -123,6 +140,7 @@ self_test() {
 
 start() {
   echo "[$(date -Is)] Egress firewall: start"
+  take_lock
   rm -f "$READY_FILE"
   build_rules
   fill_set allowed
@@ -131,8 +149,50 @@ start() {
   echo "[$(date -Is)] Egress firewall: active ($(ipset list allowed | grep -cE '^[0-9]') entries)"
 }
 
+# Builds a complete new list and swaps it in; all or nothing. Never touches the iptables rules.
+refresh() {
+  take_lock
+  if [[ ! -f "$READY_FILE" ]]; then echo "ERROR: no $READY_FILE, a refresh needs a successful start"; exit 1; fi
+  # Exception: the fresh addresses of api.github.com go into the active list, otherwise the request to
+  # api.github.com/meta fails after GitHub changed its addresses
+  add_domain allowed api.github.com || true
+  # A leftover from an aborted run
+  ipset destroy allowed-new 2>/dev/null || true
+  ipset create allowed-new hash:net
+  fill_set allowed-new
+  if (( resolved_count * 2 < ${#ALLOWED_DOMAINS[@]} )); then
+    echo "ERROR: only $resolved_count of ${#ALLOWED_DOMAINS[@]} domains resolve, DNS looks broken"; exit 1
+  fi
+  ipset swap allowed-new allowed
+  if ! self_test; then
+    ipset swap allowed-new allowed
+    ipset destroy allowed-new
+    echo "ERROR: self-test failed after the swap, the previous list is active again"; exit 1
+  fi
+  ipset destroy allowed-new
+  echo "[$(date -Is)] Egress firewall: refreshed ($(ipset list allowed | grep -cE '^[0-9]') entries)"
+}
+
+# The container's main process. Bash ignores SIGTERM as PID 1 without a trap, so docker stop would wait 10 s.
+refresh_loop() {
+  local child=""
+  trap 'if [[ -n "$child" ]]; then kill "$child" 2>/dev/null || true; fi; echo "[$(date -Is)] Egress firewall: refresh loop stopped"; exit 0' TERM INT
+  echo "[$(date -Is)] Egress firewall: refreshing every $REFRESH_INTERVAL s"
+  while true; do
+    # In the background, so that the trap runs at once instead of after the child
+    sleep "$REFRESH_INTERVAL" & child=$!
+    wait "$child"
+    # A separate process, so that a failing refresh does not end the loop; it writes to the log itself
+    bash "$SELF" --refresh >/dev/null 2>&1 & child=$!
+    if ! wait "$child"; then echo "[$(date -Is)] Egress firewall: refresh failed, keeping the current list"; fi
+    child=""
+  done
+}
+
 case "$#:${1:-}" in
   0:) mode=start ;;
+  1:--refresh) mode=refresh ;;
+  1:--refresh-loop) mode=refresh_loop ;;
   *) usage; exit 2 ;;
 esac
 
