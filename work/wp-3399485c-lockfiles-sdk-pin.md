@@ -1,5 +1,5 @@
 ---
-status: in-progress      # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch: wp/3399485c-lockfiles-sdk-pin # wp/3399485c-lockfiles-sdk-pin, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -159,10 +159,32 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 ## Log (filled in by the worker)
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: see the PR from branch `wp/3399485c-lockfiles-sdk-pin`
+- Time spent: about 35 minutes
 - Output of the checks (shortened):
-- Checks not run, with reason:
-- Questions to the owner:
+  - Claiming: status open, no deps, no branch, no PR, nothing in progress with overlapping `touches`;
+    `dotnet --version` → `10.0.403`, runtime `10.0.14`; anchors → `10.0.100`, `1`, `2`, `1`, `1`; lock file not committed.
+  - Step 1: generated in a fresh worktree (no untracked copy there; the untracked copy in the owner's main working
+    tree was left alone); `CI=true dotnet restore … --locked-mode` succeeds; ILLink → `10.0.14`;
+    `dotnet restore FamilyHome.slnx` → no other lock file changed.
+  - Step 2: `jq -r .sdk.version global.json` → `10.0.403`; `DOTNET_SDK_VERSION` exactly twice, no `DOTNET_CHANNEL`;
+    hadolint green in the gate (only the existing info DL3066 at line 78).
+  - Step 3: `actionlint` → no output; `zizmor` → no findings (1 suppressed, as before).
+  - Step 4: `global-json-file` only in `build-test` of `ci.yml`; `build-test` unchanged; `setup-dotnet` SHA unchanged;
+    actionlint/zizmor green.
+  - Step 5: GitHub docs "Dependabot options reference": "| .NET SDK | `dotnet-sdk` | >=.NET Core 3.1 |".
+  - Completion: `CI=true dotnet restore src/FamilyHome.Client.Android --locked-mode` succeeds;
+    `dotnet build src/FamilyHome.Client.Android -c Debug` → 0 warnings, 0 errors; `scripts/security-gate.sh` →
+    "Security Gate bestanden."; diff lists only allowed files; all commits signed and signed off.
+- Checks not run, with reason: the positive pipeline checks (Android "Check SDK version", "Restore (locked mode)",
+  DevContainer "SDK version matches global.json") run on the PR; see the PR checks.
+- Negative check: `global.json` temporarily set to `10.0.404`; the comparison of the new devcontainer.yml step against
+  the local SDK printed `expected=10.0.404 actual=10.0.403` → mismatch, the step would fail. Restored afterwards.
+- Questions to the owner: none
 - Deviations/observations:
+  - `DOTNET_INSTALL_DIR` is set in the `env` of the `setup-dotnet` step (the `runner` context is not available in
+    job-level `env`).
+  - Merge order: this PR and #74 (96309dea) both change `release-android.yml`, and this PR and #72 (0953631b) both
+    change `ci.yml`, in different places; whichever is merged second may need `main` merged in.
