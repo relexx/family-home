@@ -1,5 +1,5 @@
 ---
-status: in-progress      # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
 branch: wp/8ef2c891-backup-permissions # wp/8ef2c891-backup-permissions, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -102,11 +102,27 @@ None.
 ## Log (filled in by the worker)
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: see the PR from branch `wp/8ef2c891-backup-permissions`
+- Time spent: about 20 minutes
 - Output of the checks (shortened):
-- Checks not run, with reason:
-- Negative check (rotation disabled → test fails):
-- Questions to the owner:
+  - Claiming: status open, no branch, no PR, nothing in progress with overlapping `touches`; `main` 2 commits ahead of
+    `base` (#64, #65); anchor → `1`.
+  - Step 1: `shellcheck deploy/update.sh` → no output.
+  - Step 2: `bash scripts/test-update-backup.sh` → exit 0 ("existing directory and dump tightened on the first run",
+    "backups/ is 700, every dump is 600", "exactly the 7 newest dumps remain"); `shellcheck` → no output.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden."; diff lists only allowed files and this package;
+    all commits signed and signed off.
+- Checks not run, with reason: none. Not tested for real: a run against real Docker/PostgreSQL (the test stubs `docker`).
+- Negative check (rotation disabled → test fails): rotation line commented out in the copy → test fails with
+  "expected the dumps …000003 to …000009, found: …" listing all 10 dumps, exit 1. Additionally, `umask 077` and
+  `chmod 700` disabled → fails with "familyhome-20260101-000009.dump has mode 644, expected 600". File restored, test
+  green again.
+- Questions to the owner: none
 - Deviations/observations:
+  - The test also stubs `cosign` (update.sh calls `cosign verify`); the package only names `docker` and `date`. The
+    fake `docker` additionally answers `compose ps` with a fake container ID.
+  - GNU `install -d -m 700` also sets the mode of an existing directory, so the extra `chmod 700` is redundant on GNU
+    systems; kept as decided (portable, and explicit).
+  - `umask 077` also applies to `sed -i` on `.env`; GNU sed keeps the original file mode, so `.env` is unchanged.
