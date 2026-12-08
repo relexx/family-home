@@ -245,6 +245,9 @@ parallel, as long as their `touches` do not overlap.
 | 472a499a | Linking lists and items with events | M | 3b118a4b, f68270c8 |
 | b6a48355 | App lock with biometrics; strong biometrics for private content | M | c8a3d987, 2be3b239, c8a015c5 |
 | 4924b273 | Sync status in the top bar and rejected changes | S | b5e9a2ed |
+| c37e2454 | Account management: roles and admin right with "equal parents" | L | 0ad3e711, 24cda07e, 56cc0580 |
+| 4edddacd | Members leave: deactivation, private export, deletion after 30 days | M | c37e2454, d631cbed, 5e6c1507 |
+| 4420b0dc | Android UI hardening: secure screens, keyboard learning, overlays | M | 63eda24d, 3d934f9b, 5be04f05, f68270c8, a2c1f97d |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
