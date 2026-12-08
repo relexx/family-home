@@ -9,7 +9,8 @@ FROM koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571
 
 FROM mcr.microsoft.com/devcontainers/base:2.0-ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae
 
-ARG DOTNET_CHANNEL=10.0
+# Must match global.json (Android lock file, docs/SICHERHEIT.md 6.3); checked in devcontainer.yml
+ARG DOTNET_SDK_VERSION=10.0.403
 ARG ANDROID_CMDLINE_TOOLS=16111833
 ARG ANDROID_PLATFORM=android-36
 ARG ANDROID_BUILD_TOOLS=36.0.0
@@ -35,7 +36,7 @@ RUN apt-get update \
 
 # .NET SDK
 RUN curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
-    && bash /tmp/dotnet-install.sh --channel ${DOTNET_CHANNEL} --install-dir ${DOTNET_ROOT} \
+    && bash /tmp/dotnet-install.sh --version ${DOTNET_SDK_VERSION} --install-dir ${DOTNET_ROOT} \
     && ln -sf ${DOTNET_ROOT}/dotnet /usr/local/bin/dotnet \
     && rm /tmp/dotnet-install.sh \
     && dotnet workload install android \
