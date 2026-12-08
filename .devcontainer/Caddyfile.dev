@@ -1,0 +1,45 @@
+# Development mTLS proxy (README, "Auf dem Handy testen"). Mirrors deploy/Caddyfile and must be kept in sync with it:
+# same client certificate verification, same public paths, same handling of the client certificate header. Differences: a local CA
+# instead of Let's Encrypt (no outbound connection, so the egress firewall stays unchanged), port 8443, and the dev
+# server on localhost:5080 (Caddy shares the network namespace of the workspace container).
+{
+	# Caddy shares the workspace's localhost: the admin API would be reachable by the container user
+	admin off
+	# There is no trust store to install the local root CA into; the phone gets it by hand (README)
+	skip_install_trust
+}
+
+localhost:8443 {
+	tls internal {
+		protocols tls1.3
+		client_auth {
+			mode verify_if_given
+			trust_pool file /ca/family-ca.crt
+		}
+	}
+
+	header {
+		-Server
+	}
+
+	# Public (without a device certificate). A client certificate header sent along is always removed.
+	@public path /.well-known/assetlinks.json /api/v1/setup /api/v1/join
+	handle @public {
+		reverse_proxy localhost:5080 {
+			header_up -X-Client-Cert
+		}
+	}
+
+	# Everything else only with a valid device certificate. Caddy sets the header itself (overwriting client values);
+	# the server checks the certificate again against the family CA and the device table.
+	@device expression {http.request.tls.client.fingerprint} != ""
+	handle @device {
+		reverse_proxy localhost:5080 {
+			header_up X-Client-Cert {http.request.tls.client.certificate_der_base64}
+		}
+	}
+
+	handle {
+		abort
+	}
+}

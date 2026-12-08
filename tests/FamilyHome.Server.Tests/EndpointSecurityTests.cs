@@ -79,9 +79,9 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
     [Fact]
     public async Task ValidDeviceCertificate_FromTrustedProxy_IsAccepted()
     {
-        using var cert = factory.CreateRegisteredDevice();
+        using var cert = factory.CreateRegisteredDevice().Certificate;
 
-        var context = await SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress);
+        var context = await factory.SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress);
 
         Assert.Equal(200, context.Response.StatusCode);
     }
@@ -90,9 +90,9 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
     public async Task ValidDeviceCertificate_WithForwardedClientIp_IsStillAccepted()
     {
         // Regressionstest: UseForwardedHeaders ersetzt die Remote-Adresse – der Header-Filter muss vorher laufen.
-        using var cert = factory.CreateRegisteredDevice();
+        using var cert = factory.CreateRegisteredDevice().Certificate;
 
-        var context = await SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress, forwardedFor: "203.0.113.9");
+        var context = await factory.SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress, forwardedFor: "203.0.113.9");
 
         Assert.Equal("203.0.113.9", context.Connection.RemoteIpAddress?.ToString());
 
@@ -102,9 +102,9 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
     [Fact]
     public async Task RevokedDevice_IsRejected()
     {
-        using var cert = factory.CreateRegisteredDevice(active: false);
+        using var cert = factory.CreateRegisteredDevice(active: false).Certificate;
 
-        var context = await SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress);
+        var context = await factory.SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress);
 
         Assert.Contains(context.Response.StatusCode, new[] { 401, 403 });
     }
@@ -112,9 +112,9 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
     [Fact]
     public async Task ValidCertificateHeader_FromUntrustedAddress_IsRejected()
     {
-        using var cert = factory.CreateRegisteredDevice();
+        using var cert = factory.CreateRegisteredDevice().Certificate;
 
-        var context = await SendViaProxyAsync("/api/v1/info", cert, remoteAddress: "192.0.2.50");
+        var context = await factory.SendViaProxyAsync("/api/v1/info", cert, remoteAddress: "192.0.2.50");
 
         Assert.Contains(context.Response.StatusCode, new[] { 401, 403 });
     }
@@ -127,26 +127,9 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
         var csr = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=x", key, System.Security.Cryptography.HashAlgorithmName.SHA256).CreateSigningRequestPem();
         using var cert = foreignCa.IssueDeviceCertificate(csr, Guid.CreateVersion7());
 
-        var context = await SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress);
+        var context = await factory.SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress);
 
         Assert.Contains(context.Response.StatusCode, new[] { 401, 403 });
-    }
-
-    private Task<Microsoft.AspNetCore.Http.HttpContext> SendViaProxyAsync(
-        string path, System.Security.Cryptography.X509Certificates.X509Certificate2 cert, string remoteAddress, string? forwardedFor = null)
-    {
-        _ = factory.CreateClient();
-        return factory.Server.SendAsync(ctx =>
-        {
-            ctx.Request.Method = "GET";
-            ctx.Request.Path = path;
-            ctx.Connection.RemoteIpAddress = IPAddress.Parse(remoteAddress);
-            ctx.Request.Headers[DeviceAuthentication.ClientCertificateHeader] = Convert.ToBase64String(cert.RawData);
-            // Wie Caddy: Der Proxy terminiert TLS und meldet das per X-Forwarded-Proto. Der Zertifikat-Handler
-            // authentifiziert nur HTTPS-Anfragen – ohne vertrauenswürdige Forwarded Headers gäbe es keine Anmeldung.
-            ctx.Request.Headers["X-Forwarded-Proto"] = "https";
-            ctx.Request.Headers["X-Forwarded-For"] = forwardedFor ?? "198.51.100.7";
-        }, TestContext.Current.CancellationToken);
     }
 
     // Der Zertifikat-Handler antwortet bei fehlendem/ungültigem Zertifikat mit 403 (Challenge = Forbid).

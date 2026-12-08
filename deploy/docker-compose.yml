@@ -1,6 +1,7 @@
 # Selbst-Hosting eines FamilyHome-Servers (eine Familie pro Server), docs/SICHERHEIT.md Kap. 3 und 5.2.
 # Das Server-Image kommt signiert aus GHCR; deploy/update.sh prüft die cosign-Signatur, bevor es ausgerollt wird.
 # Start:  cp .env.example .env  &&  (Werte setzen)  &&  ./update.sh
+# The one-shot service "migrate" creates the schema before the server starts and uses its own password (migrator role).
 name: familyhome
 
 x-hardening: &hardening
@@ -59,6 +60,21 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # One-shot: creates the schema as familyhome_migrator, the only role with DDL rights (docs/SICHERHEIT.md Kap. 2.3)
+  migrate:
+    <<: *hardening
+    image: ${FAMILYHOME_IMAGE:?FAMILYHOME_IMAGE fehlt - update.sh ausführen}
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      ConnectionStrings__FamilyHomeMigrator: "Host=db;Port=5432;Database=familyhome;Username=familyhome_migrator;Password=${POSTGRES_MIGRATOR_PASSWORD:?POSTGRES_MIGRATOR_PASSWORD fehlt}"
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     <<: *hardening
@@ -69,8 +85,12 @@ services:
       POSTGRES_DB: familyhome
       POSTGRES_USER: familyhome_owner
       POSTGRES_PASSWORD: "${POSTGRES_OWNER_PASSWORD}"
-      # TODO Phase 0: Init-Skript legt familyhome_app (nur DML) und familyhome_migrator an
+      # Read by db-init/20-role-passwords.sh (only on an empty data volume)
+      POSTGRES_MIGRATOR_PASSWORD: "${POSTGRES_MIGRATOR_PASSWORD:?POSTGRES_MIGRATOR_PASSWORD fehlt}"
+      POSTGRES_APP_PASSWORD: "${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD fehlt}"
     volumes:
+      # Roles familyhome_migrator (DDL) and familyhome_app (DML only); runs only on an empty data volume
+      - ./db-init:/docker-entrypoint-initdb.d:ro
       # PostgreSQL 18+: Volume auf /var/lib/postgresql (Daten in <major>/docker, erleichtert pg_upgrade)
       - pg-data:/var/lib/postgresql
     networks: [backend]

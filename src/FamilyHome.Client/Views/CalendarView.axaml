@@ -1,11 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:FamilyHome.Client.ViewModels"
+             xmlns:res="using:FamilyHome.Client.Resources"
              x:Class="FamilyHome.Client.Views.CalendarView"
              x:DataType="vm:CalendarViewModel">
   <DockPanel Margin="16">
     <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" />
-    <TextBlock Text="TODO: Monats-/Wochen-/Tages-/Agenda-Control (eigene Controls, Phase 1)"
+    <!-- TODO Phase 1: month, week, day and agenda controls (own controls); localize the mode names in the ComboBox -->
+    <TextBlock Text="{x:Static res:Strings.ComingInPhase1}"
                TextWrapping="Wrap" Opacity="0.6" Margin="0,12,0,0" />
   </DockPanel>
 </UserControl>

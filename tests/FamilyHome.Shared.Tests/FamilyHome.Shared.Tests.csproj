@@ -15,6 +15,12 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- There is no client test project: the client's resx files are copied as plain XML, so that the tests can check
+       that every holiday key has a display name in both languages (GermanHolidaysTests). -->
+  <ItemGroup>
+    <None Include="..\..\src\FamilyHome.Client\Resources\Strings*.resx" LinkBase="ClientResources" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\FamilyHome.Shared\FamilyHome.Shared.csproj" />
   </ItemGroup>

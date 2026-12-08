@@ -1,7 +1,7 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
-branch:                  # wp/d188095c-localize-ui-texts, filled in when claiming
-assignee:                # name/model of the worker, filled in when claiming
+status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
+branch: wp/d188095c-localize-ui-texts # wp/d188095c-localize-ui-texts, filled in when claiming
+assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
 requires: []
 touches:
@@ -152,11 +152,29 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 
 ## Log (filled in by the worker)
 - Status history:
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-progress Claude Opus 5.5
+  - 2026-12-07 in-review Claude Opus 5.5
+- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+- PR: https://github.com/relexx/family-home/pull/69
+- Time spent: about 30 minutes
 - Output of the checks (shortened):
-- Negative check:
-- Checks not run, with reason:
+  - Claiming: status open, no branch, no PR, nothing in progress; `main` 2 commits ahead of `base` (#64, #65); anchors →
+    `1`, `1` per view, `1`.
+  - Step 1: `dotnet build src/FamilyHome.Shared -warnaserror` → 0 errors; `NameDe` only left in `TabViewModels.cs`.
+  - Step 2: `dotnet build FamilyHome.slnx -warnaserror` → 0 warnings, 0 errors; the three greps → no output.
+  - Step 3: `dotnet test --project tests/FamilyHome.Shared.Tests` → 10 passed, 0 failed (after the MA0002 fix-up).
+  - `dotnet format FamilyHome.slnx --verify-no-changes` → exit 2, **only** `CHARSET` errors in
+    `src/FamilyHome.Client.Android/Application.cs` and `MainActivity.cs` (UTF-8 BOM, already on `main`, not touched
+    here) plus MA0002 in the new test (fixed). With `--exclude src/FamilyHome.Client.Android` → exit 0.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden."; diff lists only allowed files and this package;
+    all commits signed and signed off.
+- Negative check: removed the `Holiday_assumption` line from `Strings.en.resx` → exactly one failing test,
+  `EveryKey_HasADisplayName(file: "Strings.en.resx")`, message "No display name for: Strings.en.resx: assumption";
+  restored with `git checkout --` (the file had no other change) → 10 passed.
+- Checks not run, with reason: the owner's optional desktop check (noVNC) was not run.
 - Questions to the owner:
+  - Not blocking: `dotnet format FamilyHome.slnx` fails on `main` because of the BOM in two Android files (see above).
+    Fixing it needs files outside this package; suggestion: a tiny separate PR that removes the two BOMs.
 - Deviations/observations:
+  - The format check was run without the Android project, see above; everything this package touches is format-clean.
+  - No translation in the table looked wrong to me.

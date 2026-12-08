@@ -1,9 +1,13 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using FamilyHome.Server.Auth;
 using FamilyHome.Server.Data;
 using FamilyHome.Server.Security;
 using FamilyHome.Shared.Model;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -52,8 +56,11 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
         scope.ServiceProvider.GetRequiredService<FamilyHomeDbContext>().Database.EnsureCreated();
     }
 
-    /// <summary>Legt Account + Gerät an und liefert das passende, von der Familien-CA ausgestellte Zertifikat.</summary>
-    public X509Certificate2 CreateRegisteredDevice(Role role = Role.Parent, bool active = true)
+    /// <summary>
+    /// Creates a valid account (a person for Parent and Child, none for <see cref="Role.None"/>) and a device, and returns
+    /// the device certificate issued by the family CA together with the account ID.
+    /// </summary>
+    public (X509Certificate2 Certificate, Guid AccountId) CreateRegisteredDevice(Role role = Role.Parent, bool active = true, bool isAdmin = false)
     {
         EnsureDatabase();
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -63,7 +70,14 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
 
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<FamilyHomeDbContext>();
-        var account = new Account { DisplayName = "Test", Role = role, PersonId = Guid.CreateVersion7(), CreatedAt = DateTimeOffset.UnixEpoch };
+        var account = new Account
+        {
+            DisplayName = "Test",
+            Role = role,
+            PersonId = role == Role.None ? null : Guid.CreateVersion7(),
+            IsAdmin = isAdmin,
+            CreatedAt = DateTimeOffset.UnixEpoch,
+        };
         db.Accounts.Add(account);
         db.Devices.Add(new Device
         {
@@ -75,7 +89,43 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
             IsActive = active,
         });
         db.SaveChanges();
-        return cert;
+        return (cert, account.Id);
+    }
+
+    /// <summary>Sends a request as Caddy would: from <paramref name="remoteAddress"/>, with the client certificate header.
+    /// <paramref name="path"/> may contain a query string.</summary>
+    /// <param name="jsonBody">Optional JSON request body, e.g. for POST endpoints.</param>
+    public Task<HttpContext> SendViaProxyAsync(
+        string path, X509Certificate2 cert, string remoteAddress, string? forwardedFor = null, string method = "GET", string? jsonBody = null)
+    {
+        _ = CreateClient();
+        return Server.SendAsync(ctx =>
+        {
+            ctx.Request.Method = method;
+            var query = path.IndexOf('?', StringComparison.Ordinal);
+            ctx.Request.Path = query < 0 ? path : path[..query];
+            if (query >= 0) ctx.Request.QueryString = new QueryString(path[query..]);
+            ctx.Connection.RemoteIpAddress = IPAddress.Parse(remoteAddress);
+            ctx.Request.Headers[DeviceAuthentication.ClientCertificateHeader] = Convert.ToBase64String(cert.RawData);
+            // Wie Caddy: Der Proxy terminiert TLS und meldet das per X-Forwarded-Proto. Der Zertifikat-Handler
+            // authentifiziert nur HTTPS-Anfragen – ohne vertrauenswürdige Forwarded Headers gäbe es keine Anmeldung.
+            ctx.Request.Headers["X-Forwarded-Proto"] = "https";
+            ctx.Request.Headers["X-Forwarded-For"] = forwardedFor ?? "198.51.100.7";
+            if (jsonBody is not null)
+            {
+                var bytes = System.Text.Encoding.UTF8.GetBytes(jsonBody);
+                ctx.Request.ContentType = "application/json";
+                ctx.Request.ContentLength = bytes.Length;
+                ctx.Request.Body = new MemoryStream(bytes);
+                // TestServer.SendAsync marks the request as bodiless; minimal APIs would then ignore the body
+                ctx.Features.Set<IHttpRequestBodyDetectionFeature>(new HasBody());
+            }
+        }, Xunit.TestContext.Current.CancellationToken);
+    }
+
+    private sealed class HasBody : IHttpRequestBodyDetectionFeature
+    {
+        public bool CanHaveBody => true;
     }
 
     protected override void Dispose(bool disposing)
