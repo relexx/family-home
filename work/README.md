@@ -201,6 +201,9 @@ parallel, as long as their `touches` do not overlap.
 | 760084d4 | Secure storage: Android Keystore (AES-GCM), desktop dev store | S | – |
 | 8b943d5b | Encrypted local database (SQLite3 Multiple Ciphers), client test project | L | 760084d4, 3399485c |
 | 63a65391 | Recurrence expansion and RRULE validation in Shared | M | – |
+| 44921f73 | Outbound HTTP of the server: SSRF guard | M | – |
+| 56ec4108 | Sync entity registry: client-writable fields, validation, patches | L | 0267980f, 63a65391 |
+| 89f4d69d | Permission rules for every synchronized entity type | M | 0267980f |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
