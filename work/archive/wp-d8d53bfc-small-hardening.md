@@ -1,7 +1,7 @@
 ---
-status: in-review      # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: done             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch: wp/d8d53bfc-small-hardening # wp/d8d53bfc-small-hardening, filled in when claiming
-assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
+assignee: agent          # neutral label of the worker (e.g. agent, or a GitHub handle), never a provider, model or tool name
 depends_on: []
 requires: []
 touches:
@@ -177,9 +177,10 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 
 ## Log (filled in by the worker)
 - Status history:
-  - 2026-12-07 in-progress Claude Opus 5.5
-  - 2026-12-07 in-review Claude Opus 5.5
-- Assignee and model: Claude Opus 5.5 (overnight run, owner asleep)
+  - 2026-12-07 in-progress agent
+  - 2026-12-07 in-review agent
+  - 2026-12-08 done agent (completion rules of #77: status done, archived in this PR)
+- Assignee: agent (overnight run, owner asleep)
 - PR: https://github.com/relexx/family-home/pull/76
 - Time spent: about 1.5 h
 - Output of the checks (shortened):
