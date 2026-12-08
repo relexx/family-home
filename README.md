@@ -160,6 +160,7 @@ Fragt jemanden im Bekanntenkreis, der eine NAS oder einen Raspberry Pi betreibt:
 - Spezifikation und Phasenplan: [docs/SPEZIFIKATION.md](docs/SPEZIFIKATION.md)
 - Sicherheit, Updates und GitHub-Prüfroutinen: [docs/SICHERHEIT.md](docs/SICHERHEIT.md), Meldungen: [SECURITY.md](SECURITY.md)
 - Hinweise für die Arbeit mit Claude Code: [CLAUDE.md](CLAUDE.md)
+- Engineering guidelines (structure, code rules, Definition of Done): [docs/GUIDELINES.md](docs/GUIDELINES.md)
 
 **Stand:** Phase 0, Grundgerüst. Server, Shared, Desktop-App und Tests bauen; das Security Gate ist eingerichtet. Das Android-Projekt baut nur im DevContainer, wo die Android-Toolchain installiert ist.
 
@@ -219,10 +220,6 @@ Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `re
 **Tag rulesets for `v*`** (Settings → Rules), split in two because a bypass always applies to a whole ruleset:
 - „Release-Tags unveränderlich“: release tags cannot be deleted or moved, without exception. A wrong tag stays; the fix is a new version.
 - „Release-Tags nur durch Admins“: only repo admins can create release tags.
-
-**Ruleset „work-package-management schützen“** (Settings → Rules): the long-lived branch for work packages cannot be
-deleted or force-pushed, without exception. Head branches are deleted automatically after a merge (Settings → General);
-the ruleset keeps `work-package-management` from being deleted by that.
 
 **Still to do: secrets in the environment `release`** (only by the owner, never through the DevContainer):
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`;
