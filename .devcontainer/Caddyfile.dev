@@ -32,7 +32,10 @@ localhost:8443 {
 
 	# Everything else only with a valid device certificate. Caddy sets the header itself (overwriting client values);
 	# the server checks the certificate again against the family CA and the device table.
-	@device expression {http.request.tls.client.fingerprint} != ""
+	# Matches only when the TLS handshake carried a client certificate (verified by client_auth): its DER encoding must
+	# be non-empty base64. Not a comparison with "": without a certificate Caddy (caddyserver/caddy#7530) fills the client.*
+	# placeholders from an empty dummy certificate, so the fingerprint is the SHA-256 of nothing and never empty.
+	@device vars_regexp {http.request.tls.client.certificate_der_base64} ^[A-Za-z0-9+/]+=*$
 	handle @device {
 		reverse_proxy localhost:5080 {
 			header_up X-Client-Cert {http.request.tls.client.certificate_der_base64}
