@@ -207,6 +207,8 @@ parallel, as long as their `touches` do not overlap.
 | 04c66a07 | Sync push on the server | L | 56ec4108, 89f4d69d, 674503b1, c3d5d6cb |
 | 24cda07e | Sync pull on the server: filtered changes, revocations, resync, retention | L | 04c66a07 |
 | ede82fc9 | SyncHub: groups, SSE only, disconnect on revocation, connection lifetime | M | 04c66a07 |
+| 32f39afd | Client local store: outbox, server shadow, rebase | L | 8b943d5b, 56ec4108, 24cda07e |
+| b5e9a2ed | Client sync loop: push, pull, live signal, status | L | 32f39afd, 628dba23, ede82fc9 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
