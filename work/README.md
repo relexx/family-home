@@ -219,6 +219,10 @@ parallel, as long as their `touches` do not overlap.
 | c8a3d987 | App enrollment state, /me, start screen routing | M | 628dba23, 861ffbbc, 32f39afd |
 | 92ed3b38 | ICS subscriptions on the server (school holidays) | L | 44921f73, 04c66a07, 63a65391, 2be3b239 |
 | 3e2cd614 | Family settings through the sync | M | 24cda07e, 32f39afd |
+| 63eda24d | App: set up a new family server | L | c8a3d987, 14aab0cb, 225cf580, 3e2cd614 |
+| 3d934f9b | App: join with a typed invitation code | M | c8a3d987, 225cf580, fd8c42ce |
+| 5be04f05 | App: invite members and approve waiting devices | L | c8a3d987, fd8c42ce, 225cf580, b5e9a2ed |
+| 6f1c476f | App: device list, block and unblock | S | 5e6c1507, 5be04f05 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
