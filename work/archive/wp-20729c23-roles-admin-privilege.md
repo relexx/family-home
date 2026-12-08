@@ -1,5 +1,5 @@
 ---
-status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: done             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch: wp/20729c23-roles-admin-privilege # wp/20729c23-roles-admin-privilege, filled in when claiming
 assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
 depends_on: []
@@ -180,6 +180,7 @@ None.
 - Status history:
   - 2026-12-07 in-progress Claude Opus 5.5
   - 2026-12-07 in-review Claude Opus 5.5
+  - 2026-12-08 done owner (PR #71 merged; archived afterwards on work-package-management)
 - Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
 - PR: https://github.com/relexx/family-home/pull/71
 - Time spent: about 1 hour
