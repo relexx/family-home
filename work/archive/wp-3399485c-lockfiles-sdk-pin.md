@@ -1,7 +1,7 @@
 ---
-status: in-review        # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: done             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch: wp/3399485c-lockfiles-sdk-pin # wp/3399485c-lockfiles-sdk-pin, filled in when claiming
-assignee: Claude Opus 5.5 # name/model of the worker, filled in when claiming
+assignee: agent          # neutral label of the worker (e.g. agent, or a GitHub handle), never a provider, model or tool name
 depends_on: []
 requires: []
 touches:
@@ -158,9 +158,10 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 
 ## Log (filled in by the worker)
 - Status history:
-  - 2026-12-07 in-progress Claude Opus 5.5
-  - 2026-12-07 in-review Claude Opus 5.5
-- Assignee and model: Claude Opus 5.5 (claude-opus-5-5), Claude Code in the DevContainer
+  - 2026-12-07 in-progress agent
+  - 2026-12-07 in-review agent
+  - 2026-12-08 done agent (completion rules of #77: status done, archived in this PR)
+- Assignee: agent
 - PR: https://github.com/relexx/family-home/pull/75
 - Time spent: about 35 minutes
 - Output of the checks (shortened):
