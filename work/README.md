@@ -238,6 +238,13 @@ parallel, as long as their `touches` do not overlap.
 | 9ba2be17 | Lists: trash (30 days) and server cleanup of done items | M | acbb0333, 24cda07e |
 | d631cbed | Lists: export as JSON with step-up and audit | M | f68270c8, 225cf580, 2be3b239 |
 | 61bacd9b | Local full-text search (FTS5) | M | 32f39afd, f68270c8 |
+| a2c1f97d | Calendar: occurrence queries and event editing incl. series | L | 32f39afd, 63a65391, 3e2cd614, c8a3d987 |
+| 3b118a4b | Calendar: month, week, 3 days, day, agenda; filters | L | a2c1f97d |
+| 6bb903ea | Today tab: agenda plus due items | S | a2c1f97d, f68270c8 |
+| 4110a2ca | Public holidays and birthdays as virtual calendars | S | a2c1f97d, 3e2cd614 |
+| 472a499a | Linking lists and items with events | M | 3b118a4b, f68270c8 |
+| b6a48355 | App lock with biometrics; strong biometrics for private content | M | c8a3d987, 2be3b239, c8a015c5 |
+| 4924b273 | Sync status in the top bar and rejected changes | S | b5e9a2ed |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
