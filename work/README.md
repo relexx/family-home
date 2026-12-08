@@ -258,6 +258,11 @@ parallel, as long as their `touches` do not overlap.
 | 74a8edc6 | Initial EF Core migration (last in Phase 1, nothing else in progress) | M | bdaac85e, 4edddacd, 9ba2be17, 8c4ea6e1, 1536555c, a29a88cf, 9077508f, d631cbed, 60993fe4 |
 | af61dc79 | Theme: Android dynamic color and dark mode wiring | S | – (requires device) |
 | edf330b1 | Spike: QR display and in-app scanning without Google libraries | S | – (requires device) |
+| 330923cb | TLS key pinning of the family server (SPKI, backup pin, rotation) | L | c8a3d987, eb633273, 1d87ccc8 (requires device) |
+| 8a7b2193 | Family CA rotation without re-enrollment | M | 04bffcf2, 749e9d04, c3d5d6cb, 2be3b239 |
+| afef6b76 | Android key attestation verification at enrollment | L | 14aab0cb, 861ffbbc, dc8b5fd5, 44921f73, 2be3b239 |
+| a1de36ff | Audit log: admin endpoint with chain check, raw screen | M | c3d5d6cb, 749e9d04, 56cc0580 |
+| 0a99a07c | Weekly security runs: ZAP API scan, MobSF, parser fuzzing | L | 92ed3b38, 984998b2 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23

@@ -44,8 +44,11 @@ the app can verify with built-in .NET crypto on Android. The family server fetch
   Signature: DER-encoded ECDSA over the exact UTF-8 bytes of `update-manifest.json`, base64 in
   `update-manifest.json.sig`. `UpdateManifest.Verify(ReadOnlySpan<byte> json, ReadOnlySpan<byte> signature, ECDsa publicKey, DateTimeOffset now, out UpdateManifest? manifest, out string? error)`:
   signature first, then parse, then dates (`issuedAt` not more than 1 day in the future; not expired).
-- **Public key** in `src/FamilyHome.Shared/Updates/UpdateKeys.cs` as SubjectPublicKeyInfo PEM constant; the matching
-  private key only in the GitHub environment `release` (secret `UPDATE_MANIFEST_P256_PEM`). The worker generates **no**
+- **Public keys** in `src/FamilyHome.Shared/Updates/UpdateKeys.cs` as SubjectPublicKeyInfo PEM constants: the
+  **primary** and a **backup** key (`docs/SICHERHEIT.md` Kap. 6: "die App kennt deshalb einen Ersatzschlüssel für die
+  Rotation"). A manifest is valid if either key verifies it. The primary private key lives only in the GitHub
+  environment `release` (secret `UPDATE_MANIFEST_P256_PEM`); the backup private key lives **only offline** with the owner
+  (never in GitHub) and is used only after the primary was rotated out. The worker generates **no**
   key; the owner does (script below) and puts the public key into the PR branch as a separate commit, or gives it to
   the worker.
 - **Pipeline:** `openssl pkeyutl` is replaced by `openssl dgst -sha256 -sign` with the P-256 key; the old Ed25519 secret
@@ -57,10 +60,10 @@ the app can verify with built-in .NET crypto on Android. The family server fetch
   memory and on disk (data protection not needed: public data). `GET /api/v1/app/latest` (approved devices) returns
   both as `{ manifest: "<base64>", signature: "<base64>" }`; `404` if none. The repo slug comes from configuration
   `Updates:Repository` (default `relexx/family-home`).
-- **Owner script** for the key (in the PR description and in `docs/SICHERHEIT.md` Kap. 5.1 as a short block):
-  `openssl ecparam -name prime256v1 -genkey -noout -out manifest-p256.pem`,
-  `openssl pkey -in manifest-p256.pem -pubout -out manifest-p256.pub.pem`, add the private PEM as environment secret,
-  keep an offline copy, delete the local file.
+- **Owner script** for the keys (in the PR description and in `docs/SICHERHEIT.md` Kap. 5.1 as a short block), run
+  twice (primary, backup): `openssl ecparam -name prime256v1 -genkey -noout -out manifest-<name>.pem`,
+  `openssl pkey -in manifest-<name>.pem -pubout -out manifest-<name>.pub.pem`; the primary private PEM becomes the
+  environment secret; both private keys get an offline copy (password manager or hardware); delete the local files.
 
 ## Out of scope
 - The app-side updater (c287d9ed); advisory manifest for security releases (later).
@@ -101,7 +104,7 @@ Only these files may be changed or created in the PR (plus this package file):
 - Check: `grep -c 'Ed25519' docs/SICHERHEIT.md docs/SPEZIFIKATION.md` → only in the sentence explaining the change.
 
 ## Tests
-`UpdateManifestTests`: valid → ok; one byte changed → `signature`; expired → `expired`; `issuedAt` 2 days in the future →
+`UpdateManifestTests`: valid with the primary → ok; valid with the backup → ok; one byte changed → `signature`; expired → `expired`; `issuedAt` 2 days in the future →
 `not-yet-valid`; wrong key → `signature`; unknown `format` → `format`.
 `AppLatestEndpointTests`: approved device gets the pair; waiting device `403`; invalid signature from upstream → not
 served, previous valid one kept.
