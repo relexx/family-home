@@ -1,25 +1,31 @@
-## Was und warum
+## What and why
 
-<!-- Kurz: Was ändert sich, welches Issue/Kapitel der Spezifikation? -->
+<!-- In short: what changes, which issue, work package or chapter does it relate to? -->
 
 ## Testing by the owner
 
 <!-- Begins with exactly one of: Before merging: needed | optional | not needed | not possible.
      Then commands with expected output, and what is due after merging (rebuild, recreate dev DB, next release). -->
 
-## Security Gate (docs/SICHERHEIT.md Kap. 7)
+## Definition of Done (docs/GUIDELINES.md §6)
 
-- [ ] `scripts/security-gate.sh` grün (full run in the DevContainer)
-- [ ] Keine neuen Geheimnisse, Tokens oder echten personenbezogenen Daten im Diff oder in Testdaten
-- [ ] Neue Endpunkte verlangen Autorisierung und sind im Endpunkt-Inventar-Test erfasst (öffentliche nur mit Begründung)
-- [ ] Rechte pro Objekt über `PermissionRules` (deny by default), Eingaben validiert
-- [ ] Neue Abhängigkeit? → begründet, Lizenz Apache-2.0-kompatibel, Lock-Dateien aktualisiert
-- [ ] **Sicherheitsrelevant** (Auth, Rechte, Krypto, Zertifikate, Pipeline, Deployment)? → hier markieren: ☐ ja
+- [ ] One thing, small PR; builds without warnings, tests green
+- [ ] New behaviour has tests (security logic: positive and negative)
+- [ ] Documentation updated where needed, and no more
 
-### Nur bei Architektur-/Schnittstellenänderungen
+## Security Gate (docs/SICHERHEIT.md ch. 7)
 
-- [ ] `docs/THREAT-MODEL.md` fortgeschrieben (Datenflüsse, Vertrauensgrenzen, STRIDE)
-- [ ] ASVS-L2- (Server) bzw. MASVS-L2-Punkte (App) geprüft
-- [ ] Neue personenbezogene Felder klassifiziert (normal/sensibel), Verschlüsselung, Sichtbarkeit und Löschung beschrieben
-- [ ] Ergebnis von `/security-review` (Claude Code) bzw. manuelles Security-Review angehängt
-- [ ] App↔Server-Kompatibilität: alte Server (6 Monate) bzw. alte Apps funktionieren weiter oder bekommen eine saubere Mindestversion
+- [ ] `scripts/security-gate.sh` green (full run in the DevContainer)
+- [ ] No new secrets, tokens or real personal data in the diff or in test data
+- [ ] New endpoints require authorization and are covered by the endpoint inventory test (public ones only with a reason)
+- [ ] Per-object permissions via `PermissionRules` (deny by default), input validated
+- [ ] New dependency? → justified, license Apache-2.0-compatible, lock files updated
+- [ ] **Security-relevant** (auth, permissions, crypto, certificates, pipeline, deployment)? → mark here: ☐ yes
+
+### Only for architecture or interface changes
+
+- [ ] `docs/THREAT-MODEL.md` updated (data flows, trust boundaries, STRIDE)
+- [ ] ASVS L2 (server) or MASVS L2 (app) items checked
+- [ ] New personal data fields classified (normal/sensitive); encryption, visibility and deletion described
+- [ ] Result of a security review attached
+- [ ] App↔server compatibility: old servers (6 months) and old apps keep working or get a clean minimum version
