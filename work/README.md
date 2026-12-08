@@ -231,6 +231,13 @@ parallel, as long as their `touches` do not overlap.
 | a29a88cf | Recovery stage 2a: admin reset by presence ceremony (server) | M | c6e2c588 |
 | 9077508f | Recovery stage 3: host console issues a new recovery code | S | c6e2c588, 14aab0cb |
 | 56cc0580 | App: recovery screens, security actions, reset banner | L | c6e2c588, a29a88cf, b58f64ee |
+| acbb0333 | Lists: overview and list management (raw UI) | M | 32f39afd, 3e2cd614, c8a3d987 |
+| f68270c8 | Lists: items, quick add, detail view, item reminders | L | acbb0333 |
+| 8c4ea6e1 | Shopping: store order, merged duplicates, server-derived suggestions | L | f68270c8, 24cda07e |
+| c05024bc | Lists: templates and "reset all ticks" | S | f68270c8 |
+| 9ba2be17 | Lists: trash (30 days) and server cleanup of done items | M | acbb0333, 24cda07e |
+| d631cbed | Lists: export as JSON with step-up and audit | M | f68270c8, 225cf580, 2be3b239 |
+| 61bacd9b | Local full-text search (FTS5) | M | 32f39afd, f68270c8 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
