@@ -204,6 +204,9 @@ parallel, as long as their `touches` do not overlap.
 | 44921f73 | Outbound HTTP of the server: SSRF guard | M | – |
 | 56ec4108 | Sync entity registry: client-writable fields, validation, patches | L | 0267980f, 63a65391 |
 | 89f4d69d | Permission rules for every synchronized entity type | M | 0267980f |
+| 04c66a07 | Sync push on the server | L | 56ec4108, 89f4d69d, 674503b1, c3d5d6cb |
+| 24cda07e | Sync pull on the server: filtered changes, revocations, resync, retention | L | 04c66a07 |
+| ede82fc9 | SyncHub: groups, SSE only, disconnect on revocation, connection lifetime | M | 04c66a07 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
