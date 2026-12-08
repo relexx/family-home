@@ -56,10 +56,10 @@ Sicherheit und Aktualität haben Vorrang vor Komfort. Im Zweifel nachfragen stat
 
 ## Work packages (`work/`)
 Self-contained tasks live as work packages in `work/wp-<work-id>-<short-name>.md` (work ID: 8 hex characters, `openssl rand -hex 4`), template: `work/workpackage.template.md`. **`work/README.md` is binding** for workers and authors: claiming, commits, general stop conditions, completion, log format, authoring rules and the dependency overview.
-- Work packages and all other instructions for worker AIs are written in English (front matter values: `open | in-progress | blocked | in-review | done`).
+- Work packages and all other instructions for worker AIs are written in English (front matter values: `open | in-progress | blocked | done`).
 - Only start a package if the claiming conditions in `work/README.md` hold: `status: open`, everything in `depends_on` is in `work/archive/`, `requires` is fulfilled, no branch or PR exists yet, and no package in progress `touches` the same files. Claiming = create the branch, set `status: in-progress`, push.
 - The package is the assignment: change only the allowed files, work through steps and checks in order. On a stop condition, set `status: blocked` and ask; do not improvise.
-- One package = one PR. The worker sets at most `in-review`. Acceptance (`done`, `git mv` to `work/archive/`) and merge are done by the owner.
+- One package = one PR. At completion the worker sets `done` and moves the package to `work/archive/` in the PR; merging the PR is the owner's acceptance (or the owner asks for changes, or closes it). Every PR has a section "Testing by the owner" (see `work/README.md`).
 - Writing packages: no open decisions (settle them with the owner first); steps are prose with at most a few targeted snippets (signatures, exact strings, commands), **never complete files, scripts or patches**; `depends_on`, `touches`, `base` and `size` are filled in, packages above size L are split.
 - New or changed work packages are written only on the long-lived branch `work-package-management` and reach `main` via PR from there (never on feature or `wp/…` branches; the worker's own status updates on its `wp/…` branch are the exception). Before adding to it, bring it up to date: `git switch work-package-management && git pull --ff-only && git merge origin/main`. The branch is never deleted.
 
