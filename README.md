@@ -189,7 +189,12 @@ The container has no access to the LAN (egress firewall, docs/SICHERHEIT.md ch. 
 
 `adb -a` listens on all interfaces of the host. The host firewall must block port 5037 from the LAN.
 
-The phone reaches the development server only through adb (`adb reverse`), never through the LAN: VS Code forwards ports only to `localhost` on the host. Port 5080 (plain HTTP, no client certificate) is not exposed to the phone; the setup with a development Caddy (mTLS) follows with work package 628dba23.
+VS Code forwards ports only to `localhost` on the host, never to the LAN. The phone reaches the development server only through the development Caddy (mTLS, `.devcontainer/Caddyfile.dev`, the same rules as production) via `adb reverse tcp:8443 tcp:8443`. Port 5080 (plain HTTP, no client certificate) is never reachable from the phone or the network.
+
+1. In the container: start the server (`dotnet run --project src/FamilyHome.Server`). It exports the family CA, which Caddy needs for the client certificates.
+2. Caddy starts with the container and restarts by itself until the server has exported the family CA; nothing to do.
+3. Once per container (Caddy creates a new local CA when its container is recreated): on the host, copy Caddy's local root CA out of its data directory with `docker compose -p familyhome-dev cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-dev-root.crt`, copy it to the phone (`adb push caddy-dev-root.crt /sdcard/Download/`) and install it under Settings → Security → Encryption & credentials → Install a certificate → CA certificate.
+4. On the host: `adb reverse tcp:8443 tcp:8443`. The app then reaches the server at `https://localhost:8443`.
 
 ### GitHub-Repository und Regeln
 

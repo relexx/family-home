@@ -17,6 +17,8 @@ services:
       - claude-config:/home/vscode/.claude
       # Commit signing key (.devcontainer/setup-signing.sh), survives rebuilds
       - git-signing:/home/vscode/.signing
+      # The dev server exports the family CA here (Security:CaExportPath) for the dev Caddy's client_auth
+      - dev-ca-export:/familyhome-ca
     environment:
       # PATH for the processes started as root (entrypoint, firewall): only root-owned directories. The node feature
       # puts the user-writable nvm directory first, which would let the user plant e.g. "iptables" for root.
@@ -55,9 +57,30 @@ services:
     volumes:
       - radicale-data:/data
 
+  # Development mTLS proxy (.devcontainer/Caddyfile.dev): the phone reaches the dev server like production, through
+  # Caddy with mTLS, via "adb reverse tcp:8443 tcp:8443". Same image as deploy/docker-compose.yml.
+  caddy:
+    image: caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    # Listens on localhost:8443 of the workspace container and reaches the dev server on localhost:5080
+    network_mode: service:workspace
+    # Until the dev server has exported the family CA, Caddy cannot load its trust pool and restarts
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - dev-ca-export:/ca:ro
+    depends_on:
+      - workspace
+
 volumes:
   nuget-cache:
   claude-config:
   git-signing:
   pg-data:
   radicale-data:
+  # Family CA certificate of the dev server for Caddy; tmpfs owned by vscode (uid 1000), because the dev server runs as
+  # vscode. It re-exports the CA on every start, so nothing needs to survive a restart.
+  dev-ca-export:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "uid=1000,gid=1000,mode=0755"
