@@ -1,5 +1,5 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch:                  # wp/628dba23-mtls-client, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
 depends_on: [225cf580, 04bffcf2, d9c32f8d, d8d53bfc]   # client test project + Android 14; renew endpoint + contracts; dev mTLS proxy; debug-only network config

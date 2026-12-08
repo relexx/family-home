@@ -1,8 +1,8 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch:                  # wp/bd2b179e-translate-docs, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
-depends_on: [3399485c, d188095c]   # both change files that are translated in this series
+depends_on: [3399485c, d188095c, 74a8edc6]   # the first two change translated files; 74a8edc6 is the last Phase 1 package (open packages quote the German documents)
 requires: []
 touches:                 # main files; the reference update reaches more (see "Allowed files"), hence the precondition that no other package is in progress
   - README.md
@@ -93,7 +93,10 @@ Only these files may be changed in the PR (plus this package file):
   `SICHERHEIT.md` → `SECURITY-CONCEPT.md` (find them with `git grep -l -e SPEZIFIKATION.md -e SICHERHEIT.md -- ':!work'`)
 
 ## Preconditions
-- [ ] Claiming conditions in `work/README.md` are met (3399485c and d188095c archived).
+- [ ] Claiming conditions in `work/README.md` are met (3399485c, d188095c and 74a8edc6 archived).
+- [ ] No open package outside the translation series quotes `SPEZIFIKATION.md` or `SICHERHEIT.md` in a way that it still
+      needs: `grep -l 'SPEZIFIKATION\|SICHERHEIT' work/wp-*.md` lists only the translation series, or the owner has
+      agreed in writing to the listed packages being updated after the rename.
 - [ ] **No other package is in progress** (`grep -l '^status: in-progress' work/wp-*.md` lists nothing else) and no open
       PR changes `docs/` (`gh pr list --state open --json files`). The rename reaches files outside `touches`.
 - [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.

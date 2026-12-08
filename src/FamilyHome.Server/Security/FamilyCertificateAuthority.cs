@@ -29,11 +29,15 @@ public sealed class FamilyCertificateAuthority : IDisposable
 
     public string CertificatePem => _caCertificate.ExportCertificatePem();
 
-    public static FamilyCertificateAuthority CreateNew(string familyName, TimeProvider time)
+    /// <summary>
+    /// A new CA with a neutral, random subject (<c>CN=Device CA &lt;8 hex&gt;</c>): Caddy sends it to every TLS client, so it
+    /// names neither the family nor FamilyHome (security audit 2026-12-03, N2).
+    /// </summary>
+    public static FamilyCertificateAuthority CreateNew(TimeProvider time)
     {
         var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest(
-            new X500DistinguishedName($"CN={Sanitize(familyName)} FamilyHome Device CA"), key, HashAlgorithmName.SHA256);
+            new X500DistinguishedName($"CN=Device CA {RandomNumberGenerator.GetHexString(8, lowercase: true)}"), key, HashAlgorithmName.SHA256);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(certificateAuthority: true, hasPathLengthConstraint: true, pathLengthConstraint: 0, critical: true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, critical: true));
         request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, critical: false));

@@ -122,7 +122,7 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
     [Fact]
     public async Task CertificateFromForeignCa_IsRejected()
     {
-        using var foreignCa = FamilyHome.Server.Security.FamilyCertificateAuthority.CreateNew("Fremd", TimeProvider.System);
+        using var foreignCa = FamilyHome.Server.Security.FamilyCertificateAuthority.CreateNew(TimeProvider.System);
         using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
         var csr = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=x", key, System.Security.Cryptography.HashAlgorithmName.SHA256).CreateSigningRequestPem();
         using var cert = foreignCa.IssueDeviceCertificate(csr, Guid.CreateVersion7());

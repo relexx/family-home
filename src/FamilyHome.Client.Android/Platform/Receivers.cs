@@ -27,6 +27,10 @@ public class RescheduleReceiver : BroadcastReceiver
 {
     public override void OnReceive(Context? context, Intent? intent)
     {
+        // The receiver is exported: ignore every broadcast except the three it is registered for (security audit, N7)
+        if (intent?.Action is not (Intent.ActionBootCompleted or Intent.ActionTimezoneChanged or Intent.ActionMyPackageReplaced))
+            return;
+
         // TODO: lokale DB öffnen, Erinnerungen der nächsten 14 Tage berechnen, AlarmReminderScheduler.ReplaceAllAsync
         //       (über goAsync() bzw. einen einmaligen WorkManager-Job, da Receiver nur ~10 s laufen dürfen)
     }

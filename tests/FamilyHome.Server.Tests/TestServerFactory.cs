@@ -27,7 +27,7 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
 
-    public FamilyCertificateAuthority Ca { get; } = FamilyCertificateAuthority.CreateNew("Test", TimeProvider.System);
+    public FamilyCertificateAuthority Ca { get; } = FamilyCertificateAuthority.CreateNew(TimeProvider.System);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

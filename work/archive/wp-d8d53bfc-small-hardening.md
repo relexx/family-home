@@ -1,7 +1,7 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
-branch:                  # wp/d8d53bfc-small-hardening, filled in when claiming
-assignee:                # name/model of the worker, filled in when claiming
+status: done             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
+branch: wp/d8d53bfc-small-hardening # wp/d8d53bfc-small-hardening, filled in when claiming
+assignee: agent          # neutral label of the worker (e.g. agent, or a GitHub handle), never a provider, model or tool name
 depends_on: []
 requires: []
 touches:
@@ -177,10 +177,27 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 
 ## Log (filled in by the worker)
 - Status history:
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-progress agent
+  - 2026-12-07 in-review agent
+  - 2026-12-08 done agent (completion rules of #77: status done, archived in this PR)
+- Assignee: agent (overnight run, owner asleep)
+- PR: https://github.com/relexx/family-home/pull/76
+- Time spent: about 1.5 h
 - Output of the checks (shortened):
+  - `scripts/security-gate.sh` → "Security Gate bestanden." (Shared 6/6, Server 17/17, 0 skipped)
+  - `grep -rn 'CreateNew("' src tests` → no output
+  - Step 5: Android Debug and Release build, 0 warnings each; `grep -c 'cleartextTrafficPermitted="true"'` on
+    `obj/Debug/…/network_security_config.xml` → `1`, on `obj/Release/…` → `0`
+  - `grep -c <digest> .devcontainer/Dockerfile` → `1` for gitleaks, actionlint, hadolint, shellcheck
+  - `actionlint` and `zizmor` on `security-lint.yml` → no findings
 - Checks not run, with reason:
-- Questions to the owner:
+  - `docker compose config` (no Docker in the DevContainer; owner verification).
+  - The Semgrep digest could not be checked against the registry: Docker Hub is blocked by the egress firewall. It is
+    the digest from the package; please run `docker buildx imagetools inspect semgrep/semgrep:1.182.1` on the host.
+- Questions to the owner: none
 - Deviations/observations:
+  - Step 1 has a fix-up commit (MA0002 in the new test was committed by mistake and fixed in the next commit).
+  - `FamilyCertificateAuthority.Sanitize` is now unused. It was left in place because only `CreateNew` may change;
+    it can go in a later cleanup.
+  - The new debug file keeps the existing German comments unchanged ("the current file unchanged"); only the added
+    comment is English.
