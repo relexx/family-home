@@ -209,6 +209,10 @@ parallel, as long as their `touches` do not overlap.
 | ede82fc9 | SyncHub: groups, SSE only, disconnect on revocation, connection lifetime | M | 04c66a07 |
 | 32f39afd | Client local store: outbox, server shadow, rebase | L | 8b943d5b, 56ec4108, 24cda07e |
 | b5e9a2ed | Client sync loop: push, pull, live signal, status | L | 32f39afd, 628dba23, ede82fc9 |
+| 2be3b239 | Security policy: values, presets, fixed "Balanced" store | S | – |
+| eb633273 | Version negotiation between app and server | M | 674503b1 |
+| 0547cf32 | Reminder planner (next 14 days, catch-up, lock-screen flag) | M | 32f39afd, b5e9a2ed, 63a65391 |
+| 2d5cf086 | Android reminders: exact alarms, notifications, actions | M | 0547cf32 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
