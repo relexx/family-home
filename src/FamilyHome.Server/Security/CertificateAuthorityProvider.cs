@@ -36,8 +36,7 @@ public sealed class CertificateAuthorityProvider(
         var record = await db.CertificateAuthority.SingleOrDefaultAsync(ct);
         if (record is null)
         {
-            var name = await db.FamilySettings.Select(f => f.Name).SingleOrDefaultAsync(ct) ?? "Family";
-            _current = FamilyCertificateAuthority.CreateNew(name, time);
+            _current = FamilyCertificateAuthority.CreateNew(time);
             db.CertificateAuthority.Add(new CertificateAuthorityRecord
             {
                 CertificatePem = _current.CertificatePem,
