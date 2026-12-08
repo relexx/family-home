@@ -248,6 +248,8 @@ parallel, as long as their `touches` do not overlap.
 | c37e2454 | Account management: roles and admin right with "equal parents" | L | 0ad3e711, 24cda07e, 56cc0580 |
 | 4edddacd | Members leave: deactivation, private export, deletion after 30 days | M | c37e2454, d631cbed, 5e6c1507 |
 | 4420b0dc | Android UI hardening: secure screens, keyboard learning, overlays | M | 63eda24d, 3d934f9b, 5be04f05, f68270c8, a2c1f97d |
+| 984998b2 | CalDAV protocol client | L | 44921f73 |
+| bdaac85e | CalDAV sources: bidirectional family calendars | L | 984998b2, 92ed3b38, 2be3b239, 0ad3e711 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
