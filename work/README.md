@@ -195,7 +195,7 @@ parallel, as long as their `touches` do not overlap.
 | 96309dea | Release pipeline guard | S | – |
 | e25acec2 | No AI attribution in commits and PRs | L | 62b65119 |
 | 68fe7805 | Behaviour test of both Caddyfiles in CI | S | – (requires PR #80) |
-| bd2b179e | Translate the repository to English: documents | L | 3399485c, d188095c |
+| bd2b179e | Translate the repository to English: documents | L | 3399485c, d188095c, 74a8edc6 |
 | 3c247e78 | Translate the repository to English: configuration and pipeline | L | bd2b179e |
 | 65c15bb6 | Translate the repository to English: code | L | 3c247e78 |
 | 760084d4 | Secure storage: Android Keystore (AES-GCM), desktop dev store | S | – |
@@ -271,3 +271,5 @@ Chains of the security core (a package needs all of its predecessors from the ta
 - d8d53bfc → 628dba23 (debug-only network config file)
 - 3399485c, d188095c → bd2b179e → 3c247e78 → 65c15bb6 (translation last, it touches almost every file; each needs
   that no other package is in progress)
+- 74a8edc6 → bd2b179e (the translation waits for the end of Phase 1: the open Phase 1 packages quote the German
+  documents by name, chapter and text)
