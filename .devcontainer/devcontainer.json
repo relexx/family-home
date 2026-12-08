@@ -17,10 +17,11 @@
     // Leichtgewichtiger Desktop (noVNC auf Port 6080), um das Avalonia-Desktop-Kopfprojekt anzuzeigen
     "ghcr.io/devcontainers/features/desktop-lite:1": {}
   },
-  "forwardPorts": [5080, 6080, "radicale:5232"],
+  "forwardPorts": [5080, 6080, 8443, "radicale:5232"],
   "portsAttributes": {
     "5080": { "label": "FamilyHome.Server" },
     "6080": { "label": "Desktop (noVNC)" },
+    "8443": { "label": "Caddy (mTLS, dev)" },
     "radicale:5232": { "label": "Radicale (CalDAV/CardDAV)" }
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",

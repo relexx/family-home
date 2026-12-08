@@ -19,6 +19,16 @@ if (args.Contains("--healthcheck"))
     catch (TaskCanceledException) { return 1; }
 }
 
+// One-shot schema creation with the migrator role (deploy/docker-compose.yml, service "migrate"); no web host, no DI
+if (args.Contains("migrate"))
+{
+    var configuration = new ConfigurationBuilder()
+        .AddJsonFile("appsettings.json", optional: true)
+        .AddEnvironmentVariables()
+        .Build();
+    return await DatabaseMigrator.RunAsync(configuration.GetConnectionString(DatabaseMigrator.ConnectionStringName) ?? "", CancellationToken.None);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 builder.AddFamilyHomeSecurity();
 builder.AddDeviceAuthentication();

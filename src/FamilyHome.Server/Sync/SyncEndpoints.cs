@@ -11,10 +11,20 @@ public static class SyncEndpoints
         var group = app.MapGroup(ApiVersions.Prefix + "/sync").RequireAuthorization();
 
         group.MapGet("/pull", async (long since, int? limit, HttpContext http, SyncService sync, CancellationToken ct) =>
-            Results.Ok(await sync.PullAsync(http.User.GetActor(), since, limit ?? SyncService.MaxPullLimit, ct)));
+        {
+            var actor = http.User.GetActor();
+            // Admin-only accounts never receive content (docs/SPEZIFIKATION.md Kap. 5.1).
+            if (!actor.HasFamilyRole) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return Results.Ok(await sync.PullAsync(actor, since, limit ?? SyncService.MaxPullLimit, ct));
+        });
 
         group.MapPost("/push", async (PushRequest request, HttpContext http, SyncService sync, CancellationToken ct) =>
-            Results.Ok(await sync.PushAsync(http.User.GetActor(), request, ct)));
+        {
+            var actor = http.User.GetActor();
+            // Admin-only accounts never receive content (docs/SPEZIFIKATION.md Kap. 5.1).
+            if (!actor.HasFamilyRole) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            return Results.Ok(await sync.PushAsync(actor, request, ct));
+        });
 
         return app;
     }

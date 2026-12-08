@@ -17,14 +17,18 @@ public static class FamilyHomeClaims
     public const string AccountId = "fh_account";
     public const string PersonId = "fh_person";
     public const string DeviceId = "fh_device";
+    /// <summary>Admin privilege, <c>true</c> or <c>false</c>; read from the database on every request.</summary>
+    public const string IsAdmin = "fh_admin";
 }
 
 public static class ClaimsPrincipalExtensions
 {
     public static Actor GetActor(this ClaimsPrincipal user) => new(
         Guid.Parse(user.FindFirstValue(FamilyHomeClaims.AccountId)!),
-        Guid.Parse(user.FindFirstValue(FamilyHomeClaims.PersonId)!),
-        Enum.Parse<Role>(user.FindFirstValue(ClaimTypes.Role)!));
+        // Admin-only accounts have no person, hence no person claim
+        user.FindFirstValue(FamilyHomeClaims.PersonId) is { } personId ? Guid.Parse(personId) : null,
+        Enum.Parse<Role>(user.FindFirstValue(ClaimTypes.Role)!),
+        string.Equals(user.FindFirstValue(FamilyHomeClaims.IsAdmin), "true", StringComparison.Ordinal));
 
     public static Guid GetDeviceId(this ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(FamilyHomeClaims.DeviceId)!);
 }
@@ -105,13 +109,18 @@ public static class DeviceAuthentication
             return;
         }
 
-        ctx.Principal = new ClaimsPrincipal(new ClaimsIdentity(
+        List<Claim> claims =
         [
             new Claim(FamilyHomeClaims.AccountId, device.Account.Id.ToString()),
-            new Claim(FamilyHomeClaims.PersonId, device.Account.PersonId.ToString()),
             new Claim(FamilyHomeClaims.DeviceId, device.Device.Id.ToString()),
             new Claim(ClaimTypes.Role, device.Account.Role.ToString()),
-        ], ctx.Scheme.Name));
+            // Read from the database on every request, so revoking the privilege takes effect on the next request
+            new Claim(FamilyHomeClaims.IsAdmin, device.Account.IsAdmin ? "true" : "false"),
+        ];
+        if (device.Account.PersonId is { } personId)
+            claims.Add(new Claim(FamilyHomeClaims.PersonId, personId.ToString()));
+
+        ctx.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, ctx.Scheme.Name));
         ctx.Success();
     }
 
