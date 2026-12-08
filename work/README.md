@@ -60,7 +60,8 @@ If any of these fails: **do not start**, tell the owner.
 - **Not allowed, ever:**
   - destructive git commands: `git reset --hard`, `git push --force` (also `--force-with-lease`), `git clean -fdx`,
     `git checkout -- .`, rewriting history that is already pushed;
-  - changing any other `work/wp-*.md` than your own, or anything in `work/archive/`;
+  - changing any other `work/wp-*.md` than your own, or anything in `work/archive/` (the only exception: moving your
+    own package there at completion);
   - adding packages, actions, images or tools that the package does not name;
   - suppressing findings: `#pragma warning disable`, `[SuppressMessage]`, `.editorconfig` severities, `// nosemgrep`,
     `# shellcheck disable`, zizmor or gitleaks ignores, `--no-verify`;
@@ -85,14 +86,23 @@ you found under "Questions to the owner", commit, push, and ask the owner. Do no
    - `git diff --name-only origin/main...HEAD` lists only allowed files and this package file;
    - every commit is signed: `for c in $(git rev-list origin/main..HEAD); do git cat-file -p "$c" | grep -q 'BEGIN SSH SIGNATURE' || echo "UNSIGNED $c"; done` → no output;
    - every commit is signed off: `for c in $(git rev-list --no-merges origin/main..HEAD); do git log -1 --format=%B "$c" | grep -q '^Signed-off-by: ' || echo "NO SIGN-OFF $c"; done` → no output.
-2. Fill in the log completely, set `status: in-review`, add a line to "Status history", commit, push.
+2. Fill in the log completely, set `status: done`, add a line to "Status history", move the file with
+   `git mv work/wp-<id>-<name>.md work/archive/`, commit (`WP <id>: done`), push. `done` on the branch is the worker's
+   claim; it only counts once the owner merges the PR (see "Acceptance by the owner"). Never edit the overview in
+   this file.
 3. Open a PR against `main`. Title: the package title followed by `(WP <id>)`.
    - Fill in the PR template (`.github/pull_request_template.md`) completely; a list of commits is not a description.
    - Reference the package file. If `security_relevant: true`, mark the PR as security-relevant.
    - Say what was **not** tested for real: checks reported as "not run", things only tested with stubs, and everything
      under "Owner verification".
-   - If the worker is a Claude model, the PR text ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-4. Do not merge it yourself. After review comments, fix them in new commits on the same branch.
+   - Add a section `## Testing by the owner` that starts with exactly one of "Before merging: needed", "optional",
+     "not needed" or "not possible", followed by the steps from "Owner verification" as commands with their expected
+     output, and what is due after merging (e.g. rebuild the DevContainer, recreate the dev database). Give full
+     links, not only `#<number>`. Run every check you can run yourself and report its result instead of handing it over.
+   - No attribution: commit messages, the PR title and text and the log never name an AI provider, model or tool. No
+     `Co-Authored-By` trailer for an agent, no "Generated with …" line; the assignee is a neutral label (see "Log format").
+4. Do not merge it yourself. After review comments, fix them in new commits on the same branch; the status stays
+   `done`. If a stop condition comes up during review, move the file back to `work/`, set `status: blocked`, and ask.
 
 ### Log format
 Every package ends with this log, filled in by the worker:
@@ -100,7 +110,7 @@ Every package ends with this log, filled in by the worker:
 ```markdown
 ## Log (filled in by the worker)
 - Status history: <date> <status> <who>, one line per change
-- Assignee and model:
+- Assignee:
 - PR:
 - Time spent:
 - Output of the checks (shortened):
@@ -112,11 +122,15 @@ Every package ends with this log, filled in by the worker:
 A package may add lines (e.g. "Device test").
 
 ### Acceptance by the owner
-The owner works through "Owner verification" of the package, then on the PR branch: sets `status: done`,
-`git mv work/wp-<id>-<name>.md work/archive/`, and squash-merges.
+The owner reviews the PR, including "Testing by the owner", and then either
+- squash-merges it: this is the acceptance, and the package arrives on `main` as `done` in `work/archive/`; or
+- asks for changes in the PR: the worker makes them in new commits (see "Completion", step 4); or
+- closes it unmerged: on `main` the package is still `open`, so nothing has to be undone there.
+
+The owner does not edit the package file for acceptance.
 
 ## Rules for authors
-Packages are written (by the owner or by Claude for the owner) only on the long-lived branch `work-package-management`
+Packages are written (by the owner or by an AI agent for the owner) only on the long-lived branch `work-package-management`
 and reach `main` by PR. Bring the branch up to date first:
 `git switch work-package-management && git pull --ff-only && git merge origin/main`.
 
@@ -157,22 +171,21 @@ and reach `main` by PR. Bring the branch up to date first:
   commit.
 
 ## Packages and dependencies
-Open packages and their functional dependencies (`depends_on`). Current status: `grep -H '^status:' work/wp-*.md`.
+Packages and their functional dependencies (`depends_on`). What counts is `work/archive/`: a package is done once it
+is there on `main`. Archived packages are removed from this table in batches on `work-package-management` (workers
+never edit it, so that parallel PRs do not conflict here). Status on `main`: `grep -H '^status:' work/wp-*.md`.
 A package can start once everything it depends on is archived; packages without a path between them can run in
 parallel, as long as their `touches` do not overlap.
 
 | ID | Package | Size | Depends on |
 |---|---|---|---|
-| 20729c23 | Roles and admin privilege | L | – |
 | 0267980f | Visibility `Family \| ParentsOnly \| Private` | M | 20729c23 |
-| 0953631b | Database roles and a one-shot `migrate` command | M | – |
 | c3d5d6cb | Tamper-evident audit log (`AuditTrail`) | M | 0953631b |
 | 2cf5ed3c | Passkey service (WebAuthn registration and assertion) | L | 20729c23, c3d5d6cb |
 | 749e9d04 | Step-up endpoint and filter | M | 2cf5ed3c |
 | 3399485c | Commit the Android lock file, pin the .NET SDK | L | – |
 | 225cf580 | Passkeys and step-up (Android client) | L | 749e9d04, 3399485c |
 | 04bffcf2 | Device certificate renewal (server) | M | 20729c23, c3d5d6cb |
-| d9c32f8d | Development mTLS proxy (Caddy) in the DevContainer | S | – |
 | 628dba23 | mTLS client with a Keystore key | L | 225cf580, 04bffcf2, d9c32f8d, d8d53bfc |
 | 674503b1 | Enrollment foundation (data model, codes, approval policy) | L | 20729c23, 04bffcf2 |
 | 14aab0cb | Enrollment: first setup | L | 674503b1, 2cf5ed3c, c3d5d6cb, d9c32f8d |
@@ -180,9 +193,8 @@ parallel, as long as their `touches` do not overlap.
 | fd8c42ce | Enrollment: approval, rejection, expiry | M | 861ffbbc |
 | d8d53bfc | Small hardening from the security audit (incl. no cleartext in release) | L | – |
 | 96309dea | Release pipeline guard | S | – |
-| 8ef2c891 | Backups of `update.sh`: root only, rotated | S | – |
-| 62b65119 | DCO sign-off automatically in the DevContainer | S | – |
-| d188095c | Localize holiday names and hard-coded UI texts | M | – |
+| e25acec2 | No AI attribution in commits and PRs | L | 62b65119 |
+| 68fe7805 | Behaviour test of both Caddyfiles in CI | S | – (requires PR #80) |
 | bd2b179e | Translate the repository to English: documents | L | 3399485c, d188095c |
 | 3c247e78 | Translate the repository to English: configuration and pipeline | L | bd2b179e |
 | 65c15bb6 | Translate the repository to English: code | L | 3c247e78 |
