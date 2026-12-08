@@ -2,6 +2,11 @@
 
 <!-- Kurz: Was ändert sich, welches Issue/Kapitel der Spezifikation? -->
 
+## Testing by the owner
+
+<!-- Begins with exactly one of: Before merging: needed | optional | not needed | not possible.
+     Then commands with expected output, and what is due after merging (rebuild, recreate dev DB, next release). -->
+
 ## Security Gate (docs/SICHERHEIT.md Kap. 7)
 
 - [ ] `scripts/security-gate.sh` grün (full run in the DevContainer)

@@ -1,5 +1,5 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch:                  # wp/225cf580-passkeys-stepup-android, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
 depends_on: [749e9d04, 3399485c]   # shared step-up contracts; committed Android lock file + pinned SDK
