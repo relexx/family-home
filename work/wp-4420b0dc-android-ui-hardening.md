@@ -3,7 +3,7 @@ status: open             # open | in-progress | blocked | done (the worker sets 
 branch:                  # wp/4420b0dc-android-ui-hardening, filled in when claiming
 assignee:                # neutral label of the worker (e.g. agent, or a GitHub handle), never a provider, model or tool name
 depends_on: [63eda24d, 3d934f9b, 5be04f05, f68270c8, a2c1f97d]
-requires: []
+requires: [android-device]
 touches:
   - src/FamilyHome.Client/Platform/IPlatformServices.cs
   - src/FamilyHome.Client.Android/Platform/AndroidPlatformServices.cs
@@ -55,6 +55,7 @@ Only these files may be changed or created in the PR (plus this package file):
 - `tests/FamilyHome.Client.Tests/SecureScreensTests.cs` (new)
 
 ## Preconditions
+- [ ] `requires: android-device`: an Android 14+ device is connected (`adb devices` lists it).
 - [ ] Claiming conditions in `work/README.md` are met (63eda24d, 3d934f9b, 5be04f05, f68270c8, a2c1f97d archived).
 - [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`; an Android device for step 3.
 

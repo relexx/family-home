@@ -250,6 +250,9 @@ parallel, as long as their `touches` do not overlap.
 | 4420b0dc | Android UI hardening: secure screens, keyboard learning, overlays | M | 63eda24d, 3d934f9b, 5be04f05, f68270c8, a2c1f97d |
 | 984998b2 | CalDAV protocol client | L | 44921f73 |
 | bdaac85e | CalDAV sources: bidirectional family calendars | L | 984998b2, 92ed3b38, 2be3b239, 0ad3e711 |
+| 1d87ccc8 | Test server on Hetzner: cloud-init and installation guide | M | – |
+| 60993fe4 | Signed update manifest v2 (ECDSA P-256, expiry) and server relay | M | 44921f73, 96309dea (requires owner key) |
+| c287d9ed | Self-updater for the Direct variant | M | 60993fe4, eb633273, c8a015c5 |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23

@@ -3,7 +3,7 @@ status: open             # open | in-progress | blocked | done (the worker sets 
 branch:                  # wp/b6a48355-app-lock, filled in when claiming
 assignee:                # neutral label of the worker (e.g. agent, or a GitHub handle), never a provider, model or tool name
 depends_on: [c8a3d987, 2be3b239, c8a015c5]
-requires: []
+requires: [android-device]
 touches:
   - src/FamilyHome.Client/Platform/IPlatformServices.cs
   - src/FamilyHome.Client/Platform/DesktopPlatformServices.cs
@@ -68,6 +68,7 @@ Only these files may be changed or created in the PR (plus this package file):
 - `tests/FamilyHome.Client.Tests/AppLockServiceTests.cs` (new)
 
 ## Preconditions
+- [ ] `requires: android-device`: an Android 14+ device is connected (`adb devices` lists it).
 - [ ] Claiming conditions in `work/README.md` are met (c8a3d987, 2be3b239, c8a015c5 archived).
 - [ ] Work happens in the DevContainer; `scripts/security-gate.sh` is green on `main`.
 
