@@ -30,6 +30,24 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    services:
+      # Database role tests (tests/FamilyHome.Server.Tests/DatabaseRoleTests.cs); same image and digest as deploy/docker-compose.yml
+      postgres:
+        image: postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6
+        env:
+          # Throwaway value for an ephemeral CI database, not a secret: a service container starts before any step,
+          # so the value cannot come from a step, and the database is gone when the job ends.
+          POSTGRES_PASSWORD: ci-only-not-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      FAMILYHOME_TEST_POSTGRES: "Host=localhost;Port=5432;Username=postgres;Password=ci-only-not-secret;Database=postgres"
+      # The role tests must run in CI, never be skipped
+      FAMILYHOME_TEST_POSTGRES_REQUIRED: "1"
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
