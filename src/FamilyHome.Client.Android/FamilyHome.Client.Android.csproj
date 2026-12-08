@@ -22,6 +22,12 @@
     <AndroidSigningKeyPass>env:FAMILYHOME_KEYSTORE_PASS</AndroidSigningKeyPass>
   </PropertyGroup>
 
+  <!-- Debug builds allow cleartext HTTP to localhost and 10.0.2.2 (emulator, adb reverse); release builds never do -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <AndroidResource Remove="Resources/xml/network_security_config.xml" />
+    <AndroidResource Include="DebugResources/xml/network_security_config.xml" Link="Resources/xml/network_security_config.xml" />
+  </ItemGroup>
+
   <ItemGroup>
     <AndroidResource Include="Icon.png">
       <Link>Resources\drawable\Icon.png</Link>

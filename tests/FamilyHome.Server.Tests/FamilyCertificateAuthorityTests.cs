@@ -15,7 +15,7 @@ public sealed class FamilyCertificateAuthorityTests
     [Fact]
     public void IssuedDeviceCertificate_IsValid()
     {
-        using var ca = FamilyCertificateAuthority.CreateNew("Muster", _time);
+        using var ca = FamilyCertificateAuthority.CreateNew(_time);
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var deviceId = Guid.CreateVersion7();
 
@@ -29,8 +29,8 @@ public sealed class FamilyCertificateAuthorityTests
     [Fact]
     public void CertificateFromOtherCa_IsRejected()
     {
-        using var ca = FamilyCertificateAuthority.CreateNew("Muster", _time);
-        using var otherCa = FamilyCertificateAuthority.CreateNew("Fremd", _time);
+        using var ca = FamilyCertificateAuthority.CreateNew(_time);
+        using var otherCa = FamilyCertificateAuthority.CreateNew(_time);
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
         using var foreign = otherCa.IssueDeviceCertificate(CreateCsr(key), Guid.CreateVersion7());
@@ -41,7 +41,7 @@ public sealed class FamilyCertificateAuthorityTests
     [Fact]
     public void ExpiredCertificate_IsRejected()
     {
-        using var ca = FamilyCertificateAuthority.CreateNew("Muster", _time);
+        using var ca = FamilyCertificateAuthority.CreateNew(_time);
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         using var cert = ca.IssueDeviceCertificate(CreateCsr(key), Guid.CreateVersion7());
 
@@ -53,7 +53,7 @@ public sealed class FamilyCertificateAuthorityTests
     [Fact]
     public void RsaCsr_IsRejected()
     {
-        using var ca = FamilyCertificateAuthority.CreateNew("Muster", _time);
+        using var ca = FamilyCertificateAuthority.CreateNew(_time);
         using var rsa = RSA.Create(2048);
         var csr = new CertificateRequest("CN=x", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1).CreateSigningRequestPem();
 
@@ -63,12 +63,32 @@ public sealed class FamilyCertificateAuthorityTests
     [Fact]
     public void CaRoundTrip_KeepsSigningAbility()
     {
-        using var ca = FamilyCertificateAuthority.CreateNew("Muster", _time);
+        using var ca = FamilyCertificateAuthority.CreateNew(_time);
         using var loaded = FamilyCertificateAuthority.Load(ca.CertificatePem, ca.ExportPrivateKeyPem(), _time);
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
         using var cert = loaded.IssueDeviceCertificate(CreateCsr(key), Guid.CreateVersion7());
 
         Assert.True(ca.Validate(cert));
+    }
+
+    [Fact]
+    public void Subject_IsNeutralAndRandom()
+    {
+        using var ca = FamilyCertificateAuthority.CreateNew(_time);
+
+        Assert.Matches("^CN=Device CA [0-9a-f]{8}$", ca.Certificate.Subject);
+    }
+
+    [Fact]
+    public void Subject_DiffersBetweenCas_AndNamesNeitherFamilyHomeNorTheFamily()
+    {
+        using var ca = FamilyCertificateAuthority.CreateNew(_time);
+        using var otherCa = FamilyCertificateAuthority.CreateNew(_time);
+
+        Assert.NotEqual(ca.Certificate.Subject, otherCa.Certificate.Subject, StringComparer.Ordinal);
+        Assert.DoesNotContain("FamilyHome", ca.Certificate.Subject, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Family", ca.Certificate.Subject, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Muster", ca.Certificate.Subject, StringComparison.OrdinalIgnoreCase);
     }
 }

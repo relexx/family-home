@@ -44,6 +44,8 @@ services:
       # Nur Caddy darf den Zertifikat-Header setzen
       Security__TrustedProxyNetworks__0: "172.30.10.2/32"
       Security__CaExportPath: /ca/family-ca.crt
+      # Host filtering: only the own domain; localhost for the container health check
+      AllowedHosts: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN fehlt};localhost"
     volumes:
       # Data-Protection-Schlüssel (verschlüsseln CA-Schlüssel und DAV-Passwörter) müssen Neustarts überleben
       - dataprotection:/home/app/.aspnet/DataProtection-Keys
