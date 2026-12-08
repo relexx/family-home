@@ -27,6 +27,13 @@ updates:
       - dependency-name: "Npgsql*"
         update-types: ["version-update:semver-major"]
 
+  # Bumps the exact SDK in global.json. Update the DevContainer version (DOTNET_SDK_VERSION) and the Android lock file in
+  # the same PR (docs/SICHERHEIT.md 6.3); until then the Android check is red, so auto-merge cannot merge it.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
