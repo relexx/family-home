@@ -179,16 +179,13 @@ parallel, as long as their `touches` do not overlap.
 
 | ID | Package | Size | Depends on |
 |---|---|---|---|
-| 20729c23 | Roles and admin privilege | L | – |
 | 0267980f | Visibility `Family \| ParentsOnly \| Private` | M | 20729c23 |
-| 0953631b | Database roles and a one-shot `migrate` command | M | – |
 | c3d5d6cb | Tamper-evident audit log (`AuditTrail`) | M | 0953631b |
 | 2cf5ed3c | Passkey service (WebAuthn registration and assertion) | L | 20729c23, c3d5d6cb |
 | 749e9d04 | Step-up endpoint and filter | M | 2cf5ed3c |
 | 3399485c | Commit the Android lock file, pin the .NET SDK | L | – |
 | 225cf580 | Passkeys and step-up (Android client) | L | 749e9d04, 3399485c |
 | 04bffcf2 | Device certificate renewal (server) | M | 20729c23, c3d5d6cb |
-| d9c32f8d | Development mTLS proxy (Caddy) in the DevContainer | S | – |
 | 628dba23 | mTLS client with a Keystore key | L | 225cf580, 04bffcf2, d9c32f8d, d8d53bfc |
 | 674503b1 | Enrollment foundation (data model, codes, approval policy) | L | 20729c23, 04bffcf2 |
 | 14aab0cb | Enrollment: first setup | L | 674503b1, 2cf5ed3c, c3d5d6cb, d9c32f8d |
@@ -197,7 +194,6 @@ parallel, as long as their `touches` do not overlap.
 | d8d53bfc | Small hardening from the security audit (incl. no cleartext in release) | L | – |
 | 96309dea | Release pipeline guard | S | – |
 | e25acec2 | No AI attribution in commits and PRs | L | 62b65119 |
-| d188095c | Localize holiday names and hard-coded UI texts | M | – |
 | bd2b179e | Translate the repository to English: documents | L | 3399485c, d188095c |
 | 3c247e78 | Translate the repository to English: configuration and pipeline | L | bd2b179e |
 | 65c15bb6 | Translate the repository to English: code | L | 3c247e78 |
