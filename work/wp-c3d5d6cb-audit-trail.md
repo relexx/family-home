@@ -1,5 +1,5 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch:                  # wp/c3d5d6cb-audit-trail, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
 depends_on: [0953631b]   # Program.cs command modes and compose header next to `migrate`; REVOKE on AuditLog

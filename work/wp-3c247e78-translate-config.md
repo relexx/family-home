@@ -1,5 +1,5 @@
 ---
-status: open             # open | in-progress | blocked | in-review | done (only the owner sets done)
+status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
 branch:                  # wp/3c247e78-translate-config, filled in when claiming
 assignee:                # name/model of the worker, filled in when claiming
 depends_on: [bd2b179e]   # glossary, renamed documents, language rules in CLAUDE.md
