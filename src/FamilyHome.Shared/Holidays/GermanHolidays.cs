@@ -2,7 +2,9 @@ using FamilyHome.Shared.Model;
 
 namespace FamilyHome.Shared.Holidays;
 
-public sealed record Holiday(DateOnly Date, string Key, string NameDe);
+/// <summary>A public holiday. <see cref="Key"/> is stable; the client looks up the display name in its resx files
+/// (<see cref="GermanHolidays.ResourceName"/>).</summary>
+public sealed record Holiday(DateOnly Date, string Key);
 
 /// <summary>
 /// Gesetzliche Feiertage in Deutschland pro Bundesland, lokal berechnet (keine externe Abhängigkeit).
@@ -11,42 +13,53 @@ public sealed record Holiday(DateOnly Date, string Key, string NameDe);
 /// </summary>
 public static class GermanHolidays
 {
+    /// <summary>All keys that <see cref="For"/> can return.</summary>
+    public static IReadOnlyList<string> AllKeys { get; } =
+    [
+        "new-year", "epiphany", "womens-day", "good-friday", "easter-sunday", "easter-monday", "labour-day",
+        "ascension", "whit-sunday", "whit-monday", "corpus-christi", "assumption", "childrens-day", "unity-day",
+        "reformation-day", "all-saints", "repentance-day", "christmas-1", "christmas-2",
+    ];
+
+    /// <summary>Name of the resx entry with the display name of a holiday, e.g. <c>Holiday_new_year</c>.</summary>
+    public static string ResourceName(string key) => "Holiday_" + key.Replace('-', '_');
+
     public static IReadOnlyList<Holiday> For(int year, FederalState state)
     {
         var easter = EasterSunday(year);
         var list = new List<Holiday>
         {
-            new(new DateOnly(year, 1, 1), "new-year", "Neujahr"),
-            new(easter.AddDays(-2), "good-friday", "Karfreitag"),
-            new(easter.AddDays(1), "easter-monday", "Ostermontag"),
-            new(new DateOnly(year, 5, 1), "labour-day", "Tag der Arbeit"),
-            new(easter.AddDays(39), "ascension", "Christi Himmelfahrt"),
-            new(easter.AddDays(50), "whit-monday", "Pfingstmontag"),
-            new(new DateOnly(year, 10, 3), "unity-day", "Tag der Deutschen Einheit"),
-            new(new DateOnly(year, 12, 25), "christmas-1", "1. Weihnachtsfeiertag"),
-            new(new DateOnly(year, 12, 26), "christmas-2", "2. Weihnachtsfeiertag"),
+            new(new DateOnly(year, 1, 1), "new-year"),
+            new(easter.AddDays(-2), "good-friday"),
+            new(easter.AddDays(1), "easter-monday"),
+            new(new DateOnly(year, 5, 1), "labour-day"),
+            new(easter.AddDays(39), "ascension"),
+            new(easter.AddDays(50), "whit-monday"),
+            new(new DateOnly(year, 10, 3), "unity-day"),
+            new(new DateOnly(year, 12, 25), "christmas-1"),
+            new(new DateOnly(year, 12, 26), "christmas-2"),
         };
 
-        void AddIf(bool condition, DateOnly date, string key, string name)
+        void AddIf(bool condition, DateOnly date, string key)
         {
-            if (condition) list.Add(new Holiday(date, key, name));
+            if (condition) list.Add(new Holiday(date, key));
         }
 
         AddIf(state is FederalState.BW or FederalState.BY or FederalState.ST,
-            new DateOnly(year, 1, 6), "epiphany", "Heilige Drei Könige");
+            new DateOnly(year, 1, 6), "epiphany");
         AddIf((state == FederalState.BE && year >= 2019) || (state == FederalState.MV && year >= 2023),
-            new DateOnly(year, 3, 8), "womens-day", "Internationaler Frauentag");
-        AddIf(state == FederalState.BB, easter, "easter-sunday", "Ostersonntag");
-        AddIf(state == FederalState.BB, easter.AddDays(49), "whit-sunday", "Pfingstsonntag");
+            new DateOnly(year, 3, 8), "womens-day");
+        AddIf(state == FederalState.BB, easter, "easter-sunday");
+        AddIf(state == FederalState.BB, easter.AddDays(49), "whit-sunday");
         AddIf(state is FederalState.BW or FederalState.BY or FederalState.HE or FederalState.NW or FederalState.RP or FederalState.SL,
-            easter.AddDays(60), "corpus-christi", "Fronleichnam");
-        AddIf(state == FederalState.SL, new DateOnly(year, 8, 15), "assumption", "Mariä Himmelfahrt");
-        AddIf(state == FederalState.TH && year >= 2019, new DateOnly(year, 9, 20), "childrens-day", "Weltkindertag");
+            easter.AddDays(60), "corpus-christi");
+        AddIf(state == FederalState.SL, new DateOnly(year, 8, 15), "assumption");
+        AddIf(state == FederalState.TH && year >= 2019, new DateOnly(year, 9, 20), "childrens-day");
         AddIf(IsReformationDayState(state, year) || year == 2017,
-            new DateOnly(year, 10, 31), "reformation-day", "Reformationstag");
+            new DateOnly(year, 10, 31), "reformation-day");
         AddIf(state is FederalState.BW or FederalState.BY or FederalState.NW or FederalState.RP or FederalState.SL,
-            new DateOnly(year, 11, 1), "all-saints", "Allerheiligen");
-        AddIf(state == FederalState.SN, RepentanceDay(year), "repentance-day", "Buß- und Bettag");
+            new DateOnly(year, 11, 1), "all-saints");
+        AddIf(state == FederalState.SN, RepentanceDay(year), "repentance-day");
 
         list.Sort((a, b) => a.Date.CompareTo(b.Date));
         return list;

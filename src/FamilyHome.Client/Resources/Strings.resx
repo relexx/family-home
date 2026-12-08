@@ -12,4 +12,28 @@
   <data name="ComingInPhase2" xml:space="preserve"><value>Kommt in Phase 2</value></data>
   <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
   <data name="SyncNow" xml:space="preserve"><value>Jetzt synchronisieren</value></data>
+  <data name="ComingInPhase1" xml:space="preserve"><value>Kommt in Phase 1</value></data>
+  <data name="TodayTitleFormat" xml:space="preserve"><value>dddd, d. MMMM</value></data>
+  <data name="SyncNotConnected" xml:space="preserve"><value>Nicht verbunden</value></data>
+  <data name="SyncSucceeded" xml:space="preserve"><value>Synchronisiert</value></data>
+  <data name="SyncFailed" xml:space="preserve"><value>Sync fehlgeschlagen</value></data>
+  <data name="Holiday_new_year" xml:space="preserve"><value>Neujahr</value></data>
+  <data name="Holiday_epiphany" xml:space="preserve"><value>Heilige Drei Könige</value></data>
+  <data name="Holiday_womens_day" xml:space="preserve"><value>Internationaler Frauentag</value></data>
+  <data name="Holiday_good_friday" xml:space="preserve"><value>Karfreitag</value></data>
+  <data name="Holiday_easter_sunday" xml:space="preserve"><value>Ostersonntag</value></data>
+  <data name="Holiday_easter_monday" xml:space="preserve"><value>Ostermontag</value></data>
+  <data name="Holiday_labour_day" xml:space="preserve"><value>Tag der Arbeit</value></data>
+  <data name="Holiday_ascension" xml:space="preserve"><value>Christi Himmelfahrt</value></data>
+  <data name="Holiday_whit_sunday" xml:space="preserve"><value>Pfingstsonntag</value></data>
+  <data name="Holiday_whit_monday" xml:space="preserve"><value>Pfingstmontag</value></data>
+  <data name="Holiday_corpus_christi" xml:space="preserve"><value>Fronleichnam</value></data>
+  <data name="Holiday_assumption" xml:space="preserve"><value>Mariä Himmelfahrt</value></data>
+  <data name="Holiday_childrens_day" xml:space="preserve"><value>Weltkindertag</value></data>
+  <data name="Holiday_unity_day" xml:space="preserve"><value>Tag der Deutschen Einheit</value></data>
+  <data name="Holiday_reformation_day" xml:space="preserve"><value>Reformationstag</value></data>
+  <data name="Holiday_all_saints" xml:space="preserve"><value>Allerheiligen</value></data>
+  <data name="Holiday_repentance_day" xml:space="preserve"><value>Buß- und Bettag</value></data>
+  <data name="Holiday_christmas_1" xml:space="preserve"><value>1. Weihnachtsfeiertag</value></data>
+  <data name="Holiday_christmas_2" xml:space="preserve"><value>2. Weihnachtsfeiertag</value></data>
 </root>
