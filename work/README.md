@@ -223,6 +223,14 @@ parallel, as long as their `touches` do not overlap.
 | 3d934f9b | App: join with a typed invitation code | M | c8a3d987, 225cf580, fd8c42ce |
 | 5be04f05 | App: invite members and approve waiting devices | L | c8a3d987, fd8c42ce, 225cf580, b5e9a2ed |
 | 6f1c476f | App: device list, block and unblock | S | 5e6c1507, 5be04f05 |
+| 0ad3e711 | Security actions engine: kinds, decisions, waiting periods, objections | L | fd8c42ce, 5e6c1507, 2be3b239 |
+| dc8b5fd5 | Recovery stage 0: new device signs in with an existing passkey (server) | L | 0ad3e711, 861ffbbc |
+| b58f64ee | App: sign in with an existing passkey; expired certificate | M | dc8b5fd5, 3d934f9b, 5be04f05 |
+| 1536555c | Recovery stage 1: new passkey on an enrolled device | M | 0ad3e711, 225cf580 |
+| c6e2c588 | Recovery stage 2b: recovery code with R1, R2, R4, R7 (server) | L | 0ad3e711, dc8b5fd5 |
+| a29a88cf | Recovery stage 2a: admin reset by presence ceremony (server) | M | c6e2c588 |
+| 9077508f | Recovery stage 3: host console issues a new recovery code | S | c6e2c588, 14aab0cb |
+| 56cc0580 | App: recovery screens, security actions, reset banner | L | c6e2c588, a29a88cf, b58f64ee |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
