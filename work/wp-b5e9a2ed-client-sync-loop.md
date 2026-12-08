@@ -44,11 +44,13 @@ and the mTLS handler (628dba23). While the app is in the foreground a SignalR co
     while `HasMore`. `ResyncRequired` → `ResetForResyncAsync`, then pull from 0 (once per run; a second
     `ResyncRequired` in the same run is an error).
   - JSON with `SyncJson.Options`.
-- **Errors:** network failure or timeout → status `Offline`, nothing lost (outbox stays). HTTP 5xx → `Error`. HTTP 401
-  or 403 on push/pull: the device may be revoked → raise `DeviceRevoked` only if the server says so (`DeviceRevoked`
-  hub message, or a pull/push 403 whose problem type is the revoked-device type from the device management package;
-  until that package exists, any 401 counts as revoked and 403 as `Error`). The engine never deletes data itself; the
-  wipe package (15c7bae5) listens to `DeviceRevoked`.
+- **Errors:** network failure, TLS failure or timeout → status `Offline`, nothing lost (outbox stays). HTTP 5xx →
+  `Error`. Raise `DeviceRevoked` **only** if the server says so explicitly: the hub message `DeviceRevoked`, or a `401`
+  whose problem details `type` is `"device-revoked"` (constant `ProblemTypes.DeviceRevoked` in
+  `src/FamilyHome.Shared/Api/ProblemTypes.cs`, introduced by 5e6c1507; if that package is not merged yet, create the
+  file with exactly this constant and value, and mention it in the PR). Any other `401` or `403` → status `Error` with
+  reason `Authentication`, never a wipe: an expired certificate or a server misconfiguration must not destroy local
+  data. The engine never deletes data itself; the wipe package (15c7bae5) listens to `DeviceRevoked`.
 - **Live connection:** `StartLiveAsync()` / `StopLiveAsync()` start or stop the hub connection (SSE only, handler from
   `IDeviceIdentity`, automatic reconnect). `ChangesAvailable(seq)` → sync if `seq` is greater than the local cursor,
   debounced 500 ms. `DeviceRevoked` → raise the event. After `Reconnected` → sync. The lifecycle wiring (foreground /
@@ -72,6 +74,7 @@ Only these files may be changed or created in the PR (plus this package file):
 - the files listed under `touches` (`TabViewModels.cs`: only `MoreViewModel`; `App.axaml.cs`: only registrations and
   starting the live connection; `docs/SPEZIFIKATION.md`: only Kap. 4.4)
 - `src/FamilyHome.Client/Sync/*.cs` (new files)
+- `src/FamilyHome.Shared/Api/ProblemTypes.cs` (only if 5e6c1507 has not created it; see "Errors")
 - `src/FamilyHome.Client/Resources/Strings.resx`, `Strings.en.resx` (only new keys `Sync…`)
 - `tests/FamilyHome.Client.Tests/SyncEngineTests.cs` (new)
 
@@ -107,7 +110,8 @@ Only these files may be changed or created in the PR (plus this package file):
 - pull with `HasMore` twice → three requests, cursor from `Cursor` (not from the last seq).
 - `ResyncRequired` → local tables emptied, outbox kept, pull from 0.
 - network exception during push → status `Offline`, outbox unchanged.
-- 500 → status `Error`; 401 → `DeviceRevoked` raised; no data deleted by the engine.
+- 500 → status `Error`; 401 with type `device-revoked` → `DeviceRevoked` raised; 401 without that type or with
+  `device-unknown` → `Error`, no event; no data deleted by the engine in any case.
 - two `SyncNowAsync` calls at once → one runs, the second causes exactly one more run.
 - `ChangesAvailable` with a seq ≤ cursor → no sync; greater → one sync after the debounce.
 

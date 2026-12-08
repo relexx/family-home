@@ -213,6 +213,12 @@ parallel, as long as their `touches` do not overlap.
 | eb633273 | Version negotiation between app and server | M | 674503b1 |
 | 0547cf32 | Reminder planner (next 14 days, catch-up, lock-screen flag) | M | 32f39afd, b5e9a2ed, 63a65391 |
 | 2d5cf086 | Android reminders: exact alarms, notifications, actions | M | 0547cf32 |
+| c8a015c5 | Background sync (WorkManager) and app lifecycle | M | b5e9a2ed |
+| 5e6c1507 | Device management: list, block, unblock; explicit "revoked" signal | L | fd8c42ce, ede82fc9 |
+| 15c7bae5 | Local wipe when the device is blocked or revoked | M | b5e9a2ed, c8a015c5, 5e6c1507, c8a3d987 |
+| c8a3d987 | App enrollment state, /me, start screen routing | M | 628dba23, 861ffbbc, 32f39afd |
+| 92ed3b38 | ICS subscriptions on the server (school holidays) | L | 44921f73, 04c66a07, 63a65391, 2be3b239 |
+| 3e2cd614 | Family settings through the sync | M | 24cda07e, 32f39afd |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
