@@ -32,7 +32,10 @@
 	# Alles andere nur mit gültigem Gerätezertifikat. Caddy setzt den Header selbst (überschreibt Client-Werte);
 	# der Server prüft das Zertifikat erneut gegen die Familien-CA und die Gerätetabelle.
 	# Caddy setzt X-Forwarded-Proto/-For automatisch; der Server braucht beides (Zertifikat-Auth nur bei HTTPS, echte Client-IP).
-	@device expression {http.request.tls.client.fingerprint} != ""
+	# Greift nur, wenn der TLS-Handshake ein (von client_auth geprüftes) Client-Zertifikat enthielt: dessen DER-Kodierung
+	# muss nicht-leeres Base64 sein. Kein Vergleich mit "": ohne Zertifikat füllt Caddy (caddyserver/caddy#7530) die client.*-
+	# Platzhalter aus einem leeren Dummy-Zertifikat, der Fingerprint ist dann der SHA-256 von nichts und nie leer.
+	@device vars_regexp {http.request.tls.client.certificate_der_base64} ^[A-Za-z0-9+/]+=*$
 	handle @device {
 		reverse_proxy server:8080 {
 			header_up X-Client-Cert {http.request.tls.client.certificate_der_base64}
