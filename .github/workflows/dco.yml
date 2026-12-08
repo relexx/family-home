@@ -24,18 +24,20 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # Set by GitHub, not by the commits: an author name ending in "[bot]" can be chosen by anyone
+          PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+          PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
+          # Dependabot cannot sign off; only its own PRs are skipped, every commit of a human PR is checked
+          if [[ "$PR_AUTHOR_TYPE" == "Bot" && "$PR_AUTHOR_LOGIN" == "dependabot[bot]" ]]; then
+            echo "Dependabot PR, DCO check skipped"
+            exit 0
+          fi
           failed=0
           for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
             author_email=$(git log -1 --format='%ae' "$sha")
-            author_name=$(git log -1 --format='%an' "$sha")
             subject=$(git log -1 --format='%s' "$sha")
-            # Bots (z. B. Dependabot) können keinen DCO-Sign-off leisten
-            if [[ "$author_name" == *"[bot]" ]]; then
-              echo "⏭️  ${sha:0:7} von $author_name übersprungen"
-              continue
-            fi
             if git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha" \
                  | grep -qiF "<$author_email>"; then
               echo "✅ ${sha:0:7} $subject"

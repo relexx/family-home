@@ -1,7 +1,7 @@
 ---
-status: open             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
-branch:                  # wp/96309dea-release-pipeline-guard, filled in when claiming
-assignee:                # name/model of the worker, filled in when claiming
+status: done             # open | in-progress | blocked | done (the worker sets done at completion; it counts once the owner merges the PR)
+branch: wp/96309dea-release-pipeline-guard # wp/96309dea-release-pipeline-guard, filled in when claiming
+assignee: agent          # neutral label of the worker (e.g. agent, or a GitHub handle), never a provider, model or tool name
 depends_on: []
 requires: []
 touches:
@@ -121,10 +121,28 @@ The general checks from `work/README.md` ("Completion") apply. In addition:
 
 ## Log (filled in by the worker)
 - Status history:
-- Assignee and model:
-- PR:
-- Time spent:
+  - 2026-12-07 in-progress agent
+  - 2026-12-07 in-review agent
+  - 2026-12-08 done agent (completion rules of #77: status done, archived in this PR)
+- Assignee: agent
+- PR: https://github.com/relexx/family-home/pull/74
+- Time spent: about 20 minutes
 - Output of the checks (shortened):
-- Checks not run, with reason:
-- Questions to the owner:
+  - Claiming: status open, no deps, no branch, no PR, nothing in progress with overlapping `touches`; anchors → `1`, `1`.
+  - Step 1: `actionlint` → no output; `zizmor --offline` → "No findings" (3 suppressed, the same 3 as on `main`).
+  - Step 2: `egress-policy: block` → `1`; `git diff origin/main -- .github/workflows | grep -c 'egress-policy'` → `2`
+    (the removed `audit` line and the added `block` line), both in `release-android.yml` only.
+  - Step 3: `actionlint` → no output; `zizmor` → "No findings" (1 suppressed, as on `main`);
+    `grep -c 'author_name.*\[bot\]'` → `0`.
+  - Completion: `scripts/security-gate.sh` → "Security Gate bestanden."; diff lists only allowed files; all commits
+    signed and signed off.
+- Checks not run, with reason: the ancestor check and the egress list can only be verified by the next real release
+  (owner verification). The DCO check on this PR is the positive test; see the PR checks.
+- Questions to the owner: none
 - Deviations/observations:
+  - harden-runner v2.23.0 (pinned in this repo) supports wildcard entries in `allowed-endpoints`, so the stop
+    condition did not apply. No other workflow in the repo used `allowed-endpoints` yet; the list uses a folded block
+    scalar (`>`), one host per line, as in harden-runner's documentation.
+  - The ancestor step fetches `main` explicitly (`+refs/heads/main:refs/remotes/origin/main`, `--no-tags`) instead of
+    relying on the refs the checkout created; `git merge-base --is-ancestor` also accepts the head of `main` itself.
+  - The step name is "Only release commits that are on main" (for the owner verification).
