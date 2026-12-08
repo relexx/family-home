@@ -194,6 +194,7 @@ parallel, as long as their `touches` do not overlap.
 | d8d53bfc | Small hardening from the security audit (incl. no cleartext in release) | L | – |
 | 96309dea | Release pipeline guard | S | – |
 | e25acec2 | No AI attribution in commits and PRs | L | 62b65119 |
+| 68fe7805 | Behaviour test of both Caddyfiles in CI | S | – (requires PR #80) |
 | bd2b179e | Translate the repository to English: documents | L | 3399485c, d188095c |
 | 3c247e78 | Translate the repository to English: configuration and pipeline | L | bd2b179e |
 | 65c15bb6 | Translate the repository to English: code | L | 3c247e78 |
