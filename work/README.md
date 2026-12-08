@@ -253,6 +253,11 @@ parallel, as long as their `touches` do not overlap.
 | 1d87ccc8 | Test server on Hetzner: cloud-init and installation guide | M | – |
 | 60993fe4 | Signed update manifest v2 (ECDSA P-256, expiry) and server relay | M | 44921f73, 96309dea (requires owner key) |
 | c287d9ed | Self-updater for the Direct variant | M | 60993fe4, eb633273, c8a015c5 |
+| 1dea44df | Encrypted off-site backups with restic, tested restore | M | 1d87ccc8 |
+| 26e5d124 | Staged rollout (48 h, security releases at once), migrate step | M | 1dea44df |
+| 74a8edc6 | Initial EF Core migration (last in Phase 1, nothing else in progress) | M | bdaac85e, 4edddacd, 9ba2be17, 8c4ea6e1, 1536555c, a29a88cf, 9077508f, d631cbed, 60993fe4 |
+| af61dc79 | Theme: Android dynamic color and dark mode wiring | S | – (requires device) |
+| edf330b1 | Spike: QR display and in-app scanning without Google libraries | S | – (requires device) |
 
 Chains of the security core (a package needs all of its predecessors from the table, not only the one shown here):
 - 0953631b → c3d5d6cb → 2cf5ed3c → 749e9d04 → 225cf580 → 628dba23
