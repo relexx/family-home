@@ -38,11 +38,12 @@ jobs:
           for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
             author_email=$(git log -1 --format='%ae' "$sha")
             subject=$(git log -1 --format='%s' "$sha")
-            if git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha" \
-                 | grep -qiF "<$author_email>"; then
+            signoffs=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha")
+            # Here-string, not a pipe: grep -q exits early and races with pipefail (SC2337)
+            if grep -qiF "<$author_email>" <<< "$signoffs"; then
               echo "✅ ${sha:0:7} $subject"
             else
-              echo "::error::Commit ${sha:0:7} ('$subject') hat keinen Signed-off-by mit der Autor-E-Mail <$author_email>. Lösung: git commit --amend -s bzw. git rebase --signoff"
+              echo "::error::Commit ${sha:0:7} ('$subject') has no Signed-off-by with the author email <$author_email>. Fix: git commit --amend -s or git rebase --signoff"
               failed=1
             fi
           done
