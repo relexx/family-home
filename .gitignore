@@ -460,5 +460,5 @@ deploy/backups/
 *.jks
 *.pem
 
-# Development device certificates with private keys (dev-device command, README)
+# Development device certificates with private keys, if written into the repository with dev-device --out
 .dev-devices/

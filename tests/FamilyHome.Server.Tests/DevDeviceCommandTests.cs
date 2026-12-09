@@ -50,7 +50,7 @@ public sealed class DevDeviceCommandTests : IDisposable
         await RunAsync(factory, "--name", "phone", "--account", "Parent A");
         using var newCert = LoadCertificate("phone");
 
-        Assert.NotEqual(oldCert.Thumbprint, newCert.Thumbprint);
+        Assert.NotEqual(oldCert.Thumbprint, newCert.Thumbprint, StringComparer.Ordinal);
         // Same convention as EndpointSecurityTests: the certificate handler rejects a known-format but unknown certificate with 403
         Assert.Contains((await factory.SendViaProxyAsync("/api/v1/info", oldCert, TestServerFactory.ProxyAddress)).Response.StatusCode, new[] { 401, 403 });
         Assert.Equal(200, (await factory.SendViaProxyAsync("/api/v1/info", newCert, TestServerFactory.ProxyAddress)).Response.StatusCode);

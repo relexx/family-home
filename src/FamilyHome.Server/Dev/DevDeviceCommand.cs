@@ -85,7 +85,11 @@ public static class DevDeviceCommand
 
         var account = new Account
         {
-            DisplayName = options.Account, Role = options.Role, PersonId = person.Id, IsAdmin = isAdmin, CreatedAt = now,
+            DisplayName = options.Account,
+            Role = options.Role,
+            PersonId = person.Id,
+            IsAdmin = isAdmin,
+            CreatedAt = now,
         };
         person.AccountId = account.Id;
         // People are not synced in the walking skeleton, so the person is written without a change log entry
@@ -94,7 +98,7 @@ public static class DevDeviceCommand
         return account;
     }
 
-    // "dotnet run" starts in the project folder; relative paths are meant from the repository root
+    // "dotnet run" starts in the project folder; a relative --out is meant from the repository root
     private static string RepositoryRoot()
     {
         for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir is not null; dir = dir.Parent)
@@ -107,7 +111,9 @@ public static class DevDeviceCommand
 
     private static async Task WritePrivateFileAsync(string path, byte[] content, CancellationToken ct)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var dir = Path.GetDirectoryName(path)!;
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(dir);
+        else Directory.CreateDirectory(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
@@ -156,6 +162,8 @@ public static class DevDeviceCommand
         public string Name { get; init; } = "";
         public string Account { get; init; } = "";
         public Role Role { get; init; } = Role.Parent;
-        public string OutDir { get; init; } = ".dev-devices";
+        // Outside the repository: the Security Gate scans the working copy for private keys, ignored files included
+        public string OutDir { get; init; } =
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".familyhome", "dev-devices");
     }
 }
