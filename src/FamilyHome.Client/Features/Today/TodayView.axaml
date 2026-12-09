@@ -1,14 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:FamilyHome.Client.ViewModels"
+             xmlns:vm="using:FamilyHome.Client.Features.Today"
              xmlns:res="using:FamilyHome.Client.Resources"
-             x:Class="FamilyHome.Client.Views.TodayView"
+             x:Class="FamilyHome.Client.Features.Today.TodayView"
              x:DataType="vm:TodayViewModel">
   <StackPanel Margin="16" Spacing="12">
     <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" />
     <TextBlock Text="{Binding HolidayText}" Foreground="{DynamicResource MdOnSurfaceVariant}"
                IsVisible="{Binding HolidayText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-    <!-- TODO Phase 1: appointments today and tomorrow, and due todos -->
+    <!-- TODO(backlog): appointments today and tomorrow, and due todos -->
     <TextBlock Text="{x:Static res:Strings.ComingInPhase1}" TextWrapping="Wrap" Opacity="0.6" />
   </StackPanel>
 </UserControl>

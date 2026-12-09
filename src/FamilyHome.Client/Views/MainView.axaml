@@ -3,32 +3,35 @@
             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
             xmlns:vm="using:FamilyHome.Client.ViewModels"
-            xmlns:views="using:FamilyHome.Client.Views"
+            xmlns:today="using:FamilyHome.Client.Features.Today"
+            xmlns:calendar="using:FamilyHome.Client.Features.Calendar"
+            xmlns:lists="using:FamilyHome.Client.Features.Lists"
+            xmlns:more="using:FamilyHome.Client.Features.More"
             xmlns:res="using:FamilyHome.Client.Resources"
             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="800"
             x:Class="FamilyHome.Client.Views.MainView"
             x:DataType="vm:MainViewModel">
-  <!-- Untere Navigationsleiste, Spezifikation Kap. 7 -->
+  <!-- Bottom navigation bar, specification ch. 7 -->
 
   <ContentPage Header="{x:Static res:Strings.TabToday}">
     <ContentPage.Icon>
       <PathIcon Data="{StaticResource IconToday}" />
     </ContentPage.Icon>
-    <views:TodayView DataContext="{Binding Today}" />
+    <today:TodayView DataContext="{Binding Today}" />
   </ContentPage>
 
   <ContentPage Header="{x:Static res:Strings.TabCalendar}">
     <ContentPage.Icon>
       <PathIcon Data="{StaticResource IconCalendar}" />
     </ContentPage.Icon>
-    <views:CalendarView DataContext="{Binding Calendar}" />
+    <calendar:CalendarView DataContext="{Binding Calendar}" />
   </ContentPage>
 
   <ContentPage Header="{x:Static res:Strings.TabLists}">
     <ContentPage.Icon>
       <PathIcon Data="{StaticResource IconLists}" />
     </ContentPage.Icon>
-    <views:ListsView DataContext="{Binding Lists}" />
+    <lists:ListsView DataContext="{Binding Lists}" />
   </ContentPage>
 
   <ContentPage Header="{x:Static res:Strings.TabPeople}">
@@ -43,6 +46,6 @@
     <ContentPage.Icon>
       <PathIcon Data="{StaticResource IconMore}" />
     </ContentPage.Icon>
-    <views:MoreView DataContext="{Binding More}" />
+    <more:MoreView DataContext="{Binding More}" />
   </ContentPage>
 </TabbedPage>

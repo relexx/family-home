@@ -1,10 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:FamilyHome.Client.ViewModels"
+             xmlns:vm="using:FamilyHome.Client.Features.Lists"
              xmlns:res="using:FamilyHome.Client.Resources"
-             x:Class="FamilyHome.Client.Views.ListsView"
+             x:Class="FamilyHome.Client.Features.Lists.ListsView"
              x:DataType="vm:ListsViewModel">
-  <!-- TODO Phase 1: overview of the lists by type, shopping list by category -->
+  <!-- TODO(backlog): overview of the lists by type, shopping list by category -->
   <TextBlock Margin="16" Text="{x:Static res:Strings.ComingInPhase1}"
              TextWrapping="Wrap" Opacity="0.6" />
 </UserControl>
