@@ -1,14 +1,13 @@
 using FamilyHome.Client.Data;
-using FamilyHome.Client.Platform;
 using FamilyHome.Shared.Sync;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace FamilyHome.Client.Sync;
 
 /// <summary>
-/// Offline-first-Sync: Outbox pushen, Änderungen pullen, auf SignalR-Signale reagieren (Spezifikation 4.2–4.4).
+/// Offline-first sync: push the outbox, pull changes, react to SignalR signals.
 /// </summary>
-public sealed class SyncEngine(Func<LocalDbContext> dbFactory, IPlatformServices platform) : IAsyncDisposable
+public sealed class SyncEngine(Func<LocalDbContext> dbFactory) : IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private HubConnection? _hub;
@@ -19,9 +18,9 @@ public sealed class SyncEngine(Func<LocalDbContext> dbFactory, IPlatformServices
     {
         ServerUrl = serverUrl;
         _hub = new HubConnectionBuilder()
-            // Authentifizierung per Gerätezertifikat (mTLS), keine Tokens. Server-Sent Events statt WebSockets,
-            // weil nur der HttpClient-Stack den Keystore-Schlüssel nutzen kann (docs/SICHERHEIT.md Kap. 2.1).
-            // TODO Phase 0: HttpMessageHandlerFactory → mTLS-fähiger Handler aus IPlatformServices
+            // Authentication by device certificate (mTLS), no tokens. Server-sent events instead of WebSockets,
+            // because only the HttpClient stack can use the keystore key (docs/SICHERHEIT.md ch. 2.1).
+            // TODO(backlog): S6 – HttpMessageHandlerFactory → mTLS-capable handler from IPlatformServices
             .WithUrl(new Uri(serverUrl, SyncHubMethods.HubPath), Microsoft.AspNetCore.Http.Connections.HttpTransportType.ServerSentEvents)
             .WithAutomaticReconnect()
             .Build();
@@ -32,7 +31,7 @@ public sealed class SyncEngine(Func<LocalDbContext> dbFactory, IPlatformServices
         await _hub.StartAsync(ct);
     }
 
-    /// <summary>Push, dann Pull. Läuft nie parallel; ein zweiter Aufruf wartet.</summary>
+    /// <summary>Push, then pull. Never runs in parallel; a second call waits.</summary>
     public async Task<bool> SyncNowAsync(CancellationToken ct = default)
     {
         if (ServerUrl is null) return false;
@@ -43,17 +42,9 @@ public sealed class SyncEngine(Func<LocalDbContext> dbFactory, IPlatformServices
             await using var db = dbFactory();
             await db.Database.EnsureCreatedAsync(ct);
 
-            // TODO Phase 0:
-            //  1. Outbox lesen → POST /api/sync/push → bestätigte Einträge löschen, abgelehnte markieren/Nutzer informieren
-            //  2. GET /api/sync/pull?since=LastPulledSeq in Schleife bis HasMore=false → Entitäten upserten/löschen
-            //  3. Bei ResyncRequired: lokale Daten verwerfen (Outbox behalten!) und ab 0 pullen
-            //  4. Erinnerungen der nächsten 14 Tage neu planen, Widgets aktualisieren
-            platform.Widgets.RequestUpdate();
-            return true;
-        }
-        catch (Exception)
-        {
-            return false;
+            // TODO(backlog): S6 – push the outbox, pull until HasMore = false, handle ResyncRequired (keep the
+            // outbox), then reschedule reminders and update the widgets.
+            throw new NotImplementedException("Sync is built in the walking skeleton (work/BACKLOG.md, S6)");
         }
         finally
         {

@@ -48,6 +48,13 @@ public partial class MoreViewModel(SyncEngine sync) : ViewModelBase
     private async Task SyncNowAsync()
     {
         SyncStatus = "…";
-        SyncStatus = await sync.SyncNowAsync() ? Strings.SyncSucceeded : Strings.SyncFailed;
+        try
+        {
+            SyncStatus = await sync.SyncNowAsync() ? Strings.SyncSucceeded : Strings.SyncFailed;
+        }
+        catch (NotImplementedException)
+        {
+            SyncStatus = Strings.SyncFailed;
+        }
     }
 }
