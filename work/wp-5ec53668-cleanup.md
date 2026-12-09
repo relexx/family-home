@@ -1,6 +1,6 @@
 ---
-status: open
-assignee:
+status: in-progress
+assignee: agent
 depends_on: []
 scope:
   - src/FamilyHome.Client/
