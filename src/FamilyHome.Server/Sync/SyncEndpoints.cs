@@ -13,7 +13,7 @@ public static class SyncEndpoints
         group.MapGet("/pull", async (long since, int? limit, HttpContext http, SyncService sync, CancellationToken ct) =>
         {
             var actor = http.User.GetActor();
-            // Admin-only accounts never receive content (docs/SPEZIFIKATION.md Kap. 5.1).
+            // Admin-only accounts never receive content (docs/SPEZIFIKATION.md ch. 5.1).
             if (!actor.HasFamilyRole) return Results.StatusCode(StatusCodes.Status403Forbidden);
             return Results.Ok(await sync.PullAsync(actor, since, limit ?? SyncService.MaxPullLimit, ct));
         });
@@ -21,8 +21,12 @@ public static class SyncEndpoints
         group.MapPost("/push", async (PushRequest request, HttpContext http, SyncService sync, CancellationToken ct) =>
         {
             var actor = http.User.GetActor();
-            // Admin-only accounts never receive content (docs/SPEZIFIKATION.md Kap. 5.1).
+            // Admin-only accounts never receive content (docs/SPEZIFIKATION.md ch. 5.1).
             if (!actor.HasFamilyRole) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            // Checked before anything is applied: the whole request is refused
+            if (request.Changes is null || request.Changes.Count > SyncService.MaxPushChanges || request.Changes.Any(c => c is null)
+                || request.DeviceId != http.User.GetDeviceId())
+                return Results.BadRequest();
             return Results.Ok(await sync.PushAsync(actor, request, ct));
         });
 
