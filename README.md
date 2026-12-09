@@ -179,9 +179,9 @@ Voraussetzung: Docker und VS Code mit der Extension „Dev Containers“ (oder d
 
 The container is hardened (docs/SICHERHEIT.md ch. 8): outbound traffic only to an allow list, no Docker, no `sudo`. Additional tools belong in `.devcontainer/Dockerfile`; after changes there, rebuild the container. Recommended in your VS Code user settings: `"dev.containers.mountWaylandSocket": false`. The full Security Gate (`scripts/security-gate.sh`) runs only in the DevContainer, because the scanners are installed there.
 
-#### Auf dem Handy testen
+#### Testing on the phone
 
-Im Container läuft kein Android-Emulator, weil dafür KVM nötig wäre.
+No Android emulator runs in the container, because it would need KVM.
 
 The container has no access to the LAN (egress firewall, docs/SICHERHEIT.md ch. 8). The phone is therefore always connected through the **adb server on the host**, via USB or wireless debugging:
 
@@ -196,6 +196,8 @@ VS Code forwards ports only to `localhost` on the host, never to the LAN. The ph
 2. Caddy starts with the container and restarts by itself until the server has exported the family CA; nothing to do.
 3. Once per container (Caddy creates a new local CA when its container is recreated): on the host, copy Caddy's local root CA out of its data directory with `docker compose -p familyhome-dev cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-dev-root.crt`, copy it to the phone (`adb push caddy-dev-root.crt /sdcard/Download/`) and install it under Settings → Security → Encryption & credentials → Install a certificate → CA certificate.
 4. On the host: `adb reverse tcp:8443 tcp:8443`. The app then reaches the server at `https://localhost:8443`.
+
+**Development device (no enrollment yet).** `dotnet run --project src/FamilyHome.Server -- dev-device --name pixel --account "Parent A"` creates the account (if no active account has that name), its person and a device, and writes a device certificate of the family CA with its private key to `.dev-devices/pixel.p12` (git-ignored, no password, mode 600). Options: `--role parent|child` (default parent) and `--out <dir>`. The command works only in the Development environment. The certificate is valid for 7 days; running the command again with the same name renews it and makes the old one invalid. Use the same `--account` for the phone and the desktop so they belong to one account. Copy the file to the phone with `adb push .dev-devices/pixel.p12 /sdcard/Download/`; the app side follows in the walking skeleton (work/BACKLOG.md, S6).
 
 ### GitHub-Repository und Regeln
 
