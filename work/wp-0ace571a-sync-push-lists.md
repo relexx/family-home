@@ -1,6 +1,6 @@
 ---
-status: open
-assignee:
+status: in-progress
+assignee: agent
 depends_on: [23141fbf]
 scope:
   - src/FamilyHome.Shared/Features/Lists/
