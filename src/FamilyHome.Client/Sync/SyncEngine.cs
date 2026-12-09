@@ -44,7 +44,7 @@ public sealed class SyncEngine(Func<LocalDbContext> dbFactory) : IAsyncDisposabl
 
             // TODO(backlog): S6 – push the outbox, pull until HasMore = false, handle ResyncRequired (keep the
             // outbox), then reschedule reminders and update the widgets.
-            throw new NotImplementedException("Sync is built in the walking skeleton (work/BACKLOG.md, S6)");
+            throw new NotSupportedException("Sync is built in the walking skeleton (work/BACKLOG.md, S6)");
         }
         finally
         {

@@ -19,7 +19,7 @@ public partial class MoreViewModel(SyncEngine sync) : ViewModelBase
         {
             SyncStatus = await sync.SyncNowAsync() ? Strings.SyncSucceeded : Strings.SyncFailed;
         }
-        catch (NotImplementedException)
+        catch (NotSupportedException)
         {
             SyncStatus = Strings.SyncFailed;
         }
