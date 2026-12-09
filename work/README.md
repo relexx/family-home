@@ -7,9 +7,6 @@ only adds what is specific to work packages.
 - At most **five** packages are open or in progress at a time. Everything else is one line in
   [BACKLOG.md](BACKLOG.md).
 - Finished packages are in `archive/`.
-- **Legacy packages:** packages written before 2026-12-08 in the old, long format are frozen until they are triaged
-  (kept, shortened, moved to the backlog or dropped). Do not start a package whose front matter has `touches:` and
-  `base:` fields.
 
 ## Writing a package
 
