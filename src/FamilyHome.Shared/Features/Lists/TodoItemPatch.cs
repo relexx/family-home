@@ -73,7 +73,13 @@ public sealed class TodoItemPatch
 
         patch = new TodoItemPatch(fields)
         {
-            ListId = listId, Title = title, Quantity = quantity, Unit = unit, Note = note, IsDone = isDone, SortOrder = sortOrder,
+            ListId = listId,
+            Title = title,
+            Quantity = quantity,
+            Unit = unit,
+            Note = note,
+            IsDone = isDone,
+            SortOrder = sortOrder,
         };
         return true;
     }
