@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 assignee: agent
 depends_on: [23141fbf]
 scope:
@@ -76,6 +76,26 @@ Check: `scripts/security-gate.sh` → green.
 The counter lock cannot be expressed so that it works on PostgreSQL and in the SQLite tests alike.
 
 ## Log
-- Status history:
-- Checks not run, with reason:
+- Status history: 2026-12-09 claimed (agent) → done.
+- Checks not run, with reason: none. In addition to the package's checks: the database role tests ran against the
+  development PostgreSQL (52 passed, none skipped), and 20 concurrent pushes of 5 lists each against a scratch
+  PostgreSQL database gave Seq 1–100 without gaps or duplicates, each push one contiguous block.
 - Questions and deviations:
+  - Counter lock: the first statement is `UPDATE "SequenceCounter" SET "LastSeq" = "LastSeq"` (row lock on
+    PostgreSQL, write lock on SQLite); the new value is written with the first accepted change. No increment when
+    nothing is accepted.
+  - The two handlers are stateless and created by `SyncService` itself, so `Program.cs` (outside the scope) needs no
+    registration. Interface and result types live in `src/FamilyHome.Server/Sync/`.
+  - Only the change log entry of the change itself carries the `ChangeId`; the tombstones of the items of a deleted
+    list have none (the unique index allows several NULLs on PostgreSQL and SQLite).
+  - Rejection reasons beyond the package: `invalid-patch` (patch is not a JSON object), `invalid-field:<name>`
+    (validation), `deleted` (upsert on a tombstone), `not-found` (deleting a missing list; only parents get that far).
+    A missing item is `forbidden`, like a hidden one. Deleting a tombstone is accepted with its current `Seq` and
+    writes nothing. On an existing item the list's visibility is checked before the patch is parsed, so a validation
+    error never reveals a hidden item.
+  - `kind` is accepted as number or as name (case-insensitive); `unit`/`note` are trimmed, empty or `null` clears
+    them; `quantity: null` clears the quantity.
+  - Known gap until S4: pull is not filtered yet and returns Seq, type and ID (no content) of entries a child cannot
+    see.
+  - German comments in `SyncService`, `SyncEndpoints` and `FamilyHomeDbContext` were translated; `TODO Phase 0` in
+    `SyncService` became `TODO(backlog)`.
