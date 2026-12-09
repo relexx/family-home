@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 assignee: agent
 depends_on: []
 scope:
@@ -60,6 +60,14 @@ None: no new behaviour; the build and the manual run in step 3 cover the move.
 The tabs do not render after the move and the cause is not a namespace in `MainView.axaml`.
 
 ## Log
-- Status history:
-- Checks not run, with reason:
+- Status history: 2026-12-09 claimed (agent) → done.
+- Checks not run, with reason: clicking through the four tabs in noVNC was not possible without a screenshot or input
+  tool in the container; the desktop app was started and its window "FamilyHome" appeared without errors in the log.
+  "Sync now" ends in `Strings.SyncFailed` by code path (no server URL is ever set, so the early `return false` runs).
 - Questions and deviations:
+  - Analyzer MA0025 reports every `NotImplementedException` as a warning, and the gate builds with `-warnaserror`.
+    Owner decision 2026-12-09: throw `NotSupportedException` with the same message instead; `docs/GUIDELINES.md` §3
+    updated accordingly (outside the scope, by the same decision).
+  - `SyncEngine` no longer takes `IPlatformServices`: its only use (widget update after a sync) was unreachable after
+    the throw. The sync loop (S6) adds it back when it needs it.
+  - The `TODO Phase N` markers in the moved files and in `SyncEngine` became `TODO(backlog)`.
