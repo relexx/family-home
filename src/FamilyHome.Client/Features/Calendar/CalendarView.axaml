@@ -5,9 +5,14 @@
              x:Class="FamilyHome.Client.Features.Calendar.CalendarView"
              x:DataType="vm:CalendarViewModel">
   <DockPanel Margin="16">
-    <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" />
-    <!-- TODO(backlog): month, week, day and agenda controls (own controls); localize the mode names in the ComboBox -->
-    <TextBlock Text="{x:Static res:Strings.ComingInPhase1}"
-               TextWrapping="Wrap" Opacity="0.6" Margin="0,12,0,0" />
+    <ComboBox DockPanel.Dock="Top" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:CalendarMode">
+          <TextBlock Text="{Binding Converter={x:Static vm:CalendarModeNameConverter.Instance}}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <!-- TODO(backlog): month, week, day and agenda controls (own controls) -->
+    <TextBlock Classes="placeholder" Text="{x:Static res:Strings.ComingInPhase1}" Margin="0,12,0,0" />
   </DockPanel>
 </UserControl>
