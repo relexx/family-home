@@ -6,7 +6,7 @@
         xmlns:views="using:FamilyHome.Client.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="FamilyHome.Client.Views.MainWindow"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/Icon.png"
         Title="FamilyHome">
         <views:MainView />
 </Window>

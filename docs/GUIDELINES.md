@@ -48,8 +48,8 @@ Existing code moves into this layout when a change touches it anyway; there is n
 - **Abstractions need a reason.** An interface exists only if there are two implementations today or it is a
   platform or test boundary (`IPlatformServices`). No generic repositories over EF Core (the `DbContext` is the unit of
   work), no mediator or CQRS libraries, no base classes for a single subclass.
-- **Fail loudly.** Unfinished code throws `NotImplementedException` or returns an explicit error; it never reports
-  success for work it did not do. Catch only exceptions you can handle; `catch (Exception)` is allowed only at a
+- **Fail loudly.** Unfinished code throws `NotSupportedException` (the analyzers reject `NotImplementedException`)
+  or returns an explicit error; it never reports success for work it did not do. Catch only exceptions you can handle; `catch (Exception)` is allowed only at a
   boundary (hosted service loop, UI command, request pipeline) and must log.
 - **Comments explain why, not what.** XML docs only where a public member is not self-explanatory.
 - **TODOs** reference a work package or the backlog: `TODO(<work-id>)` or `TODO(backlog)`. Free-floating TODOs are not
