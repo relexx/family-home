@@ -32,6 +32,8 @@ RUN apt-get update \
         openjdk-17-jdk-headless unzip curl ca-certificates libicu74 \
         postgresql-client sqlite3 pipx \
         iptables ipset dnsutils aggregate jq \
+        # Screenshots and input in the noVNC desktop (DISPLAY=:1), e.g. `import -window root shot.png`, `xdotool click 1`
+        xdotool imagemagick \
     && rm -rf /var/lib/apt/lists/*
 
 # .NET SDK
