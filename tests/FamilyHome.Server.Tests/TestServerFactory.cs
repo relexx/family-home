@@ -29,10 +29,13 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
 
     public FamilyCertificateAuthority Ca { get; } = FamilyCertificateAuthority.CreateNew(TimeProvider.System);
 
+    /// <summary>Host environment of the test server; "Development" only for development-only features.</summary>
+    public string EnvironmentName { get; init; } = "Testing";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _connection.Open();
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(EnvironmentName);
         builder.UseSetting("ConnectionStrings:FamilyHome", "Host=unused;Password=test-only");
         builder.UseSetting("Security:TrustedProxyNetworks:0", ProxyAddress + "/32");
         builder.ConfigureServices(services =>

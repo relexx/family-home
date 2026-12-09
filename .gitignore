@@ -459,3 +459,6 @@ deploy/backups/
 *.keystore
 *.jks
 *.pem
+
+# Development device certificates with private keys, if written into the repository with dev-device --out
+.dev-devices/
