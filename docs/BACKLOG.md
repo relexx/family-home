@@ -17,7 +17,7 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
 - S1 Clean-up: template leftovers, honest stubs, client feature folders – done (work package 5ec53668)
 - S2 Development device by script: account, person, device and a family-CA certificate as PKCS#12 – done (work package
   23141fbf)
-- S3 Sync push on the server for `todoList` and `todoItem` – work package 0ace571a
+- S3 Sync push on the server for `todoList` and `todoItem` – done (work package 0ace571a)
 - S4 Sync pull on the server, filtered by permissions (core of 24cda07e, without revocations, resync and retention)
 - S5 Client local store with outbox; unencrypted SQLite for the skeleton (core of 32f39afd)
 - S6 Client sync loop: push, pull, live signal over SignalR (SSE), mTLS with the development certificate; on Android
