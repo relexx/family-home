@@ -14,6 +14,11 @@
   <data name="SyncNow" xml:space="preserve"><value>Sync now</value></data>
   <data name="ComingInPhase1" xml:space="preserve"><value>Coming in phase 1</value></data>
   <data name="TodayTitleFormat" xml:space="preserve"><value>dddd, MMMM d</value></data>
+  <data name="CalendarModeMonth" xml:space="preserve"><value>Month</value></data>
+  <data name="CalendarModeWeek" xml:space="preserve"><value>Week</value></data>
+  <data name="CalendarModeThreeDays" xml:space="preserve"><value>3 days</value></data>
+  <data name="CalendarModeDay" xml:space="preserve"><value>Day</value></data>
+  <data name="CalendarModeAgenda" xml:space="preserve"><value>Agenda</value></data>
   <data name="SyncNotConnected" xml:space="preserve"><value>Not connected</value></data>
   <data name="SyncSucceeded" xml:space="preserve"><value>Synced</value></data>
   <data name="SyncFailed" xml:space="preserve"><value>Sync failed</value></data>
