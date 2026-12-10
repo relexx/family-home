@@ -68,6 +68,14 @@ semgrep_scan() {
     --config p/csharp --config p/secrets --config p/dockerfile --config p/github-actions --config .semgrep/
 }
 zizmor_scan() { need zizmor && zizmor --offline .github/workflows; }
+# npm lock files (DevContainer tools, e.g. OpenSpec): the same threshold as dependency-review.yml (moderate)
+npm_vulnerable() {
+  need npm || return 1
+  local lock
+  while IFS= read -r lock; do
+    (cd "$(dirname "$lock")" && npm audit --package-lock-only --audit-level=moderate) || return 1
+  done < <(git ls-files '*package-lock.json')
+}
 
 run ".NET-Build mit Analyzern (Warnungen = Fehler)" dotnet_build
 run "Formatierung"                                 dotnet_format
@@ -81,6 +89,7 @@ if [[ "${1:-}" != "--quick" ]]; then
   run "Workflows (zizmor)"                         zizmor_scan
   run "Dockerfiles (hadolint)"                     hadolint_scan
   run "Shell-Skripte (ShellCheck)"                 shellcheck_scan
+  run "npm packages (npm audit)"                    npm_vulnerable
 fi
 
 echo

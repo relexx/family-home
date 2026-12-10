@@ -1,9 +1,13 @@
 {
   "name": "familyhome-devcontainer-openspec",
   "private": true,
-  "description": "OpenSpec CLI for the DevContainer, installed by post-create.sh with npm ci (exact version and lock file)",
+  "description": "OpenSpec CLI for the DevContainer, installed by .devcontainer/setup-openspec.sh with npm ci (exact version and lock file)",
   "license": "Apache-2.0",
   "dependencies": {
     "@fission-ai/openspec": "2.3.0"
+  },
+  "//": "overrides: skills (via OpenSpec) still requires tar ^7, every tar 7.x has high advisories (fixed in 8.0.2); skills only calls tar.x(), tested with 8.x. Remove once skills requires tar >= 8.0.2.",
+  "overrides": {
+    "tar": "8.1.7"
   }
 }
