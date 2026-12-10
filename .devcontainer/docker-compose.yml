@@ -17,6 +17,9 @@ services:
       - claude-config:/home/vscode/.claude
       # Commit signing key (.devcontainer/setup-signing.sh), survives rebuilds
       - git-signing:/home/vscode/.signing
+      # GitHub CLI login (hosts.yml holds the OAuth token in plain text), survives rebuilds; never inside the workspace
+      # so that git cannot pick it up. Revoke: docker volume rm, and on GitHub (docs/SICHERHEIT.md ch. 8)
+      - gh-config:/home/vscode/.config/gh
       # The dev server exports the family CA here (Security:CaExportPath) for the dev Caddy's client_auth
       - dev-ca-export:/familyhome-ca
     environment:
@@ -75,6 +78,7 @@ volumes:
   nuget-cache:
   claude-config:
   git-signing:
+  gh-config:
   pg-data:
   radicale-data:
   # Family CA certificate of the dev server for Caddy; tmpfs owned by vscode (uid 1000), because the dev server runs as
