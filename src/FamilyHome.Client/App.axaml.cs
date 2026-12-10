@@ -8,6 +8,7 @@ using FamilyHome.Client.Features.Lists;
 using FamilyHome.Client.Features.More;
 using FamilyHome.Client.Features.Today;
 using FamilyHome.Client.Platform;
+using FamilyHome.Client.Resources;
 using FamilyHome.Client.Sync;
 using FamilyHome.Client.ViewModels;
 using FamilyHome.Client.Views;
@@ -18,8 +19,8 @@ namespace FamilyHome.Client;
 public partial class App : Application
 {
     /// <summary>
-    /// Wird vom Kopfprojekt vor dem Start gesetzt, um plattformspezifische Dienste zu registrieren
-    /// (Android: AlarmManager, Notifications …). Ohne Registrierung greifen die Desktop-Fallbacks.
+    /// Set by the head project before start-up to register platform services (Android: AlarmManager,
+    /// notifications …). Without a registration the desktop fallbacks are used.
     /// </summary>
     public static Action<IServiceCollection>? ConfigurePlatformServices { get; set; }
 
@@ -27,6 +28,7 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        UiLanguage.Apply(); // before XAML loads, which reads the string resources
         AvaloniaXamlLoader.Load(this);
 #if DEBUG
         this.AttachDeveloperTools();
@@ -64,7 +66,7 @@ public partial class App : Application
         var services = new ServiceCollection();
 
         services.AddSingleton<IPlatformServices, DesktopPlatformServices>();
-        ConfigurePlatformServices?.Invoke(services); // spätere Registrierung überschreibt den Fallback
+        ConfigurePlatformServices?.Invoke(services); // a later registration replaces the fallback
 
         services.AddDbContext<LocalDbContext>(ServiceLifetime.Transient);
         services.AddSingleton<Func<LocalDbContext>>(sp => () => sp.GetRequiredService<LocalDbContext>());

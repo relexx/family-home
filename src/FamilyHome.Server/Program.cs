@@ -2,15 +2,16 @@ using FamilyHome.Server.Api;
 using FamilyHome.Server.Auth;
 using FamilyHome.Server.Data;
 using FamilyHome.Server.Dav;
+using FamilyHome.Server.Dev;
 using FamilyHome.Server.Security;
 using FamilyHome.Server.Sync;
 using FamilyHome.Shared.Sync;
 using Microsoft.EntityFrameworkCore;
 
-// Healthcheck-Modus für das chiseled Image (kein curl/Shell vorhanden): docker HEALTHCHECK ruft "dotnet FamilyHome.Server.dll --healthcheck"
+// Health check mode for the chiseled image (no curl or shell): docker HEALTHCHECK runs "dotnet FamilyHome.Server.dll --healthcheck"
 if (args.Contains("--healthcheck"))
 {
-    // Kein DI-Container im Healthcheck-Modus, daher bewusst ohne IHttpClientFactory
+    // No DI container in health check mode, hence deliberately without IHttpClientFactory
 #pragma warning disable RS0030
     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
 #pragma warning restore RS0030
@@ -48,14 +49,18 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    // Entwicklung: Schema direkt anlegen. Sobald das Modell stabil ist, auf EF-Migrationen umstellen.
+    // Development: create the schema directly. Switch to EF migrations once the model is stable.
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<FamilyHomeDbContext>().Database.EnsureCreatedAsync();
 }
 
 await app.Services.GetRequiredService<CertificateAuthorityProvider>().InitializeAsync();
 
-// Reihenfolge ist sicherheitsrelevant: Header-Filter (prüft die echte Proxy-Adresse) → Forwarded Headers → Zertifikat
+// Development device for the walking skeleton (README); the command refuses outside Development
+if (args.Contains(DevDeviceCommand.Verb))
+    return await DevDeviceCommand.RunAsync(app.Services, app.Environment, args, Console.Out, CancellationToken.None);
+
+// The order is security-relevant: header filter (checks the real proxy address) → forwarded headers → certificate
 app.UseTrustedProxyCertificateHeaderFilter();
 app.UseFamilyHomeSecurity();
 app.UseDeviceAuthentication();

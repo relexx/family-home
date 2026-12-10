@@ -38,8 +38,7 @@
     <ContentPage.Icon>
       <PathIcon Data="{StaticResource IconPeople}" />
     </ContentPage.Icon>
-    <TextBlock Text="{x:Static res:Strings.ComingInPhase2}"
-               HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <TextBlock Classes="placeholder" Margin="16" Text="{x:Static res:Strings.ComingInPhase2}" />
   </ContentPage>
 
   <ContentPage Header="{x:Static res:Strings.TabMore}">

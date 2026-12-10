@@ -31,6 +31,7 @@ dotnet test --project tests/FamilyHome.Shared.Tests
 dotnet test --project tests/FamilyHome.Server.Tests       # includes the security tests
 scripts/security-gate.sh                                   # full Security Gate, DevContainer only (--quick: .NET only)
 dotnet run --project src/FamilyHome.Server                 # http://localhost:5080, DB = service "db"
+dotnet run --project src/FamilyHome.Server -- dev-device --name <device> --account <name>   # dev certificate → ~/.familyhome/dev-devices/
 dotnet run --project src/FamilyHome.Client.Desktop         # shown in the noVNC desktop (port 6080)
 dotnet build src/FamilyHome.Client.Android -t:Install      # APK to a connected device (adb)
 ```

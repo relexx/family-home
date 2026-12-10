@@ -5,6 +5,5 @@
              x:Class="FamilyHome.Client.Features.Lists.ListsView"
              x:DataType="vm:ListsViewModel">
   <!-- TODO(backlog): overview of the lists by type, shopping list by category -->
-  <TextBlock Margin="16" Text="{x:Static res:Strings.ComingInPhase1}"
-             TextWrapping="Wrap" Opacity="0.6" />
+  <TextBlock Classes="placeholder" Margin="16" Text="{x:Static res:Strings.ComingInPhase1}" />
 </UserControl>
