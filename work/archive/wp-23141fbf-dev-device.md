@@ -1,6 +1,6 @@
 ---
-status: open
-assignee:
+status: done
+assignee: agent
 depends_on: []
 scope:
   - src/FamilyHome.Server/Dev/
@@ -75,6 +75,19 @@ The family CA is not available in the command without changing `CertificateAutho
 order.
 
 ## Log
-- Status history:
-- Checks not run, with reason:
+- Status history: 2026-12-09 claimed (agent) → done.
+- Checks not run, with reason: the certificate was not tried through the development Caddy (real mTLS), because Caddy
+  was not running in this container (port 8443 closed). The tests cover the same path via the certificate header.
 - Questions and deviations:
+  - Owner decision 2026-12-09: the default output directory is `~/.familyhome/dev-devices` (mode 700), not
+    `.dev-devices` in the repository: `gitleaks dir` in the Security Gate scans the whole working copy, ignored files
+    included, and reports every `.p12` (rule `pkcs12-file`). Nothing is suppressed; `.dev-devices/` stays in
+    `.gitignore` for an explicit `--out .dev-devices`.
+  - A relative `--out` is resolved against the repository root (the nearest folder with `FamilyHome.slnx`), because
+    `dotnet run` starts in the project folder.
+  - The replaced certificate is rejected with 403, not 401: the certificate handler answers a well-formed but unknown
+    certificate with 403. The test accepts 401 or 403, like `EndpointSecurityTests`.
+  - `TestServerFactory` got an `EnvironmentName` property (default `Testing`) for the Development tests.
+  - When an active account with the display name exists, it is reused as is; `--role` only applies to a new account.
+    Running the command again reactivates a deactivated device of that name.
+  - Comments in `Program.cs` and the touched README section were translated to English.
