@@ -1,6 +1,7 @@
 ## What and why
 
-<!-- In short: what changes, which issue, work package or chapter does it relate to? -->
+<!-- Title: a Conventional Commit, e.g. "feat(sync): push todo lists" (AGENTS.md). In short: what changes and why;
+     which issue or OpenSpec change (openspec/changes/<name>) does it relate to? -->
 
 ## Testing by the owner
 

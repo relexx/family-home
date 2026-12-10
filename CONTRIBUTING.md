@@ -7,7 +7,7 @@ Thank you for your interest! FamilyHome is licensed under the [Apache License 2.
 Instead of a CLA we use the [DCO](https://developercertificate.org/). Every commit needs a sign-off line:
 
 ```bash
-git commit -s -m "Description"
+git commit -s -m "fix(sync): keep the outbox order on retry"
 ```
 
 In the DevContainer, the hook `.githooks/prepare-commit-msg` adds the sign-off automatically (enabled by
@@ -23,11 +23,21 @@ git rebase --signoff origin/main
 
 PRs are merged only by **squash merge**.
 
+## Commit messages
+
+Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+`<type>[(<scope>)][!]: <description>`, for example `feat(client): tick off shopping items`. Types, scopes and the
+`[security]` marker are listed in [AGENTS.md](AGENTS.md) ("Commits and branches"). The hook `.githooks/commit-msg`
+checks every local commit; the required check **Conventional Commits** checks the PR title, which becomes the squash
+commit on `main`.
+
 ## How to contribute
 
 1. Open an issue or join an existing one. **Never report security vulnerabilities publicly**; follow
    [SECURITY.md](SECURITY.md).
-2. Read [docs/GUIDELINES.md](docs/GUIDELINES.md): structure, code rules and the Definition of Done.
+2. Read [docs/GUIDELINES.md](docs/GUIDELINES.md): structure, code rules and the Definition of Done. New features
+   and changes in behaviour start as an [OpenSpec](https://github.com/Fission-AI/OpenSpec) change in `openspec/changes/`
+   ([AGENTS.md](AGENTS.md), "Requirements and changes").
 3. Create a feature branch; every commit gets a sign-off. Signed commits (GPG/SSH) are recommended; `main` gets a
    squash commit signed by GitHub anyway.
 4. **Run the Security Gate locally**; it must be green:

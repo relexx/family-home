@@ -1,10 +1,14 @@
 version: 2
 
+# Commit messages and PR titles follow Conventional Commits (AGENTS.md): "build(deps): …", for Actions "ci(deps): …".
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: daily
+    commit-message:
+      prefix: build
+      include: scope
     open-pull-requests-limit: 10
     groups:
       avalonia:
@@ -33,11 +37,17 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
     groups:
       actions:
         patterns: ["*"]
@@ -46,11 +56,17 @@ updates:
     directories: ["/src/FamilyHome.Server", "/.devcontainer"]
     schedule:
       interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
 
   - package-ecosystem: docker-compose
     directories: ["/deploy", "/.devcontainer"]
     schedule:
       interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
     ignore:
       # Architektur-Tags "386.x.y.z" sind keine Versionen
       - dependency-name: tomsquest/docker-radicale
@@ -63,3 +79,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+
+  # OpenSpec CLI of the DevContainer (.devcontainer/setup-openspec.sh reinstalls it when the lock file changes)
+  - package-ecosystem: npm
+    directory: /.devcontainer/openspec
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
