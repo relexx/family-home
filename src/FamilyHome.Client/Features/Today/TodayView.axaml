@@ -9,6 +9,6 @@
     <TextBlock Text="{Binding HolidayText}" Foreground="{DynamicResource MdOnSurfaceVariant}"
                IsVisible="{Binding HolidayText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <!-- TODO(backlog): appointments today and tomorrow, and due todos -->
-    <TextBlock Text="{x:Static res:Strings.ComingInPhase1}" TextWrapping="Wrap" Opacity="0.6" />
+    <TextBlock Classes="placeholder" Text="{x:Static res:Strings.ComingInPhase1}" />
   </StackPanel>
 </UserControl>

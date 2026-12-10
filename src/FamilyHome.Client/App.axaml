@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="FamilyHome.Client.App"
              RequestedThemeVariant="Default">
-  <!-- "Default" folgt dem System (Hell/Dunkel). -->
+  <!-- "Default" follows the system (light/dark). -->
 
   <Application.Resources>
     <ResourceDictionary>
@@ -15,5 +15,10 @@
 
   <Application.Styles>
     <FluentTheme />
+    <!-- Text of a screen that is not built yet ("Coming in phase 1") -->
+    <Style Selector="TextBlock.placeholder">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
   </Application.Styles>
 </Application>
