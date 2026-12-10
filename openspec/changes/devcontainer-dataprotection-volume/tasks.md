@@ -1,0 +1,45 @@
+# Tasks
+
+## 1. Key ring volume
+
+- [ ] 1.1 In `.devcontainer/docker-compose.yml`, mount the new named volume `dataprotection` on `/home/vscode/.aspnet/DataProtection-Keys` for the service `workspace`, with a comment that points to the spec, and declare it under `volumes:`.
+- [ ] 1.2 In `.devcontainer/Dockerfile`, create `/home/vscode/.aspnet` (owner `vscode`) and `/home/vscode/.aspnet/DataProtection-Keys` (owner `vscode`, mode 700) in the existing `install -d` step.
+- [ ] 1.3 Check: `hadolint .devcontainer/Dockerfile` reports no warnings or errors (DL3066 info only, as before). `grep -n dataprotection .devcontainer/docker-compose.yml` shows the mount in the service and the entry under `volumes:`.
+
+## 2. CI check for volume mount points
+
+- [ ] 2.1 Add a step "Volume mount points belong to vscode" to `.github/workflows/devcontainer.yml`, after "Werkzeuge im Image prüfen":
+  - It extracts every `<volume>:/home/vscode/...` target from `.devcontainer/docker-compose.yml`.
+  - It fails if the list is empty.
+  - In the built image, it fails for each target that is missing or whose owner is not `vscode`.
+  - The data goes in via an env var, as in the root PATH step, never inlined into the script.
+- [ ] 2.2 Negative test, run locally: run the step's script in the current container, which was built before task 1.2. It must fail and name `/home/vscode/.aspnet/DataProtection-Keys`. Then run it with that target removed from the list; it passes.
+- [ ] 2.3 Check: `actionlint .github/workflows/devcontainer.yml` and `zizmor .github/workflows/devcontainer.yml` are clean. On the PR, the CI job "DevContainer-Image bauen" is green, including the new step.
+
+## 3. Spec instead of SICHERHEIT.md chapter 8
+
+- [ ] 3.1 Replace the body of `docs/SICHERHEIT.md` ch. 8 with a short paragraph that links to `openspec/specs/dev-environment/spec.md`. Drop the outdated bullet "Ist-Stand (bis PR #23 gemergt ist)".
+- [ ] 3.2 Move the setup details that are not behaviour to `README.md`, section "Entwicklung im DevContainer":
+  - the named volumes and what they hold, including `dataprotection`;
+  - how to rotate the signing key;
+  - how to revoke the gh login, and that gh must not stay git's credential helper;
+  - the Wayland setting.
+  Translate the German text you touch in that section to English.
+- [ ] 3.3 Point the references to ch. 8 at the spec:
+  - `docs/THREAT-MODEL.md` rows 55–56;
+  - the comment in `.devcontainer/docker-compose.yml`;
+  - the comment and the message in `.devcontainer/setup-signing.sh`.
+- [ ] 3.4 Remove the DataProtection line from `docs/BACKLOG.md`.
+- [ ] 3.5 Check: `grep -rn "ch\. 8\|Kap\. 8" --include=*.md --include=*.sh --include=*.yml . | grep -v openspec/changes` finds only text that still belongs to ch. 8 (none expected). `openspec validate --all --strict` passes.
+
+## 4. Finish
+
+- [ ] 4.1 `scripts/security-gate.sh` is green, with the full run in the DevContainer.
+- [ ] 4.2 Documentation per docs/GUIDELINES.md section 5: README and SICHERHEIT updated in group 3; no ADR (design.md, "Spec instead of chapter 8").
+- [ ] 4.3 Write the PR section "Testing by the owner":
+  - Before merging: not possible (the volume exists only after a rebuild).
+  - After merging, follow the steps from design.md "Migration Plan": rebuild, delete the dev CA once if needed, `dotnet run --project src/FamilyHome.Server`, rebuild again, and the server still starts with the same CA. To compare, run `openssl x509 -noout -fingerprint -sha256 -in /familyhome-ca/family-ca.crt` before and after; the fingerprint is the same.
+
+## Workflow follow-up
+
+- Archive as the last commit of the implementation PR: `docs(openspec): archive devcontainer-dataprotection-volume`. This creates `openspec/specs/dev-environment/spec.md`.
