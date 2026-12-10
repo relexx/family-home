@@ -25,6 +25,9 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
   (core of b5e9a2ed, handler part of 628dba23)
 - S7 Shopping list in the app: one list, add, tick off, delete, on Desktop and Android (core of acbb0333, f68270c8)
 - 68fe7805 Behaviour test of both Caddyfiles in CI: checks the mTLS boundary the skeleton relies on (security tier T1)
+- DevContainer: keep `~/.aspnet/DataProtection-Keys` in a volume (`.devcontainer/docker-compose.yml`); today a
+  container rebuild loses the key ring while the database volume stays, so the family CA can no longer be decrypted
+  and the server does not start (workaround: `DELETE FROM "CertificateAuthority"` in the dev database)
 
 ## Before the family uses it (security tier T2)
 
