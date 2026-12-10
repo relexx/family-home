@@ -14,3 +14,4 @@ if [[ ! -f "$ready" ]]; then
 fi
 
 bash "$(dirname "${BASH_SOURCE[0]}")/setup-signing.sh"
+bash "$(dirname "${BASH_SOURCE[0]}")/setup-openspec.sh"

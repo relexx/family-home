@@ -5,9 +5,11 @@ sync. Open source (Apache-2.0). **One family per server**, self-hosted; the app 
 
 Read before you start:
 - [docs/GUIDELINES.md](docs/GUIDELINES.md) – structure, code rules, Definition of Done, working with agents (binding).
-- [work/README.md](work/README.md) – if you work on a work package.
-- [docs/SPEZIFIKATION.md](docs/SPEZIFIKATION.md) and [docs/SICHERHEIT.md](docs/SICHERHEIT.md) – the chapter that
-  matches your change. If a decision deviates from them, update them in the same PR.
+- [openspec/config.yaml](openspec/config.yaml) and the change in `openspec/changes/<name>/` – if you plan or build a
+  feature (section "Requirements and changes" below).
+- The requirements that match your change: [openspec/specs/](openspec/specs/), and for everything not moved there yet
+  [docs/SPEZIFIKATION.md](docs/SPEZIFIKATION.md) and [docs/SICHERHEIT.md](docs/SICHERHEIT.md). If a decision deviates
+  from them, update them in the same PR.
 
 ## Stack
 - .NET 10, C# latest, nullable enabled, Central Package Management (all versions in `Directory.Packages.props`)
@@ -34,6 +36,8 @@ dotnet run --project src/FamilyHome.Server                 # http://localhost:50
 dotnet run --project src/FamilyHome.Server -- dev-device --name <device> --account <name>   # dev certificate → ~/.familyhome/dev-devices/
 dotnet run --project src/FamilyHome.Client.Desktop         # shown in the noVNC desktop (port 6080)
 dotnet build src/FamilyHome.Client.Android -t:Install      # APK to a connected device (adb)
+openspec list                                              # open changes; --specs lists the capabilities
+openspec validate --all --strict                           # check every change and spec
 ```
 
 ## Conventions
@@ -44,6 +48,35 @@ dotnet build src/FamilyHome.Client.Android -t:Install      # APK to a connected 
 - Changes always go through the outbox or the `SyncService`, never around them to the database (otherwise ChangeLog
   and Seq are missing).
 - Permissions are checked on the server with `PermissionRules`; the client uses the same rules only to hide things.
+
+## Requirements and changes (OpenSpec)
+Requirements are managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec) (CLI installed in the DevContainer,
+skills in `.agents/skills/`, linked into `.claude/skills/`). It replaces the former work packages.
+- `openspec/specs/<capability>/spec.md` says how the system behaves today. `docs/SPEZIFIKATION.md` keeps what has not
+  moved yet; a change that touches a chapter moves the affected requirements into its spec delta and leaves a link.
+- Every new feature or change in behaviour starts as a change in `openspec/changes/<name>/` (proposal, spec deltas,
+  design, tasks), created with the skill `openspec-propose`. Not needed for tooling, dependency updates, docs or bug fixes
+  that restore specified behaviour.
+- Flow: **propose** (own PR `docs(openspec): propose <name>`; the owner's merge approves the plan) → **apply** on a
+  branch `<type>/<name>` with the skill `openspec-apply-change` → **archive** with `openspec-archive-change` as the last
+  commit of the implementation PR. Run `openspec validate --all --strict` before every PR that touches `openspec/`.
+- At most five changes are open in `openspec/changes/` at a time. Everything else is one line in
+  [docs/BACKLOG.md](docs/BACKLOG.md); a line becomes a change only when it is next, written against the current code.
+- The project rules for proposals, specs, design, tasks, apply and archive are in `openspec/config.yaml`.
+- Do not edit the generated skills in `.agents/skills/`; `openspec update` regenerates them.
+
+## Commits and branches
+- Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+  `<type>[(<scope>)][!]: <description>`, in English, imperative, lower-case scope, header at most 100 characters.
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Usual scopes:
+  `server`, `client`, `android`, `desktop`, `shared`, `sync`, `auth`, `security`, `devcontainer`, `ci`, `deps`,
+  `deploy`, `openspec`.
+- A change that breaks app↔server compatibility gets `!` and a `BREAKING CHANGE:` footer.
+- Security-relevant PRs end their title with ` [security]`, for example `feat(auth): device renewal [security]`.
+- The body explains why. Every commit has a sign-off (`-s`, DCO); the hook `.githooks/prepare-commit-msg` adds it.
+- Checked by `.githooks/commit-msg` locally and by the CI check "Conventional Commits" on the PR title, which becomes
+  the squash commit on `main`. Both use `scripts/check-commit-msg.sh`.
+- Branches: `<type>/<short-name>`, for a change `<type>/<change-name>`.
 
 ## Security (zero trust) – binding
 Security and being up to date take precedence over convenience. When in doubt, ask instead of weakening anything.
@@ -64,7 +97,7 @@ Security and being up to date take precedence over convenience. When in doubt, a
   `persist-credentials: false`.
 - No telemetry or tracking SDKs, no cleartext HTTP except localhost.
 - Mark security-relevant changes (auth, permissions, crypto, pipeline, deployment) as such in the PR.
-- Work on feature branches with a PR; never push to `main` directly. Commits with `-s` (DCO).
+- Work on feature branches with a PR; never push to `main` directly. Commits with `-s` (DCO), see "Commits and branches".
 
 ## Security Gate – required before every PR (docs/SICHERHEIT.md ch. 7)
 1. `scripts/security-gate.sh` must be green. Fix findings, do not suppress them. A suppression (`#pragma`,

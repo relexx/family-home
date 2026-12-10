@@ -1,0 +1,29 @@
+name: Commit messages
+
+# The PR title becomes the squash commit on main, so it must follow Conventional Commits
+# (AGENTS.md, "Commits and branches").
+# Commits on the branch are checked locally by .githooks/commit-msg. Meant as a required check in the ruleset for main.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    name: Conventional Commits
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/check-commit-msg.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Check the PR title
+        env:
+          # Via env, never inline: the title is attacker-controlled input
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/check-commit-msg.sh --title "$PR_TITLE"

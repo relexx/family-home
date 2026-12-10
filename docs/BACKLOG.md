@@ -1,19 +1,23 @@
 # Backlog
 
-Planned work that is not next. One line per item, grouped by priority and topic. An item becomes a work package only
-when it is next, written against the current code (see work/README.md).
+Planned work that is not next. One line per item, grouped by priority and topic. An item becomes an OpenSpec change
+(`openspec/changes/<name>/`) only when it is next, written against the current code (see AGENTS.md, "Requirements and
+changes").
 
-Items with an ID were long work packages before the triage of 2026-12-09. Their old text can still help when the new
-package is written: `git show e9807a6:work/wp-<id>-<name>.md` (`git show e9807a6 --name-only -- work/` lists the names).
+Items with an ID were work packages, which OpenSpec replaced on 2026-12-10. Their old text can still help when the
+change is written: `git show e9807a6:work/wp-<id>-<name>.md` for the long packages before the triage of 2026-12-09
+(`git show e9807a6 --name-only -- work/` lists the names). Finished packages are in the history of `work/archive/`
+(`git log --diff-filter=D --name-only -- work/archive/`).
 
 ## Now: walking skeleton
 
 One shopping list syncs live between Android and Desktop. Devices use development certificates issued by a script;
 mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local database or audit yet.
 
-- S1 Clean-up: template leftovers, honest stubs, client feature folders – work package 5ec53668
-- S2 Development device by script: account, person, device and a family-CA certificate as PKCS#12 – work package 23141fbf
-- S3 Sync push on the server for `todoList` and `todoItem` – work package 0ace571a
+- S1 Clean-up: template leftovers, honest stubs, client feature folders – done (work package 5ec53668)
+- S2 Development device by script: account, person, device and a family-CA certificate as PKCS#12 – done (work package
+  23141fbf)
+- S3 Sync push on the server for `todoList` and `todoItem` – done (work package 0ace571a)
 - S4 Sync pull on the server, filtered by permissions (core of 24cda07e, without revocations, resync and retention)
 - S5 Client local store with outbox; unencrypted SQLite for the skeleton (core of 32f39afd)
 - S6 Client sync loop: push, pull, live signal over SignalR (SSE), mTLS with the development certificate; on Android

@@ -1,0 +1,42 @@
+schema: spec-driven
+
+# Project rules for OpenSpec artifacts. The binding rules for code, security and PRs are in AGENTS.md and
+# docs/GUIDELINES.md; this file only adds what an agent needs while planning and carrying out a change.
+
+context: |
+  FamilyHome is a self-hosted family app: Android and Desktop clients (Avalonia), an ASP.NET Core server, live sync.
+  One family per server: there is no FamilyId and there are no tenants.
+  AGENTS.md and docs/GUIDELINES.md are binding (zero-trust security, Definition of Done); follow them, do not restate them.
+  Write every artifact in English.
+  Requirements that are not yet in openspec/specs/ are in docs/SPEZIFIKATION.md and docs/SICHERHEIT.md. When a change
+  touches such a chapter, it moves the affected requirements into a spec delta and replaces them in the chapter with a link.
+  One maintainer (the owner) approves proposals and merges PRs. Agents never merge.
+
+rules:
+  proposal:
+    - "One change leads to one PR: about 400 changed lines at most, not counting lock files, generated files and .resx. Split larger work into several changes."
+    - "No open decisions: settle them with the owner before the proposal is final. Record each decision and its reason in design.md."
+    - "Impact lists the folders and files the change may touch. A change that touches the shared zone (docs/GUIDELINES.md section 7) runs alone."
+    - "Impact states 'Security-relevant: yes' or 'no'. It is yes when auth, permissions, crypto, certificates, the pipeline or deployment are touched."
+    - "State what is out of scope."
+  specs:
+    - "Security logic gets scenarios for both the allowed and the denied case."
+    - "Input from outside (API, deep links, join parameters) gets a scenario for invalid input."
+  design:
+    - "Each decision states its reason and the alternative that was rejected."
+    - "A decision with lasting impact also gets an ADR (docs/adr/, docs/GUIDELINES.md section 5)."
+    - "Architecture or interface changes name the updates to docs/THREAT-MODEL.md."
+  tasks:
+    - "At most six task groups. Each group ends with a check: a command and its expected result."
+    - "Tests are tasks in the group that builds the behaviour (security logic: positive and negative), not a group of their own at the end."
+    - "The last group is 'Finish': scripts/security-gate.sh green, documentation per docs/GUIDELINES.md section 5, and the text for the PR section 'Testing by the owner'."
+
+operations:
+  apply:
+    guidance:
+      - "Work on a branch <type>/<change-name> (for example feat/sync-pull-lists). Commit per task group with Conventional Commits and sign-off (AGENTS.md, 'Commits')."
+      - "Stop and ask the owner when a decision is not covered by the change, a file outside Impact would have to change, the same check is still red after two attempts, or a security rule would be weakened. Never suppress findings."
+      - "Report a check that could not run as 'not run' with its reason, never as passed."
+  archive:
+    guidance:
+      - "Archive in the implementation PR as its last commit (docs(openspec): archive <change-name>), once every task is done and the checks are green. The owner's merge is the acceptance."
