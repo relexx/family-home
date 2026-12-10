@@ -1,0 +1,9 @@
+{
+  "name": "familyhome-devcontainer-openspec",
+  "private": true,
+  "description": "OpenSpec CLI for the DevContainer, installed by post-create.sh with npm ci (exact version and lock file)",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@fission-ai/openspec": "2.3.0"
+  }
+}

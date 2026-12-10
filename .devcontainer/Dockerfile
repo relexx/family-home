@@ -18,6 +18,9 @@ ARG ANDROID_BUILD_TOOLS=36.0.0
 ENV DOTNET_ROOT=/usr/share/dotnet \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1 \
+    # No telemetry (AGENTS.md): OpenSpec sends usage statistics unless switched off; DO_NOT_TRACK covers other tools
+    OPENSPEC_TELEMETRY=0 \
+    DO_NOT_TRACK=1 \
     JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
     ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk
