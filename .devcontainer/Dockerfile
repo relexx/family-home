@@ -78,7 +78,9 @@ COPY --chmod=0755 init-firewall.sh /usr/local/bin/familyhome-firewall.sh
 # Directories for the named volumes belong to the user, so that new volumes do too (no chown at runtime).
 RUN rm -f /etc/sudoers.d/vscode \
     && install -d -o vscode -g vscode /home/vscode/.nuget /home/vscode/.claude \
-    && install -d -m 700 -o vscode -g vscode /home/vscode/.signing
+    && install -d -m 700 -o vscode -g vscode /home/vscode/.signing \
+    && install -d -o vscode -g vscode /home/vscode/.config \
+    && install -d -m 700 -o vscode -g vscode /home/vscode/.config/gh
 
 USER vscode
 RUN dotnet tool install --global dotnet-ef
