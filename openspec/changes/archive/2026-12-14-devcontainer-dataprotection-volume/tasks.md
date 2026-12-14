@@ -22,8 +22,10 @@
     target passes) ran as written.
 - [x] 2.3 Check: `actionlint .github/workflows/devcontainer.yml` and `zizmor .github/workflows/devcontainer.yml` are clean. On the PR, the CI job "DevContainer-Image bauen" is green, including the new step.
   - Local part run and green: `actionlint` exit 0, `zizmor` exit 0 with "No findings to report" (the single suppressed
-    finding is pre-existing on `origin/main`, not introduced here). The CI job itself is **not run** in this container
-    (no Docker); its result is reported in the pull request.
+    finding is pre-existing on `origin/main`, not introduced here). The image rebuild itself cannot run in this container
+    (no Docker), so it was verified on the pull request instead: the CI job "DevContainer-Image bauen" is green (4m30s),
+    and the new step printed `volume mount points ok` with the five mount points under `/home/vscode` — `.nuget`,
+    `.claude`, `.signing`, `.config/gh` and `.aspnet/DataProtection-Keys` — all owned by `vscode`.
 
 ## 3. Spec instead of SICHERHEIT.md chapter 8
 
