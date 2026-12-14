@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Commit signing inside the DevContainer (docs/SICHERHEIT.md ch. 8): a dedicated SSH key that can only sign.
+# Commit signing inside the DevContainer (openspec/specs/dev-environment/spec.md): a dedicated SSH key that can only sign.
 # It lives on the named volume "git-signing" and therefore survives rebuilds. The owner registers it on GitHub
 # by hand as a "Signing Key"; the container is deliberately not allowed to register keys itself.
 # It also enables the repository's git hooks (.githooks/, e.g. the DCO sign-off).
@@ -17,7 +17,7 @@ fi
 
 # The Dockerfile creates the directory for the user, so a new volume belongs to the user as well (no sudo in the container)
 if [[ ! -O "$dir" ]]; then
-  echo "Commit signing: $dir does not belong to $(id -un); recreate the volume git-signing (docs/SICHERHEIT.md ch. 8)" >&2
+  echo "Commit signing: $dir does not belong to $(id -un); recreate the volume git-signing (openspec/specs/dev-environment/spec.md)" >&2
   exit 1
 fi
 chmod 700 "$dir"

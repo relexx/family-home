@@ -27,19 +27,21 @@
 
 ## 3. Spec instead of SICHERHEIT.md chapter 8
 
-- [ ] 3.1 Replace the body of `docs/SICHERHEIT.md` ch. 8 with a short paragraph that links to `openspec/specs/dev-environment/spec.md`. Drop the outdated bullet "Ist-Stand (bis PR #23 gemergt ist)".
-- [ ] 3.2 Move the setup details that are not behaviour to `README.md`, section "Entwicklung im DevContainer":
+- [x] 3.1 Replace the body of `docs/SICHERHEIT.md` ch. 8 with a short paragraph that links to `openspec/specs/dev-environment/spec.md`. Drop the outdated bullet "Ist-Stand (bis PR #23 gemergt ist)".
+- [x] 3.2 Move the setup details that are not behaviour to `README.md`, section "Entwicklung im DevContainer":
   - the named volumes and what they hold, including `dataprotection`;
   - how to rotate the signing key;
   - how to revoke the gh login, and that gh must not stay git's credential helper;
   - the Wayland setting.
   Translate the German text you touch in that section to English.
-- [ ] 3.3 Point the references to ch. 8 at the spec:
+- [x] 3.3 Point the references to ch. 8 at the spec:
   - `docs/THREAT-MODEL.md` rows 55–56;
   - the comment in `.devcontainer/docker-compose.yml`;
   - the comment and the message in `.devcontainer/setup-signing.sh`.
-- [ ] 3.4 Remove the DataProtection line from `docs/BACKLOG.md`.
-- [ ] 3.5 Check: `grep -rn "ch\. 8\|Kap\. 8" --include=*.md --include=*.sh --include=*.yml . | grep -v openspec/changes` finds only text that still belongs to ch. 8 (none expected). `openspec validate --all --strict` passes.
+- [x] 3.4 Remove the DataProtection line from `docs/BACKLOG.md`.
+- [x] 3.5 Check: `grep -rnE "SICHERHEIT(\.md)?,? (ch\.|Kap\.) ?8" --include=*.md --include=*.sh --include=*.yml --include=*.cs . | grep -v openspec/changes` finds nothing. `openspec validate --all --strict` passes.
+  - The pattern matches the *reference*, not a bare chapter number, so the "Kap. 8" of `docs/SPEZIFIKATION.md` (its own
+    chapter 8, Android-Spezifika) is not caught and stays unchanged. Owner decision 2026-12-14.
 
 ## 4. Finish
 

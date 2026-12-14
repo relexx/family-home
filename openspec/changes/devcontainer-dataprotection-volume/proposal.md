@@ -44,6 +44,8 @@ None (`openspec/specs/` is empty).
   - `.github/workflows/devcontainer.yml`
   - `docs/SICHERHEIT.md` (ch. 8)
   - `docs/THREAT-MODEL.md` (references to ch. 8)
+  - `docs/SPEZIFIKATION.md` (only the reference to SICHERHEIT ch. 8)
+  - `.devcontainer/init-firewall.sh` (only the reference to SICHERHEIT ch. 8)
   - `docs/BACKLOG.md`
   - `README.md` (container overview)
   - `openspec/changes/devcontainer-dataprotection-volume/`

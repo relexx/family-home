@@ -164,27 +164,75 @@ Fragt jemanden im Bekanntenkreis, der eine NAS oder einen Raspberry Pi betreibt:
 
 **Stand:** Phase 0, Grundgerüst. Server, Shared, Desktop-App und Tests bauen; das Security Gate ist eingerichtet. Das Android-Projekt baut nur im DevContainer, wo die Android-Toolchain installiert ist.
 
-### Entwicklung im DevContainer
+### Development in the DevContainer
 
-Voraussetzung: Docker und VS Code mit der Extension „Dev Containers“ (oder die `devcontainer`-CLI).
+Prerequisite: Docker and VS Code with the "Dev Containers" extension (or the `devcontainer` CLI).
 
-1. Ordner in VS Code öffnen und **„Reopen in Container“** wählen. Der erste Build dauert länger, weil das .NET-Android-Workload und das Android SDK installiert werden.
-2. Der Container enthält:
-   - .NET 10 SDK mit Android-Workload, JDK 17, Android SDK (API 36), `adb`, `dotnet-ef`
-   - Claude Code (CLI und VS-Code-Extension); die Konfiguration liegt im Volume `claude-config` und bleibt erhalten
-   - GitHub CLI `gh`; the login lies in the volume `gh-config` and survives rebuilds (docs/SICHERHEIT.md ch. 8)
-   - PostgreSQL 18 (Service `db`) und Radicale als CalDAV/CardDAV-Testserver (Service `radicale`, Port 5232)
-   - einen leichten Desktop per noVNC auf <http://localhost:6080> (Passwort `vscode`) für die Avalonia-Desktop-Variante
+1. Open the folder in VS Code and choose **"Reopen in Container"**. The first build takes longer, because it installs
+   the .NET Android workload and the Android SDK.
+2. The container contains:
+   - .NET 10 SDK with the Android workload, JDK 17, Android SDK (API 36), `adb`, `dotnet-ef`
+   - Claude Code (CLI and VS Code extension)
+   - GitHub CLI `gh`
+   - PostgreSQL 18 (service `db`) and Radicale as a CalDAV/CardDAV test server (service `radicale`, port 5232)
+   - a lightweight desktop via noVNC on <http://localhost:6080> (password `vscode`) for the Avalonia desktop variant
    - the Security Gate scanners (gitleaks, Semgrep, zizmor, actionlint, hadolint, ShellCheck) in the versions used by the CI
-3. Claude starten: im Terminal des Containers `claude` aufrufen.
+3. Start Claude: run `claude` in the container's terminal.
 
-The container is hardened (docs/SICHERHEIT.md ch. 8): outbound traffic only to an allow list, no Docker, no `sudo`. Additional tools belong in `.devcontainer/Dockerfile`; after changes there, rebuild the container. Recommended in your VS Code user settings: `"dev.containers.mountWaylandSocket": false`. The full Security Gate (`scripts/security-gate.sh`) runs only in the DevContainer, because the scanners are installed there.
+The required behaviour of the container is specified in
+[openspec/specs/dev-environment/spec.md](openspec/specs/dev-environment/spec.md): outbound traffic only to an allow
+list, no Docker, no `sudo`, no access to host secrets. Additional tools belong in `.devcontainer/Dockerfile`; after
+changes there, rebuild the container. The full Security Gate (`scripts/security-gate.sh`) runs only in the
+DevContainer, because the scanners are installed there.
+
+#### Named volumes
+
+State that must survive a rebuild lives in named volumes outside the workspace, so that git never sees it. The
+Dockerfile creates every mount point under `/home/vscode` owned by `vscode`, and `devcontainer.yml` checks that in the
+step "Volume mount points belong to vscode".
+
+| Volume | Mount point | Holds |
+|---|---|---|
+| `nuget-cache` | `/home/vscode/.nuget` | NuGet packages |
+| `claude-config` | `/home/vscode/.claude` | Claude Code login and configuration |
+| `git-signing` | `/home/vscode/.signing` | the SSH commit signing key |
+| `gh-config` | `/home/vscode/.config/gh` | the GitHub CLI login (`hosts.yml`, OAuth token in plain text) |
+| `dataprotection` | `/home/vscode/.aspnet/DataProtection-Keys` | the dev server's Data Protection key ring, which encrypts the family CA stored in `pg-data`; without it a rebuild leaves the server unable to decrypt the CA |
+| `pg-data` | `/var/lib/postgresql` | the development database |
+| `radicale-data` | `/data` | the CalDAV/CardDAV test data |
+| `dev-ca-export` | `/familyhome-ca` | the family CA certificate for the dev Caddy (tmpfs, exported again on every start) |
+
+#### Commit signing key
+
+`.devcontainer/setup-signing.sh` creates a dedicated SSH key that can only sign, once, and keeps it on the volume
+`git-signing`. Register it on GitHub by hand as a *Signing Key* (Settings -> SSH and GPG keys -> New SSH key -> Key
+type: Signing Key); the container never registers keys itself.
+
+Rotate it by deleting the volume (`docker volume rm familyhome-dev_git-signing`), rebuilding, running
+`bash .devcontainer/setup-signing.sh`, registering the new key on GitHub and removing the old one.
+
+#### GitHub CLI login
+
+`gh` keeps its OAuth token in plain text in `~/.config/gh/hosts.yml` (there is no keyring in the container). That
+directory is the volume `gh-config`, so the login survives rebuilds and stays outside the workspace. Scopes are those
+granted at login (`repo`, `gist`, `read:org`; no `workflow`).
+
+`gh auth login` must not stay git's credential helper, because pushes then carry a token without the `workflow` scope:
+run `git config --global --unset-all credential.https://github.com.helper` after a login.
+
+Revoke the login with `gh auth logout`, or by deleting the volume (`docker volume rm familyhome-dev_gh-config`, then
+rebuild), and on GitHub under *Settings -> Applications -> Authorized OAuth Apps -> GitHub CLI -> Revoke*.
+
+#### Wayland socket
+
+VS Code mounts its Wayland socket into containers by default. Recommended in your VS Code user settings:
+`"dev.containers.mountWaylandSocket": false`, because the desktop runs via noVNC.
 
 #### Testing on the phone
 
 No Android emulator runs in the container, because it would need KVM.
 
-The container has no access to the LAN (egress firewall, docs/SICHERHEIT.md ch. 8). The phone is therefore always connected through the **adb server on the host**, via USB or wireless debugging:
+The container has no access to the LAN (egress firewall, openspec/specs/dev-environment/spec.md). The phone is therefore always connected through the **adb server on the host**, via USB or wireless debugging:
 
 1. On the host: `adb -a nodaemon server start` (for wireless debugging, first `adb pair <ip>:<pair-port>` and `adb connect <ip>:<port>` on the host).
 2. In the container: `export ADB_SERVER_SOCKET=tcp:host.docker.internal:5037`, then `dotnet build src/FamilyHome.Client.Android -t:Install`.

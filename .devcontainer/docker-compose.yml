@@ -18,7 +18,8 @@ services:
       # Commit signing key (.devcontainer/setup-signing.sh), survives rebuilds
       - git-signing:/home/vscode/.signing
       # GitHub CLI login (hosts.yml holds the OAuth token in plain text), survives rebuilds; never inside the workspace
-      # so that git cannot pick it up. Revoke: docker volume rm, and on GitHub (docs/SICHERHEIT.md ch. 8)
+      # so that git cannot pick it up. Revoke: docker volume rm, and on GitHub. Behaviour:
+      # openspec/specs/dev-environment/spec.md
       - gh-config:/home/vscode/.config/gh
       # Data Protection key ring of the dev server. It encrypts the family CA that is stored in the database (volume
       # pg-data), so it has to survive a rebuild as well. Behaviour: openspec/specs/dev-environment/spec.md

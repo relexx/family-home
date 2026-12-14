@@ -38,6 +38,8 @@ If the key ring is gone but the CA is still in the database, the dev server keep
 ### Spec instead of chapter 8
 `docs/SICHERHEIT.md` ch. 8 is replaced by a short link to `openspec/specs/dev-environment/spec.md`, as `openspec/config.yaml` asks. Details that are setup instructions rather than behaviour go into `README.md`: the volume names, how to revoke the gh login, and the Wayland setting in the VS Code user settings. `docs/THREAT-MODEL.md` rows 55–58 refer to the spec instead of ch. 8; their threats and mitigations do not change.
 
+Every remaining reference to ch. 8 is repointed at the spec, so that no text still sends the reader to a chapter that no longer holds the behaviour. That also covers the two references outside the original Impact list, `docs/SPEZIFIKATION.md` and `.devcontainer/init-firewall.sh`; the owner approved widening the Impact for them (only that one reference each). Their own "Kap. 8" in `docs/SPEZIFIKATION.md` means chapter 8 of that file (Android-Spezifika) and stays as it is. The check of task 3.5 therefore matches the reference, not a bare chapter number.
+
 No ADR: the decisions only apply an existing pattern (the production volume, the existing DevContainer volumes).
 
 ## Risks / Trade-offs
