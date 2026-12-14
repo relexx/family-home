@@ -67,7 +67,7 @@ services:
   # Development mTLS proxy (.devcontainer/Caddyfile.dev): the phone reaches the dev server like production, through
   # Caddy with mTLS, via "adb reverse tcp:8443 tcp:8443". Same image as deploy/docker-compose.yml.
   caddy:
-    image: caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     # Listens on localhost:8443 of the workspace container and reaches the dev server on localhost:5080
     network_mode: service:workspace
     # Until the dev server has exported the family CA, Caddy cannot load its trust pool and restarts
