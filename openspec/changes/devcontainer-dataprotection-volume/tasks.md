@@ -45,9 +45,16 @@
 
 ## 4. Finish
 
-- [ ] 4.1 `scripts/security-gate.sh` is green, with the full run in the DevContainer.
-- [ ] 4.2 Documentation per docs/GUIDELINES.md section 5: README and SICHERHEIT updated in group 3; no ADR (design.md, "Spec instead of chapter 8").
-- [ ] 4.3 Write the PR section "Testing by the owner":
+- [x] 4.1 `scripts/security-gate.sh` is green, with the full run in the DevContainer.
+  - Full run (not `--quick`) inside the DevContainer, exit 0, all eleven steps green. The first attempt failed on a
+    transient `NU1900` (NuGet service index unreachable); `api.nuget.org` answers 200 and the re-run is green. No .NET
+    file is part of this change.
+  - 7 `DatabaseRoleTests` are skipped because `FAMILYHOME_TEST_POSTGRES` is not set; CI runs them with
+    `FAMILYHOME_TEST_POSTGRES_REQUIRED=1`. They are **not** run here on purpose: the fixture issues a cluster-wide
+    `ALTER ROLE ... PASSWORD`, which would change the passwords of `familyhome_app` and `familyhome_migrator` on the
+    shared dev database.
+- [x] 4.2 Documentation per docs/GUIDELINES.md section 5: README and SICHERHEIT updated in group 3; no ADR (design.md, "Spec instead of chapter 8").
+- [x] 4.3 Write the PR section "Testing by the owner":
   - Before merging: not possible (the volume exists only after a rebuild).
   - After merging, follow the steps from design.md "Migration Plan": rebuild, delete the dev CA once if needed, `dotnet run --project src/FamilyHome.Server`, rebuild again, and the server still starts with the same CA. To compare, run `openssl x509 -noout -fingerprint -sha256 -in /familyhome-ca/family-ca.crt` before and after; the fingerprint is the same.
 
