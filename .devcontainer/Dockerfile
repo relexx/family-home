@@ -69,7 +69,8 @@ RUN export PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin \
     && pipx install "semgrep==${SEMGREP_VERSION}" \
     && pipx install "zizmor==${ZIZMOR_VERSION}"
 
-# Egress firewall (docs/SICHERHEIT.md ch. 8), started as root by docker-compose.yml; not writable for the user.
+# Egress firewall (openspec/specs/dev-environment/spec.md), started as root by docker-compose.yml; not writable for the
+# user.
 # Own name on purpose: the claude-code feature installs Anthropic's reference script as /usr/local/bin/init-firewall.sh
 # after this Dockerfile and would overwrite ours (its `iptables -t nat -F` also breaks Docker's DNS).
 COPY --chmod=0755 init-firewall.sh /usr/local/bin/familyhome-firewall.sh
@@ -80,7 +81,9 @@ RUN rm -f /etc/sudoers.d/vscode \
     && install -d -o vscode -g vscode /home/vscode/.nuget /home/vscode/.claude \
     && install -d -m 700 -o vscode -g vscode /home/vscode/.signing \
     && install -d -o vscode -g vscode /home/vscode/.config \
-    && install -d -m 700 -o vscode -g vscode /home/vscode/.config/gh
+    && install -d -m 700 -o vscode -g vscode /home/vscode/.config/gh \
+    && install -d -o vscode -g vscode /home/vscode/.aspnet \
+    && install -d -m 700 -o vscode -g vscode /home/vscode/.aspnet/DataProtection-Keys
 
 USER vscode
 RUN dotnet tool install --global dotnet-ef

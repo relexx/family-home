@@ -1,5 +1,5 @@
 #!/bin/bash
-# Egress firewall of the DevContainer (docs/SICHERHEIT.md ch. 8), modelled on Anthropic's reference DevContainer.
+# Egress firewall of the DevContainer (openspec/specs/dev-environment/spec.md), modelled on Anthropic's reference DevContainer.
 # Runs as root when the container starts (docker-compose.yml, `command`); the container user cannot run it (no sudo).
 # Outbound traffic is denied by default. Allowed: loopback (incl. Docker's DNS on 127.0.0.11), the Compose network
 # (db, radicale), the host only on HOST_PORTS, and the IPs of ALLOWED_DOMAINS plus GitHub's ranges.
