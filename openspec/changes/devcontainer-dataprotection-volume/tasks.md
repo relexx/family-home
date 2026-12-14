@@ -2,9 +2,9 @@
 
 ## 1. Key ring volume
 
-- [ ] 1.1 In `.devcontainer/docker-compose.yml`, mount the new named volume `dataprotection` on `/home/vscode/.aspnet/DataProtection-Keys` for the service `workspace`, with a comment that points to the spec, and declare it under `volumes:`.
-- [ ] 1.2 In `.devcontainer/Dockerfile`, create `/home/vscode/.aspnet` (owner `vscode`) and `/home/vscode/.aspnet/DataProtection-Keys` (owner `vscode`, mode 700) in the existing `install -d` step.
-- [ ] 1.3 Check: `hadolint .devcontainer/Dockerfile` reports no warnings or errors (DL3066 info only, as before). `grep -n dataprotection .devcontainer/docker-compose.yml` shows the mount in the service and the entry under `volumes:`.
+- [x] 1.1 In `.devcontainer/docker-compose.yml`, mount the new named volume `dataprotection` on `/home/vscode/.aspnet/DataProtection-Keys` for the service `workspace`, with a comment that points to the spec, and declare it under `volumes:`.
+- [x] 1.2 In `.devcontainer/Dockerfile`, create `/home/vscode/.aspnet` (owner `vscode`) and `/home/vscode/.aspnet/DataProtection-Keys` (owner `vscode`, mode 700) in the existing `install -d` step.
+- [x] 1.3 Check: `hadolint .devcontainer/Dockerfile` reports no warnings or errors (DL3066 info only, as before). `grep -n dataprotection .devcontainer/docker-compose.yml` shows the mount in the service and the entry under `volumes:`.
 
 ## 2. CI check for volume mount points
 
@@ -14,7 +14,16 @@
   - In the built image, it fails for each target that is missing or whose owner is not `vscode`.
   - The data goes in via an env var, as in the root PATH step, never inlined into the script.
 - [ ] 2.2 Negative test, run locally: run the step's script in the current container, which was built before task 1.2. It must fail and name `/home/vscode/.aspnet/DataProtection-Keys`. Then run it with that target removed from the list; it passes.
+  - **Deviation:** the expected failure could not occur. `/home/vscode/.aspnet/DataProtection-Keys` already exists in this
+    container (owner `vscode`, mode 755, three key files from 10 Dec, created at runtime by the dev server; `mount` shows it
+    is in the container layer, not a volume). The real list therefore passes. The container also has no Docker, so the step
+    cannot run against a freshly built image. Verified instead with two controls on the same script body: a target missing in
+    the image fails and is named, and a target owned by root fails and is named. The second half of 2.2 (list without the
+    target passes) ran as written.
 - [ ] 2.3 Check: `actionlint .github/workflows/devcontainer.yml` and `zizmor .github/workflows/devcontainer.yml` are clean. On the PR, the CI job "DevContainer-Image bauen" is green, including the new step.
+  - Local part run and green: `actionlint` exit 0, `zizmor` exit 0 with "No findings to report" (the single suppressed
+    finding is pre-existing on `origin/main`, not introduced here). The CI job itself is **not run** in this container
+    (no Docker); its result is reported in the pull request.
 
 ## 3. Spec instead of SICHERHEIT.md chapter 8
 

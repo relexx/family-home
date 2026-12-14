@@ -80,7 +80,9 @@ RUN rm -f /etc/sudoers.d/vscode \
     && install -d -o vscode -g vscode /home/vscode/.nuget /home/vscode/.claude \
     && install -d -m 700 -o vscode -g vscode /home/vscode/.signing \
     && install -d -o vscode -g vscode /home/vscode/.config \
-    && install -d -m 700 -o vscode -g vscode /home/vscode/.config/gh
+    && install -d -m 700 -o vscode -g vscode /home/vscode/.config/gh \
+    && install -d -o vscode -g vscode /home/vscode/.aspnet \
+    && install -d -m 700 -o vscode -g vscode /home/vscode/.aspnet/DataProtection-Keys
 
 USER vscode
 RUN dotnet tool install --global dotnet-ef
