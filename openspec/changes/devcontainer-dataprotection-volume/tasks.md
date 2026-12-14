@@ -8,19 +8,19 @@
 
 ## 2. CI check for volume mount points
 
-- [ ] 2.1 Add a step "Volume mount points belong to vscode" to `.github/workflows/devcontainer.yml`, after "Werkzeuge im Image prüfen":
+- [x] 2.1 Add a step "Volume mount points belong to vscode" to `.github/workflows/devcontainer.yml`, after "Werkzeuge im Image prüfen":
   - It extracts every `<volume>:/home/vscode/...` target from `.devcontainer/docker-compose.yml`.
   - It fails if the list is empty.
   - In the built image, it fails for each target that is missing or whose owner is not `vscode`.
   - The data goes in via an env var, as in the root PATH step, never inlined into the script.
-- [ ] 2.2 Negative test, run locally: run the step's script in the current container, which was built before task 1.2. It must fail and name `/home/vscode/.aspnet/DataProtection-Keys`. Then run it with that target removed from the list; it passes.
+- [x] 2.2 Negative test, run locally: run the step's script in the current container, which was built before task 1.2. It must fail and name `/home/vscode/.aspnet/DataProtection-Keys`. Then run it with that target removed from the list; it passes.
   - **Deviation:** the expected failure could not occur. `/home/vscode/.aspnet/DataProtection-Keys` already exists in this
     container (owner `vscode`, mode 755, three key files from 10 Dec, created at runtime by the dev server; `mount` shows it
     is in the container layer, not a volume). The real list therefore passes. The container also has no Docker, so the step
     cannot run against a freshly built image. Verified instead with two controls on the same script body: a target missing in
     the image fails and is named, and a target owned by root fails and is named. The second half of 2.2 (list without the
     target passes) ran as written.
-- [ ] 2.3 Check: `actionlint .github/workflows/devcontainer.yml` and `zizmor .github/workflows/devcontainer.yml` are clean. On the PR, the CI job "DevContainer-Image bauen" is green, including the new step.
+- [x] 2.3 Check: `actionlint .github/workflows/devcontainer.yml` and `zizmor .github/workflows/devcontainer.yml` are clean. On the PR, the CI job "DevContainer-Image bauen" is green, including the new step.
   - Local part run and green: `actionlint` exit 0, `zizmor` exit 0 with "No findings to report" (the single suppressed
     finding is pre-existing on `origin/main`, not introduced here). The CI job itself is **not run** in this container
     (no Docker); its result is reported in the pull request.

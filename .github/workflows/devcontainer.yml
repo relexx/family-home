@@ -59,6 +59,22 @@ jobs:
             if command -v docker; then echo "docker must not be in the image"; exit 1; fi
             if sudo -n true 2>/dev/null; then echo "the user must not have sudo"; exit 1; fi'
 
+      # A named volume takes the owner and the mode of its mount point in the image. Without such a mount point the
+      # volume belongs to root and the service cannot write to it (openspec/specs/dev-environment/spec.md). The list is
+      # read from the Compose file, so a new volume is covered without editing this workflow.
+      - name: Volume mount points belong to vscode
+        run: |
+          targets=$(grep -oE '^[[:space:]]*-[[:space:]]+[^[:space:]]+:/home/vscode/[^[:space:]]+' .devcontainer/docker-compose.yml | sed -E 's@^[[:space:]]*-[[:space:]]+[^[:space:]]+:@@')
+          test -n "$targets"
+          docker run --rm -e "TARGETS=$targets" familyhome-devcontainer:ci bash -c '
+            for t in $TARGETS; do
+              if [ ! -d "$t" ]; then echo "mount point missing in the image: $t"; exit 1; fi
+              owner=$(stat -c %U "$t")
+              if [ "$owner" != vscode ]; then echo "mount point not owned by vscode: $t (owner $owner)"; exit 1; fi
+            done
+            echo "volume mount points ok"
+            echo "$TARGETS"'
+
       # The Android lock file contains Microsoft.NET.ILLink.Tasks in the runtime version of the SDK (docs/SICHERHEIT.md 6.3)
       - name: SDK version matches global.json
         run: |
