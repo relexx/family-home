@@ -56,11 +56,11 @@
 
 ## 6. Finish
 
-- [ ] 6.1 `scripts/security-gate.sh` is green (full run in the DevContainer) and runs the client tests;
+- [x] 6.1 `scripts/security-gate.sh` is green (full run in the DevContainer) and runs the client tests;
   `openspec validate --all --strict` passes.
-- [ ] 6.2 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (the model is recorded in the spec and was
+- [x] 6.2 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (the model is recorded in the spec and was
   already decided in 32f39afd). Mark S5 as done in `docs/BACKLOG.md` when archiving.
-- [ ] 6.3 Write the PR section "Testing by the owner": before merging optional (read the store tests); after merging
+- [x] 6.3 Write the PR section "Testing by the owner": before merging optional (read the store tests); after merging
   nothing (no device has a local database yet). Mark the PR as security-relevant (`[security]` in the title, CI and
   gate changed).
 
