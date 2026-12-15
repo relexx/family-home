@@ -10,7 +10,7 @@ FROM koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c863
 FROM mcr.microsoft.com/devcontainers/base:2.0-ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae
 
 # Must match global.json (Android lock file, docs/SICHERHEIT.md 6.3); checked in devcontainer.yml
-ARG DOTNET_SDK_VERSION=10.0.403
+ARG DOTNET_SDK_VERSION=10.0.405
 ARG ANDROID_CMDLINE_TOOLS=16111833
 ARG ANDROID_PLATFORM=android-36
 ARG ANDROID_BUILD_TOOLS=36.0.0
