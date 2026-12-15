@@ -39,10 +39,10 @@
 
 ## 4. Pulled pages
 
-- [ ] 4.1 `ApplyPullAsync(page)` and `GetCursorAsync()`: per change replace the copy when its `Seq` is equal or higher,
+- [x] 4.1 `ApplyPullAsync(page)` and `GetCursorAsync()`: per change replace the copy when its `Seq` is equal or higher,
   tombstone removes copy, row and outbox entries, malformed changes are skipped (decisions 6, 7); store
   `max(cursor, page.Cursor)`; one transaction for the page.
-- [ ] 4.2 Tests: page with a list and two items into an empty store (server fields such as `doneAt` present, cursor
+- [x] 4.2 Tests: page with a list and two items into an empty store (server fields such as `doneAt` present, cursor
   12); pulled rename while a tick is unsent → both visible, entry kept; `Seq` 4 against copy `Seq` 6 → unchanged;
   tombstone while a tick is unsent → row, copy and entry gone; negative: unsupported type, missing state, unreadable
   state and state with another id are skipped while the cursor advances; a page with a lower `Cursor` does not move

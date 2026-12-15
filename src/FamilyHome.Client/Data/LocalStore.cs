@@ -142,6 +142,53 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
         }
     });
 
+    public Task ApplyPullAsync(PullResponse page) => TransactAsync(async db =>
+    {
+        foreach (var change in page.Changes)
+        {
+            if (change.EntityType is not (EntityTypes.TodoList or EntityTypes.TodoItem)) continue;
+
+            if (change.IsDeleted)
+            {
+                var copy = await FindCopyAsync(db, change.EntityType, change.EntityId);
+                if (copy is not null) db.ServerCopies.Remove(copy);
+                var entries = await db.Outbox.Where(o => o.EntityType == change.EntityType && o.EntityId == change.EntityId).ToListAsync();
+                db.Outbox.RemoveRange(entries);
+                await SaveAndRebuildAsync(db, change.EntityType, change.EntityId);
+                continue;
+            }
+
+            var json = ReadPulledState(change);
+            if (json is null) continue; // missing, unreadable or another id: skipped, the rest of the page still applies
+
+            var existing = await FindCopyAsync(db, change.EntityType, change.EntityId);
+            if (existing is not null && change.Seq < existing.Seq) continue; // an older state arrives late
+
+            if (existing is null) db.ServerCopies.Add(new ServerCopy { EntityType = change.EntityType, EntityId = change.EntityId, Seq = change.Seq, Json = json });
+            else { existing.Seq = change.Seq; existing.Json = json; }
+            await SaveAndRebuildAsync(db, change.EntityType, change.EntityId);
+        }
+
+        var state = await db.SyncState.FirstOrDefaultAsync();
+        if (state is null) db.SyncState.Add(new SyncState { LastPulledSeq = page.Cursor });
+        else state.LastPulledSeq = Math.Max(state.LastPulledSeq, page.Cursor);
+    });
+
+    public async Task<long> GetCursorAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await using var db = dbFactory();
+            await EnsureCreatedAsync(db);
+            return await db.SyncState.Select(s => s.LastPulledSeq).FirstOrDefaultAsync();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     private async Task TransactAsync(Func<LocalDbContext, Task> write)
     {
         await _gate.WaitAsync();
@@ -205,6 +252,32 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
 
     private static JsonElement? OwnedElement(string? patchJson) =>
         patchJson is null ? null : JsonSerializer.Deserialize<JsonElement>(patchJson);
+
+    /// <summary>The raw JSON of a pulled state, or <c>null</c> when the change must be skipped: unsupported type, missing
+    /// state, state that cannot be read, or a state whose id differs from <see cref="ServerChange.EntityId"/>.</summary>
+    private static string? ReadPulledState(ServerChange change)
+    {
+        if (change.Entity is not { } state) return null;
+        if (state.ValueKind != JsonValueKind.Object) return null; // an entity state is a JSON object
+        try
+        {
+            var id = change.EntityType switch
+            {
+                EntityTypes.TodoList => JsonSerializer.Deserialize<TodoList>(state, JsonOptions)?.Id,
+                EntityTypes.TodoItem => JsonSerializer.Deserialize<TodoItem>(state, JsonOptions)?.Id,
+                _ => (Guid?)null,
+            };
+            return id == change.EntityId ? state.GetRawText() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
+    }
 
     private async Task RebuildAsync(LocalDbContext db, string entityType, Guid entityId)
     {

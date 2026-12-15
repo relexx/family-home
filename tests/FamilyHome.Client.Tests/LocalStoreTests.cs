@@ -213,6 +213,147 @@ public sealed class LocalStoreTests : IDisposable
         Assert.Null(await GetCopyAsync(EntityTypes.TodoItem, itemId));
     }
 
+    [Fact]
+    public async Task PageApplied_ListAndTwoItems_ServerStateAndCursorTwelve()
+    {
+        var listId = Guid.CreateVersion7();
+        var doneItemId = Guid.CreateVersion7();
+        var openItemId = Guid.CreateVersion7();
+        var doneAt = new DateTimeOffset(2026, 1, 15, 10, 30, 0, TimeSpan.Zero);
+        var doneBy = Guid.CreateVersion7();
+
+        await _store.ApplyPullAsync(Page(12,
+            Change(10, EntityTypes.TodoList, listId, new { id = listId, name = "Groceries", kind = TodoListKind.Shopping }),
+            Change(11, EntityTypes.TodoItem, doneItemId, new { id = doneItemId, listId, title = "Milk", isDone = true, doneAt, doneBy }),
+            Change(12, EntityTypes.TodoItem, openItemId, new { id = openItemId, listId, title = "Bread", isDone = false })));
+
+        var list = await GetListAsync(listId);
+        Assert.NotNull(list);
+        Assert.Equal("Groceries", list!.Name);
+        var done = await GetItemAsync(doneItemId);
+        Assert.NotNull(done);
+        Assert.Equal("Milk", done!.Title);
+        Assert.True(done.IsDone);
+        Assert.NotNull(done.DoneAt);
+        Assert.Equal(doneAt, done.DoneAt!.Value);
+        Assert.NotNull(done.DoneBy);
+        Assert.Equal(doneBy, done.DoneBy!.Value);
+        var open = await GetItemAsync(openItemId);
+        Assert.NotNull(open);
+        Assert.Equal(("Bread", false), (open!.Title, open.IsDone));
+        Assert.Equal(12, await _store.GetCursorAsync());
+        Assert.Empty(await GetOutboxAsync());
+    }
+
+    [Fact]
+    public async Task PulledRename_DoesNotUndoUnsentTick()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Accepted, 5, null)]);
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+
+        await _store.ApplyPullAsync(Page(6,
+            Change(6, EntityTypes.TodoItem, itemId, new { id = itemId, listId, title = "Skimmed Milk", isDone = false })));
+
+        var item = await GetItemAsync(itemId);
+        Assert.Equal("Skimmed Milk", item!.Title);
+        Assert.True(item.IsDone);
+        var entry = Assert.Single(await GetOutboxAsync(itemId));
+        Assert.Equal((ChangeOperation.Upsert, 5L), (entry.Operation, entry.BaseSeq));
+        using var patch = JsonDocument.Parse(entry.PatchJson!);
+        Assert.True(patch.RootElement.GetProperty("isDone").GetBoolean());
+        Assert.Equal(6, (await GetCopyAsync(EntityTypes.TodoItem, itemId))!.Seq);
+    }
+
+    [Fact]
+    public async Task OlderStateArrivesLate_CopyAndRowStayUnchanged()
+    {
+        var listId = Guid.CreateVersion7();
+        var itemId = Guid.CreateVersion7();
+        await SeedItemAsync(listId, itemId, "Milk", seq: 6);
+
+        await _store.ApplyPullAsync(Page(4,
+            Change(4, EntityTypes.TodoItem, itemId, new { id = itemId, listId, title = "Butter", isDone = false })));
+
+        Assert.Equal("Milk", (await GetItemAsync(itemId))!.Title);
+        Assert.Equal(6, (await GetCopyAsync(EntityTypes.TodoItem, itemId))!.Seq);
+    }
+
+    [Fact]
+    public async Task TombstoneWhileTickUnsent_RemovesRowCopyAndEntry()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Accepted, 5, null)]);
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+
+        await _store.ApplyPullAsync(Page(6, Tombstone(6, EntityTypes.TodoItem, itemId)));
+
+        Assert.Null(await GetItemAsync(itemId));
+        Assert.Null(await GetCopyAsync(EntityTypes.TodoItem, itemId));
+        Assert.Empty(await GetOutboxAsync(itemId));
+    }
+
+    [Fact]
+    public async Task MalformedPullChanges_AreSkippedAndCursorAdvances()
+    {
+        var listId = Guid.CreateVersion7();
+        var goodItemId = Guid.CreateVersion7();
+        var missingStateId = Guid.CreateVersion7();
+        var unreadableId = Guid.CreateVersion7();
+
+        await _store.ApplyPullAsync(Page(30,
+            Change(27, EntityTypes.Person, Guid.CreateVersion7(), new { id = Guid.CreateVersion7() }),
+            new ServerChange(28, EntityTypes.TodoItem, missingStateId, IsDeleted: false, Entity: null),
+            Change(29, EntityTypes.TodoItem, unreadableId, 42),
+            Change(30, EntityTypes.TodoItem, goodItemId, new { id = goodItemId, listId, title = "Milk", isDone = false })));
+
+        Assert.NotNull(await GetItemAsync(goodItemId));
+        Assert.Null(await GetItemAsync(missingStateId));
+        Assert.Null(await GetItemAsync(unreadableId));
+        Assert.Equal(30, await _store.GetCursorAsync());
+    }
+
+    [Fact]
+    public async Task PullStateWithAnotherId_IsSkippedAndCursorAdvances()
+    {
+        var listId = Guid.CreateVersion7();
+        var idA = Guid.CreateVersion7();
+        var idB = Guid.CreateVersion7();
+        await SeedItemAsync(listId, idA, "Milk", seq: 6);
+        await SeedItemAsync(listId, idB, "Bread", seq: 6);
+
+        await _store.ApplyPullAsync(Page(10,
+            Change(10, EntityTypes.TodoItem, idA, new { id = idB, listId, title = "Butter", isDone = false })));
+
+        Assert.Equal("Milk", (await GetItemAsync(idA))!.Title);
+        Assert.Equal("Bread", (await GetItemAsync(idB))!.Title);
+        Assert.Equal(6, (await GetCopyAsync(EntityTypes.TodoItem, idA))!.Seq);
+        Assert.Equal(6, (await GetCopyAsync(EntityTypes.TodoItem, idB))!.Seq);
+        Assert.Equal(10, await _store.GetCursorAsync());
+    }
+
+    [Fact]
+    public async Task LowerCursor_DoesNotMoveCursorBack()
+    {
+        await _store.ApplyPullAsync(Page(12));
+        await _store.ApplyPullAsync(Page(5));
+
+        Assert.Equal(12, await _store.GetCursorAsync());
+    }
+
+    private static ServerChange Change<T>(long seq, string entityType, Guid entityId, T state) =>
+        new(seq, entityType, entityId, false, JsonSerializer.SerializeToElement(state, WebJson));
+
+    private static ServerChange Tombstone(long seq, string entityType, Guid entityId) =>
+        new(seq, entityType, entityId, true, null);
+
+    private static PullResponse Page(long cursor, params ServerChange[] changes) =>
+        new(changes, cursor, cursor, HasMore: false, ResyncRequired: false);
+
     /// <summary>Simulates the state the server already confirmed: a visible row and a server copy at <paramref name="seq"/>.</summary>
     private async Task SeedItemAsync(Guid listId, Guid itemId, string title, long seq)
     {
