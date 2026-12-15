@@ -82,6 +82,66 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
         await WriteDeleteAsync(db, EntityTypes.TodoList, listId);
     });
 
+    public async Task<IReadOnlyList<ClientChange>> GetPendingAsync(int max)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await using var db = dbFactory();
+            await EnsureCreatedAsync(db);
+            var entries = await db.Outbox.OrderBy(o => o.Position).Take(max).ToListAsync();
+            return [.. entries.Select(ToClientChange)];
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public Task ApplyPushResultsAsync(IReadOnlyList<ChangeResult> results) => TransactAsync(async db =>
+    {
+        foreach (var result in results)
+        {
+            var entry = await db.Outbox.SingleOrDefaultAsync(o => o.ChangeId == result.ChangeId);
+            if (entry is null) continue; // a result for an unknown ChangeId changes nothing
+
+            if (result.Status == ChangeResultStatus.Rejected)
+            {
+                db.Outbox.Remove(entry);
+                await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
+                continue;
+            }
+
+            if (result.Seq is not { } seq) // accepted or merged without a Seq: the entry leaves, the copy stays
+            {
+                db.Outbox.Remove(entry);
+                continue;
+            }
+
+            var copy = await FindCopyAsync(db, entry.EntityType, entry.EntityId);
+            if (entry.Operation == ChangeOperation.Delete)
+            {
+                if (copy is not null) db.ServerCopies.Remove(copy);
+                db.Outbox.Remove(entry);
+                await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
+                continue;
+            }
+
+            var entity = BuildEntity(entry.EntityType, entry.EntityId, copy, [entry])!;
+            entity.Seq = seq;
+            var json = entity switch
+            {
+                TodoList list => JsonSerializer.Serialize(list, JsonOptions),
+                TodoItem item => JsonSerializer.Serialize(item, JsonOptions),
+                _ => throw new NotSupportedException($"Unsupported entity type: {entry.EntityType}"),
+            };
+            if (copy is null) db.ServerCopies.Add(new ServerCopy { EntityType = entry.EntityType, EntityId = entry.EntityId, Seq = seq, Json = json });
+            else { copy.Seq = seq; copy.Json = json; }
+            db.Outbox.Remove(entry);
+            await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
+        }
+    });
+
     private async Task TransactAsync(Func<LocalDbContext, Task> write)
     {
         await _gate.WaitAsync();
@@ -133,6 +193,18 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
 
     private static Task<ServerCopy?> FindCopyAsync(LocalDbContext db, string entityType, Guid entityId) =>
         db.ServerCopies.SingleOrDefaultAsync(c => c.EntityType == entityType && c.EntityId == entityId);
+
+    private static ClientChange ToClientChange(PendingChange entry) => new(
+        entry.ChangeId,
+        entry.EntityType,
+        entry.EntityId,
+        entry.Operation,
+        OwnedElement(entry.PatchJson),
+        entry.BaseSeq,
+        entry.CreatedAt);
+
+    private static JsonElement? OwnedElement(string? patchJson) =>
+        patchJson is null ? null : JsonSerializer.Deserialize<JsonElement>(patchJson);
 
     private async Task RebuildAsync(LocalDbContext db, string entityType, Guid entityId)
     {

@@ -30,10 +30,10 @@
 
 ## 3. Outbox and push results
 
-- [ ] 3.1 `GetPendingAsync(max)`: outbox entries as `ClientChange`, ordered by `Position`. `ApplyPushResultsAsync`:
+- [x] 3.1 `GetPendingAsync(max)`: outbox entries as `ClientChange`, ordered by `Position`. `ApplyPushResultsAsync`:
   `Accepted`/`Merged` with `Seq` → into the server copy, entry removed; accepted delete → copy removed; without `Seq` →
   entry removed; `Rejected` → entry removed, row rebuilt; unknown `ChangeId` ignored (decision 5).
-- [ ] 3.2 Tests: creation and tick in the same millisecond come out in order; creation accepted with `Seq` 5 → outbox
+- [x] 3.2 Tests: creation and tick in the same millisecond come out in order; creation accepted with `Seq` 5 → outbox
   empty, copy `Seq` 5, row unchanged; tick rejected → row as in the copy; creation without copy rejected → row
   removed; result for an unknown `ChangeId` changes nothing. Check: client tests pass.
 

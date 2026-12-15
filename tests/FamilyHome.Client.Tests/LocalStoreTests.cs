@@ -122,6 +122,97 @@ public sealed class LocalStoreTests : IDisposable
         Assert.Equal(1, fired);
     }
 
+    [Fact]
+    public async Task GetPending_ReturnsCreationBeforeTheTickWrittenInSameMillisecond()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+
+        var pending = (await _store.GetPendingAsync(10)).Where(c => c.EntityId == itemId).ToList();
+
+        Assert.Equal(2, pending.Count);
+        Assert.True(pending[0].Patch!.Value.TryGetProperty("title", out _));
+        Assert.True(pending[1].Patch!.Value.TryGetProperty("isDone", out _));
+    }
+
+    [Fact]
+    public async Task CreationAccepted_OutboxEmptyCopyAtSeqRowUnchanged()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Accepted, 5, null)]);
+
+        Assert.Empty(await GetOutboxAsync(itemId));
+        Assert.Equal(5, (await GetCopyAsync(EntityTypes.TodoItem, itemId))!.Seq);
+        var item = await GetItemAsync(itemId);
+        Assert.Equal(("Milk", false), (item!.Title, item.IsDone));
+    }
+
+    [Fact]
+    public async Task TickRejected_RowAsInServerCopy()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Accepted, 5, null)]);
+
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+        var tick = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(tick.ChangeId, ChangeResultStatus.Rejected, null, "forbidden")]);
+
+        Assert.Empty(await GetOutboxAsync(itemId));
+        Assert.False((await GetItemAsync(itemId))!.IsDone);
+    }
+
+    [Fact]
+    public async Task CreationRejected_RowRemoved()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Rejected, null, "forbidden")]);
+
+        Assert.Null(await GetItemAsync(itemId));
+        Assert.Empty(await GetOutboxAsync(itemId));
+    }
+
+    [Fact]
+    public async Task AcceptedDelete_RemovesServerCopyAndRow()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Accepted, 5, null)]);
+
+        await _store.DeleteItemAsync(itemId);
+        var delete = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(delete.ChangeId, ChangeResultStatus.Accepted, 6, null)]);
+
+        Assert.Null(await GetCopyAsync(EntityTypes.TodoItem, itemId));
+        Assert.Null(await GetItemAsync(itemId));
+        Assert.Empty(await GetOutboxAsync(itemId));
+    }
+
+    [Fact]
+    public async Task PushResultForUnknownChangeId_ChangesNothing()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var before = (await GetOutboxAsync()).Select(e => e.ChangeId).ToList();
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(Guid.CreateVersion7(), ChangeResultStatus.Accepted, 3, null)]);
+
+        Assert.Equal(before, (await GetOutboxAsync()).Select(e => e.ChangeId).ToList());
+        Assert.NotNull(await GetItemAsync(itemId));
+        Assert.Null(await GetCopyAsync(EntityTypes.TodoItem, itemId));
+    }
+
     /// <summary>Simulates the state the server already confirmed: a visible row and a server copy at <paramref name="seq"/>.</summary>
     private async Task SeedItemAsync(Guid listId, Guid itemId, string title, long seq)
     {
@@ -143,6 +234,13 @@ public sealed class LocalStoreTests : IDisposable
     {
         await using var db = NewContext();
         return await db.TodoItems.FirstOrDefaultAsync(i => i.Id == id, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<ServerCopy?> GetCopyAsync(string entityType, Guid entityId)
+    {
+        await using var db = NewContext();
+        return await db.ServerCopies.FirstOrDefaultAsync(
+            c => c.EntityType == entityType && c.EntityId == entityId, TestContext.Current.CancellationToken);
     }
 
     private async Task<List<PendingChange>> GetOutboxAsync(Guid? entityId = null)
