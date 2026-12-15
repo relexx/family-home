@@ -190,7 +190,7 @@ public interface IPlatformServices
 1. **Lokale Änderung:** Sie wird in die lokale DB geschrieben (die UI aktualisiert sofort) und als `PendingChange` in die **Outbox** gelegt.
 2. **Push:** `POST /api/v1/sync/push` mit den Outbox-Einträgen (`ChangeId`, `EntityType`, `EntityId`, `Operation` = Upsert/Delete, `Patch` als JSON, `BaseSeq`). Der Server prüft die Rechte, wendet die Änderungen in einer Transaktion an, vergibt `Seq` und antwortet pro `ChangeId` mit „angenommen“, „abgelehnt + Grund“ oder „zusammengeführt“. Pushes sind **idempotent** über `ChangeId`.
 3. **Broadcast:** Nach dem Commit sendet der Server per SignalR an alle verbundenen Geräte das Signal `ChangesAvailable(latestSeq)`.
-4. **Pull:** `GET /api/v1/sync/pull?since={seq}&limit=500` liefert alle Änderungen > `since`, gefiltert nach Rechten, inklusive Tombstones für Löschungen. Der Client wendet sie an und speichert den Cursor.
+4. **Pull:** `GET /api/v1/sync/pull` pages through the change log filtered by permissions, with a cursor and tombstones for deletions; see [openspec/specs/sync/spec.md](../openspec/specs/sync/spec.md).
 5. **Erster Start:** Pull ab `since=0` (bzw. ein Snapshot-Endpunkt, falls die Datenmenge wächst).
 
 **Prüfung der Patches auf dem Server:**

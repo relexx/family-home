@@ -37,7 +37,7 @@ public sealed record ChangeResult(Guid ChangeId, ChangeResultStatus Status, long
 
 public sealed record PushResponse(IReadOnlyList<ChangeResult> Results, long LatestSeq);
 
-/// <summary>Eine Änderung vom Server: vollständiger aktueller Zustand der Entität (oder Tombstone).</summary>
+/// <summary>A change from the server: the full current state of the entity, or a tombstone.</summary>
 public sealed record ServerChange(
     long Seq,
     string EntityType,
@@ -45,7 +45,7 @@ public sealed record ServerChange(
     bool IsDeleted,
     JsonElement? Entity);
 
-public sealed record PullResponse(IReadOnlyList<ServerChange> Changes, long LatestSeq, bool HasMore, bool ResyncRequired);
+public sealed record PullResponse(IReadOnlyList<ServerChange> Changes, long LatestSeq, long Cursor, bool HasMore, bool ResyncRequired);
 
 public static class SyncHubMethods
 {
