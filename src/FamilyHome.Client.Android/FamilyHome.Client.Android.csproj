@@ -2,8 +2,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-android</TargetFramework>
-    <!-- Android 13 = API 33 (Spezifikation Kap. 1) -->
-    <SupportedOSPlatformVersion>33</SupportedOSPlatformVersion>
+    <!-- Android 14 = API 34 (docs/SPEZIFIKATION.md ch. 1: the Credential Manager uses the system passkey service) -->
+    <SupportedOSPlatformVersion>34</SupportedOSPlatformVersion>
     <RootNamespace>FamilyHome.Client.Droid</RootNamespace>
     <ApplicationId>app.familyhome</ApplicationId>
     <ApplicationTitle>FamilyHome</ApplicationTitle>
