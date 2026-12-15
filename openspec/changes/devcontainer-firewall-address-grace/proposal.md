@@ -25,8 +25,8 @@ connection is refused until a later refresh happens to resolve it. The container
 None.
 
 ### Modified Capabilities
-- `dev-environment`: requirement "Firewall refresh keeps the rules": addresses are added with a 24-hour lifetime
-  instead of replacing the list.
+- `dev-environment`: requirement "Firewall refresh keeps the rules" adds addresses instead of replacing the list, and
+  the new requirement "Firewall addresses expire after 24 hours" bounds how long they stay.
 
 ## Out of scope
 
