@@ -2,17 +2,20 @@ using FamilyHome.Server.Data;
 using FamilyHome.Server.Features.Lists;
 using FamilyHome.Shared.Security;
 using FamilyHome.Shared.Sync;
+using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FamilyHome.Server.Sync;
 
-public class SyncService(FamilyHomeDbContext db, IHubContext<SyncHub> hub, TimeProvider time)
+public class SyncService(FamilyHomeDbContext db, IHubContext<SyncHub> hub, TimeProvider time, IOptions<JsonOptions> jsonOptions)
 {
     public const int MaxPullLimit = 500;
     public const int MaxPushChanges = 100;
 
     private static readonly IEntityChangeHandler[] Handlers = [new TodoListChangeHandler(), new TodoItemChangeHandler()];
+    private static readonly IEntityPullReader[] PullReaders = [new TodoListPullReader(), new TodoItemPullReader()];
 
     /// <summary>
     /// Applies the changes of one device in one transaction. Each accepted change gets its own <c>Seq</c> and change
@@ -89,27 +92,55 @@ public class SyncService(FamilyHomeDbContext db, IHubContext<SyncHub> hub, TimeP
 
     private static ChangeResult Rejected(ClientChange change, string reason) => new(change.ChangeId, ChangeResultStatus.Rejected, null, reason);
 
-    /// <summary>Returns all changes after <paramref name="since"/>, filtered by permissions.</summary>
+    /// <summary>
+    /// Returns the current state of the changes after <paramref name="since"/> that the actor may see, filtered by
+    /// <c>PermissionRules</c>. At most <paramref name="limit"/> change-log entries are examined; <see
+    /// cref="PullResponse.Cursor"/> is the highest examined <c>Seq</c>, so a page that ends with filtered entries is
+    /// not fetched again.
+    /// </summary>
     public async Task<PullResponse> PullAsync(Actor actor, long since, int limit, CancellationToken ct)
     {
         limit = Math.Clamp(limit, 1, MaxPullLimit);
 
+        // limit + 1 entries: the extra one answers HasMore, only the first limit are examined
         var entries = await db.ChangeLog
             .Where(c => c.Seq > since)
             .OrderBy(c => c.Seq)
             .Take(limit + 1)
             .ToListAsync(ct);
-
-        // TODO(backlog): S4 – load the current state of each entity, filter it with PermissionRules, put it into
-        // ServerChange.Entity and merge several changes of the same entity; set ResyncRequired when 'since' is older
-        // than the tombstone retention.
         var page = entries.Take(limit).ToList();
-        var changes = page
-            .Select(e => new ServerChange(e.Seq, e.EntityType, e.EntityId, e.IsDelete, null))
-            .ToList();
+
+        var context = new PullContext(db, actor, jsonOptions.Value.SerializerOptions);
+        var changes = await ReadVisibleAsync(context, page, ct);
         var cursor = page.Count > 0 ? page[^1].Seq : since;
 
         return new PullResponse(changes, await LatestSeqAsync(ct), cursor, entries.Count > limit, ResyncRequired: false);
+    }
+
+    private async Task<List<ServerChange>> ReadVisibleAsync(PullContext context, IReadOnlyList<ChangeLogEntry> page, CancellationToken ct)
+    {
+        List<ServerChange> changes = [];
+        foreach (var group in page.GroupBy(e => e.EntityType, StringComparer.Ordinal))
+        {
+            var reader = Array.Find(PullReaders, r => string.Equals(r.EntityType, group.Key, StringComparison.Ordinal));
+            // Types without a reader are skipped; the cursor still advances past their entries
+            if (reader is null) continue;
+            changes.AddRange(await reader.ReadAsync(context, group.ToList(), ct));
+        }
+        return MergeByEntity(changes);
+    }
+
+    /// <summary>Several entries of one entity in one page become one change at the position of the highest <c>Seq</c>.</summary>
+    private static List<ServerChange> MergeByEntity(List<ServerChange> changes)
+    {
+        Dictionary<(string EntityType, Guid EntityId), ServerChange> merged = [];
+        foreach (var change in changes)
+        {
+            var key = (change.EntityType, change.EntityId);
+            if (!merged.TryGetValue(key, out var existing) || change.Seq > existing.Seq)
+                merged[key] = change;
+        }
+        return [.. merged.Values.OrderBy(c => c.Seq)];
     }
 
     private async Task<long> LatestSeqAsync(CancellationToken ct) =>
