@@ -70,6 +70,17 @@ A pull request SHALL be mergeable only when its branch is up to date with `main`
 - **WHEN** `main` has moved since the last check run
 - **THEN** the branch must be updated before merging
 
+### Requirement: Reviews while there is a single maintainer
+No approving review SHALL be required while the project has a single maintainer: the required checks and the owner's merge are the control. When a second maintainer joins, a review by a code owner SHALL become required. An approval SHALL be dismissed when new commits are pushed to the pull request.
+
+#### Scenario: Single maintainer
+- **WHEN** a pull request has no approving review and every required check is green
+- **THEN** it can be merged
+
+#### Scenario: Push after an approval
+- **WHEN** a pull request was approved and a new commit is pushed
+- **THEN** the approval is dismissed
+
 ### Requirement: Squash merge with signed, linear history
 Pull requests SHALL be merged only by squash merge, so that `main` has a linear history. The squash commit takes the PR title as its header, and GitHub signs it. Commits on `main` SHALL be signed.
 
@@ -188,6 +199,10 @@ Every change SHALL pass these checks: .NET analyzers with warnings as errors (se
 #### Scenario: Endpoint without authorization
 - **WHEN** a new endpoint does not require authorization and is not in the public allow list
 - **THEN** the endpoint inventory test fails
+
+#### Scenario: Security test fails
+- **WHEN** a change breaks the permission matrix (`docs/SPEZIFIKATION.md` 5.2), the certificate validation (foreign CA, expired, revoked) or the protection against forged certificate headers
+- **THEN** the security tests fail (`FamilyHome.Server.Tests`, `PermissionRulesTests` in `FamilyHome.Shared.Tests`)
 
 #### Scenario: Container image vulnerability
 - **WHEN** the server image has a High or Critical vulnerability with a fix available
