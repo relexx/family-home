@@ -14,7 +14,7 @@
 - [ ] New behaviour has tests (security logic: positive and negative)
 - [ ] Documentation updated where needed, and no more
 
-## Security Gate (docs/SICHERHEIT.md ch. 7)
+## Security Gate (openspec/specs/contribution-workflow/spec.md)
 
 - [ ] `scripts/security-gate.sh` green (full run in the DevContainer)
 - [ ] No new secrets, tokens or real personal data in the diff or in test data

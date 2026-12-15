@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Security Gate (docs/SICHERHEIT.md Kap. 7) – muss vor jedem PR grün sein. Die CI führt dieselben Prüfungen aus.
+# Security Gate (openspec/specs/contribution-workflow/spec.md) – must be green before every PR. The CI runs the same checks.
 #
 #   scripts/security-gate.sh          alle Prüfungen
 #   scripts/security-gate.sh --quick  nur .NET (Build mit Analyzern, Format, Tests, Audit) – ohne Scanner

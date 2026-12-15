@@ -1,6 +1,6 @@
 name: Security Lint
 
-# Teil des Security Gates (docs/SICHERHEIT.md Kap. 7.2). Versionen synchron mit scripts/security-gate.sh halten.
+# Part of the Security Gate (openspec/specs/contribution-workflow/spec.md). Keep versions in sync with scripts/security-gate.sh.
 on:
   pull_request:
   push:

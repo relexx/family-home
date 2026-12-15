@@ -16,15 +16,15 @@
 
 ## 3. Spec instead of SICHERHEIT.md ch. 7 and the ruleset bullet
 
-- [ ] 3.1 `docs/SICHERHEIT.md`: replace ch. 7 (7, 7.1, 7.2) with a short English paragraph linking `openspec/specs/contribution-workflow/spec.md`. Replace the bullet "Ruleset „main schützen“" in 6.1 with a link to the same spec. The other bullets of 6.1 stay unchanged.
-- [ ] 3.2 Repoint every reference to `SICHERHEIT.md` ch. 7 / Kap. 7 / 7.1 / 7.2 at the spec:
+- [x] 3.1 `docs/SICHERHEIT.md`: replace ch. 7 (7, 7.1, 7.2) with a short English paragraph linking `openspec/specs/contribution-workflow/spec.md`. Replace the bullet "Ruleset „main schützen“" in 6.1 with a link to the same spec. The other bullets of 6.1 stay unchanged. Done: ch. 7 is now a heading plus one English paragraph linking the spec; the 6.1 ruleset bullet is now a single link.
+- [x] 3.2 Repoint every reference to `SICHERHEIT.md` ch. 7 / Kap. 7 / 7.1 / 7.2 at the spec:
   - `AGENTS.md`, `docs/SICHERHEIT.md` (lines 25 and 97, and the `ci.yml` row of the workflow table), `docs/THREAT-MODEL.md`;
   - `.github/pull_request_template.md`, `.github/workflows/security-lint.yml`;
   - `scripts/security-gate.sh`, `.semgrep/familyhome.yml`, `.editorconfig`, `Directory.Build.props`;
   - `src/FamilyHome.Server/Api/DeviceEndpoints.cs`, `tests/FamilyHome.Server.Tests/EndpointSecurityTests.cs`.
-  Translate each German comment line you touch, nothing else.
-- [ ] 3.3 `CONTRIBUTING.md`: link the spec in "How to contribute", step 2.
-- [ ] 3.4 Check: `grep -rnE "SICHERHEIT(\.md)?,? ?(ch\.|Kap\.) ?7" --include=*.md --include=*.sh --include=*.yml --include=*.yaml --include=*.cs --include=*.props --include=.editorconfig . | grep -v openspec/changes` finds nothing. References inside `docs/SICHERHEIT.md` omit the file name, so also run `grep -nE "(Kap\.|ch\.) ?7" docs/SICHERHEIT.md`: it finds nothing outside the heading of the ch. 7 stub. `openspec validate --all --strict` passes.
+  Translate each German comment line you touch, nothing else. Done: every listed location now links the spec and the German comment lines touched were translated. Clarification: `docs/SICHERHEIT.md` line 5 was not in the list but holds a "Kap. 7" reference that check 3.4 catches, so it is repointed too; `docs/SPEZIFIKATION.md` line 211 "(Kap. 7)" is a self-reference to SPEZIFIKATION's own chapter and stays.
+- [x] 3.3 `CONTRIBUTING.md`: link the spec in "How to contribute", step 2. Done: step 2 now links the spec.
+- [x] 3.4 Check: `grep -rnE "SICHERHEIT(\.md)?,? ?(ch\.|Kap\.) ?7" --include=*.md --include=*.sh --include=*.yml --include=*.yaml --include=*.cs --include=*.props --include=.editorconfig . | grep -v openspec/changes` finds nothing. References inside `docs/SICHERHEIT.md` omit the file name, so also run `grep -nE "(Kap\.|ch\.) ?7" docs/SICHERHEIT.md`: it finds nothing outside the heading of the ch. 7 stub. `openspec validate --all --strict` passes. Done: both greps find nothing (the only other "Kap. 7" in the repo is the self-reference in `docs/SPEZIFIKATION.md` line 211); validate passes (2 passed, 0 failed).
 
 ## 4. Finish
 

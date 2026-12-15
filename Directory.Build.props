@@ -17,7 +17,7 @@
     <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 
-  <!-- Security Gate: statische Analyse (docs/SICHERHEIT.md Kap. 7.2). Schweregrade in .editorconfig -->
+  <!-- Security Gate: static analysis (openspec/specs/contribution-workflow/spec.md). Severity levels in .editorconfig -->
   <PropertyGroup>
     <AnalysisLevel>latest</AnalysisLevel>
     <AnalysisMode>Default</AnalysisMode>

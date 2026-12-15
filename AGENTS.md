@@ -99,7 +99,7 @@ Security and being up to date take precedence over convenience. When in doubt, a
 - Mark security-relevant changes (auth, permissions, crypto, pipeline, deployment) as such in the PR.
 - Work on feature branches with a PR; never push to `main` directly. An agent merges a pull request only when the owner has told it to merge that specific pull request and every required check is green; otherwise only the owner merges (see [openspec/specs/contribution-workflow/spec.md](openspec/specs/contribution-workflow/spec.md)). Commits with `-s` (DCO), see "Commits and branches".
 
-## Security Gate – required before every PR (docs/SICHERHEIT.md ch. 7)
+## Security Gate – required before every PR (openspec/specs/contribution-workflow/spec.md)
 1. `scripts/security-gate.sh` must be green. Fix findings, do not suppress them. A suppression (`#pragma`,
    `.editorconfig`, Semgrep/zizmor ignore) only with a reason in the code and in the PR.
 2. For architecture or interface changes: update `docs/THREAT-MODEL.md`, check the ASVS/MASVS items of the PR
