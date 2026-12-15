@@ -4,11 +4,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyHome.Client.Data;
 
-/// <summary>Lokale Offline-Kopie der Familiendaten plus Outbox (Spezifikation 4.2).</summary>
+/// <summary>Local offline copy of the family data, the server copies and the outbox (docs/SPEZIFIKATION.md 4.2).</summary>
 public class LocalDbContext : DbContext
 {
     public static string DatabasePath { get; set; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamilyHome", "familyhome.db");
+
+    public LocalDbContext()
+    {
+    }
+
+    public LocalDbContext(DbContextOptions<LocalDbContext> options) : base(options)
+    {
+    }
 
     public DbSet<Person> People => Set<Person>();
     public DbSet<CalendarInfo> Calendars => Set<CalendarInfo>();
@@ -23,10 +31,12 @@ public class LocalDbContext : DbContext
     public DbSet<PurchaseHistory> PurchaseHistory => Set<PurchaseHistory>();
 
     public DbSet<PendingChange> Outbox => Set<PendingChange>();
+    public DbSet<ServerCopy> ServerCopies => Set<ServerCopy>();
     public DbSet<SyncState> SyncState => Set<SyncState>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
+        if (options.IsConfigured) return;
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         options.UseSqlite($"Data Source={DatabasePath}");
     }
@@ -36,19 +46,23 @@ public class LocalDbContext : DbContext
         foreach (var type in b.Model.GetEntityTypes().Where(t => typeof(EntityBase).IsAssignableFrom(t.ClrType)))
             b.Entity(type.ClrType).Ignore(nameof(EntityBase.IsDeleted));
 
-        // SQLite kann DateTimeOffset nicht sortieren/vergleichen → als UTC-Ticks speichern
+        // SQLite cannot sort or compare DateTimeOffset, so the event times are stored as UTC ticks
         b.Entity<CalendarEvent>().Property(e => e.StartUtc).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
         b.Entity<CalendarEvent>().Property(e => e.EndUtc).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
         b.Entity<CalendarEvent>().HasIndex(e => e.StartUtc);
 
-        b.Entity<PendingChange>().HasKey(c => c.ChangeId);
+        b.Entity<PendingChange>().HasKey(c => c.Position);
+        b.Entity<PendingChange>().HasIndex(c => c.ChangeId).IsUnique();
+        b.Entity<ServerCopy>().HasKey(c => new { c.EntityType, c.EntityId });
         b.Entity<SyncState>().HasKey(s => s.Id);
     }
 }
 
-/// <summary>Ein noch nicht vom Server bestätigter Outbox-Eintrag.</summary>
+/// <summary>An outbox entry the server has not confirmed yet.</summary>
 public class PendingChange
 {
+    /// <summary>The write order in the outbox; the push takes the entries in this order.</summary>
+    public long Position { get; set; }
     public Guid ChangeId { get; set; } = Guid.CreateVersion7();
     public string EntityType { get; set; } = "";
     public Guid EntityId { get; set; }
@@ -63,6 +77,8 @@ public class PendingChange
 public class SyncState
 {
     public int Id { get; set; } = 1;
+
+    /// <summary>The pull cursor: the highest Seq the device has applied; it never moves backwards.</summary>
     public long LastPulledSeq { get; set; }
     public DateTimeOffset? LastSyncAt { get; set; }
 }

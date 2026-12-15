@@ -2,11 +2,11 @@
 
 ## 1. Schema and client test project
 
-- [ ] 1.1 `LocalDbContext.cs`: add a constructor with `DbContextOptions<LocalDbContext>` and configure the file path in
+- [x] 1.1 `LocalDbContext.cs`: add a constructor with `DbContextOptions<LocalDbContext>` and configure the file path in
   `OnConfiguring` only when no options are set. `PendingChange` gets `long Position` as auto-increment primary key;
   `ChangeId` gets a unique index (design.md, decision 4). Add `ServerCopy` in `Data/ServerCopy.cs` (`EntityType`,
   `EntityId` as composite key, `Seq`, `Json`) and its `DbSet`. Translate the German comments in the file.
-- [ ] 1.2 Create `tests/FamilyHome.Client.Tests` like `tests/FamilyHome.Server.Tests` (xUnit v3, Microsoft.Testing.Platform,
+- [x] 1.2 Create `tests/FamilyHome.Client.Tests` like `tests/FamilyHome.Server.Tests` (xUnit v3, Microsoft.Testing.Platform,
   no new packages), referencing the client project; run `dotnet restore` so that its `packages.lock.json` exists. Add
   it to `FamilyHome.slnx`, to `PROJECTS` and `TESTS` in `scripts/security-gate.sh`, and to the `PROJECTS` list and
   the test step in `.github/workflows/ci.yml` (translate the German step name and comment you touch). First test:
