@@ -40,6 +40,11 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # The SDK stays on the current LTS (.NET 10) like the packages above. Without this, Dependabot proposes only the
+      # next major version and never the feature or patch updates of .NET 10, which carry the runtime security fixes.
+      - dependency-name: "dotnet-sdk"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
