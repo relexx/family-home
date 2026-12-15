@@ -97,7 +97,7 @@ Security and being up to date take precedence over convenience. When in doubt, a
   `persist-credentials: false`.
 - No telemetry or tracking SDKs, no cleartext HTTP except localhost.
 - Mark security-relevant changes (auth, permissions, crypto, pipeline, deployment) as such in the PR.
-- Work on feature branches with a PR; never push to `main` directly. Commits with `-s` (DCO), see "Commits and branches".
+- Work on feature branches with a PR; never push to `main` directly. An agent merges a pull request only when the owner has told it to merge that specific pull request and every required check is green; otherwise only the owner merges (see [openspec/specs/contribution-workflow/spec.md](openspec/specs/contribution-workflow/spec.md)). Commits with `-s` (DCO), see "Commits and branches".
 
 ## Security Gate – required before every PR (docs/SICHERHEIT.md ch. 7)
 1. `scripts/security-gate.sh` must be green. Fix findings, do not suppress them. A suppression (`#pragma`,

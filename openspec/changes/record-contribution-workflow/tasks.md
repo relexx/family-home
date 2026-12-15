@@ -9,10 +9,10 @@
 
 ## 2. Merge rule
 
-- [ ] 2.1 `openspec/config.yaml`, `context`: replace "Agents never merge." with the rule from the spec (only on the owner's instruction for that PR, all required checks green).
-- [ ] 2.2 `docs/GUIDELINES.md`: section 6 "squash-merged by the owner" and section 7 "An agent never merges". State the same rule there and link the spec.
-- [ ] 2.3 `AGENTS.md`: add the rule to "Security (zero trust)" next to "never push to `main` directly".
-- [ ] 2.4 Check: `grep -rn -i "never merge" AGENTS.md docs/ openspec/config.yaml CONTRIBUTING.md` finds nothing, and `openspec instructions proposal --change record-contribution-workflow --json` shows the new rule in its `context`.
+- [x] 2.1 `openspec/config.yaml`, `context`: replace "Agents never merge." with the rule from the spec (only on the owner's instruction for that PR, all required checks green). Done: the context now states the rule and links the spec.
+- [x] 2.2 `docs/GUIDELINES.md`: section 6 "squash-merged by the owner" and section 7 "An agent never merges". State the same rule there and link the spec. Done: section 6 and section 7 now state the rule and link `../openspec/specs/contribution-workflow/spec.md`.
+- [x] 2.3 `AGENTS.md`: add the rule to "Security (zero trust)" next to "never push to `main` directly". Done: added to the "Work on feature branches" bullet with a link to the spec.
+- [x] 2.4 Check: `grep -rn -i "never merge" AGENTS.md docs/ openspec/config.yaml CONTRIBUTING.md` finds nothing, and `openspec instructions proposal --change record-contribution-workflow --json` shows the new rule in its `context`. Result: grep finds nothing; the instructions context shows the new rule.
 
 ## 3. Spec instead of SICHERHEIT.md ch. 7 and the ruleset bullet
 
