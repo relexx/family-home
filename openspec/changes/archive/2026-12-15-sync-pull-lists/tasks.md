@@ -57,12 +57,18 @@
 
 ## 4. Finish
 
-- [ ] 4.1 `scripts/security-gate.sh` is green (full run in the DevContainer); `openspec validate --all --strict`
+- [x] 4.1 `scripts/security-gate.sh` is green (full run in the DevContainer); `openspec validate --all --strict`
   passes.
-- [ ] 4.2 Documentation per docs/GUIDELINES.md section 5: groups 3; no ADR (no lasting architectural decision beyond
+  → done: full gate green (all 11 steps, Release build with analyzers, tests, scanners); `openspec validate --all
+  --strict`: 5 passed, 0 failed (re-checked after the archive).
+- [x] 4.2 Documentation per docs/GUIDELINES.md section 5: groups 3; no ADR (no lasting architectural decision beyond
   the spec).
-- [ ] 4.3 Write the PR section "Testing by the owner": before merging optional (read the pull tests); after merging
+  → done: group 3 updated SPEZIFIKATION, SICHERHEIT, THREAT-MODEL and BACKLOG, translated the touched German text;
+  no ADR needed.
+- [x] 4.3 Write the PR section "Testing by the owner": before merging optional (read the pull tests); after merging
   nothing (no schema change). Mark the PR as security-relevant (`[security]` in the title).
+  → done: PR title `feat(sync): pull lists and items filtered by permissions [security]`; the description carries the
+  section "Testing by the owner" (before merging: optional, read the pull tests; after merging: nothing).
 
 ## Workflow follow-up
 
