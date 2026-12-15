@@ -28,11 +28,11 @@
 
 ## 4. Finish
 
-- [ ] 4.1 `scripts/security-gate.sh` is green, with the full run in the DevContainer. Because two C# files change, the build, `dotnet format` and the tests must pass too.
-- [ ] 4.2 Documentation per docs/GUIDELINES.md section 5: covered by groups 2 and 3; no ADR (design.md).
-- [ ] 4.3 Write the PR section "Testing by the owner":
+- [x] 4.1 `scripts/security-gate.sh` is green, with the full run in the DevContainer. Because two C# files change, the build, `dotnet format` and the tests must pass too. Done: the full gate is green – build 0 warnings, format, tests (45 passed, 7 skipped DatabaseRoleTests), NuGet audit, gitleaks, Semgrep, actionlint, zizmor, hadolint, ShellCheck, npm audit.
+- [x] 4.2 Documentation per docs/GUIDELINES.md section 5: covered by groups 2 and 3; no ADR (design.md). Done: no user-visible behaviour or architecture change, so no ADR is needed.
+- [x] 4.3 Write the PR section "Testing by the owner":
   - Before merging: optional. Read the spec and check that the merge rule says what you want.
-  - After merging: nothing.
+  - After merging: nothing. (Drafted; it goes into the PR description when the PR is opened.)
 
 ## Workflow follow-up
 
