@@ -43,14 +43,17 @@
 
 ## 3. Documentation
 
-- [ ] 3.1 Move `docs/SPEZIFIKATION.md` 4.2 step 4 into the spec (done by this change's delta) and replace the step with
+- [x] 3.1 Move `docs/SPEZIFIKATION.md` 4.2 step 4 into the spec (done by this change's delta) and replace the step with
   one English sentence linking `openspec/specs/sync/spec.md`. Replace the first sentence of the "Sync" bullet in
   `docs/SICHERHEIT.md` 2.3 the same way; the sentence about the device id stays (translated). Check:
   `grep -n "sync/spec.md" docs/SPEZIFIKATION.md docs/SICHERHEIT.md` finds both.
-- [ ] 3.2 `docs/THREAT-MODEL.md` row 12: mark the pull filter as implemented for lists and items (link the spec);
+  → done: both lines found by the grep, in English, linking the spec.
+- [x] 3.2 `docs/THREAT-MODEL.md` row 12: mark the pull filter as implemented for lists and items (link the spec);
   revocation on visibility change stays open. `docs/BACKLOG.md`: append "needs revocations in pull first
   (sync-pull-lists, design decision 5)" to the line of 0267980f, and mark S4 as done when archiving. Check: both lines
   read as described.
+  → done: row 12 status is "partially (pull filter implemented for lists and items …; revocation on visibility change
+  open)"; the 0267980f line carries the note. The S4 marker comes with the archive commit, as the task says.
 
 ## 4. Finish
 

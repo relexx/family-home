@@ -58,7 +58,7 @@ Must be done before real family data is on a real server.
   - dc8b5fd5 Recovery stage 0 (server)
   - b58f64ee App: sign in on a new device; expired certificate
 - 0267980f Visibility `Family | ParentsOnly | Private` for events and lists (also fixes a permission bug for private
-  events)
+  events); needs revocations in pull first (sync-pull-lists, design decision 5)
 - Operation
   - 74a8edc6 Initial EF Core migration; migrations from then on
   - 1dea44df Encrypted off-site backups with a tested restore
