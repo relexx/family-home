@@ -14,8 +14,8 @@ public sealed record RenewRequest(string CsrPem);
 public static class DeviceEndpoints
 {
     /// <summary>
-    /// Endpunkte ohne Gerätezertifikat. Jede Erweiterung dieser Liste ist sicherheitsrelevant
-    /// und wird vom Endpunkt-Inventar-Test erzwungen (docs/SICHERHEIT.md Kap. 7.2).
+    /// Endpoints without a device certificate. Extending this list is security-relevant and is enforced by the
+    /// endpoint inventory test (openspec/specs/contribution-workflow/spec.md).
     /// </summary>
     public static readonly IReadOnlySet<string> PublicRoutes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {

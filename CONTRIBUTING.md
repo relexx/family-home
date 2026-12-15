@@ -35,7 +35,9 @@ commit on `main`.
 
 1. Open an issue or join an existing one. **Never report security vulnerabilities publicly**; follow
    [SECURITY.md](SECURITY.md).
-2. Read [docs/GUIDELINES.md](docs/GUIDELINES.md): structure, code rules and the Definition of Done. New features
+2. Read [docs/GUIDELINES.md](docs/GUIDELINES.md): structure, code rules and the Definition of Done. How a change
+   reaches `main` (commits, pull requests, the protection of `main` and merging) is specified in
+   [openspec/specs/contribution-workflow/spec.md](openspec/specs/contribution-workflow/spec.md). New features
    and changes in behaviour start as an [OpenSpec](https://github.com/Fission-AI/OpenSpec) change in `openspec/changes/`
    ([AGENTS.md](AGENTS.md), "Requirements and changes").
 3. Create a feature branch; every commit gets a sign-off. Signed commits (GPG/SSH) are recommended; `main` gets a

@@ -77,7 +77,7 @@ Existing code moves into this layout when a change touches it anyway; there is n
 
 ## 6. Pull requests and Definition of Done
 
-One task = one branch = one PR, squash-merged by the owner. A PR is done when:
+One task = one branch = one PR, squash-merged by the owner — an agent merges only on the owner's instruction for that PR with every required check green ([contribution-workflow spec](../openspec/specs/contribution-workflow/spec.md)). A PR is done when:
 
 - [ ] it does one thing and stays small (guideline: ≤ 400 changed lines, not counting lock files, generated files and
       `.resx`); larger work is split into PRs that each leave `main` working;
@@ -117,7 +117,7 @@ only about documentation.
 - **An agent stops and asks** when a decision is not covered by the change, when it would have to change files
   outside the change's Impact, when the same check is still red after two attempts, or when a security rule would be
   weakened. It never suppresses findings to get a check green.
-- **An agent never merges**, never force-pushes and never names an AI provider, model or tool in commits, PRs or logs.
+- **An agent merges a pull request only when the owner has told it to merge that specific pull request and every required check is green**; otherwise only the owner merges ([contribution-workflow spec](../openspec/specs/contribution-workflow/spec.md)). An agent never force-pushes and never names an AI provider, model or tool in commits, PRs or logs.
 
 ## 8. Planning
 

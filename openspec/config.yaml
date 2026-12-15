@@ -10,7 +10,7 @@ context: |
   Write every artifact in English.
   Requirements that are not yet in openspec/specs/ are in docs/SPEZIFIKATION.md and docs/SICHERHEIT.md. When a change
   touches such a chapter, it moves the affected requirements into a spec delta and replaces them in the chapter with a link.
-  One maintainer (the owner) approves proposals and merges PRs. Agents never merge.
+  One maintainer (the owner) approves proposals and merges PRs. An agent merges a pull request only when the owner has told it to merge that specific pull request and every required check is green; otherwise only the owner merges (openspec/specs/contribution-workflow/spec.md).
 
 rules:
   proposal:

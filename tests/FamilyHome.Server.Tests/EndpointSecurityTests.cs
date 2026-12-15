@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyHome.Server.Tests;
 
-/// <summary>Security Gate (docs/SICHERHEIT.md Kap. 7.2): Endpunkt-Inventar und Schutz vor gefälschten Zertifikat-Headern.</summary>
+/// <summary>Security Gate (openspec/specs/contribution-workflow/spec.md): endpoint inventory and protection against forged certificate headers.</summary>
 public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFixture<TestServerFactory>
 {
     [Fact]

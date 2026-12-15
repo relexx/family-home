@@ -1,4 +1,4 @@
-# Projektspezifische Semgrep-Regeln (Security Gate, docs/SICHERHEIT.md Kap. 7.2)
+# Project-specific Semgrep rules (Security Gate, openspec/specs/contribution-workflow/spec.md)
 rules:
   - id: familyhome-endpoint-allow-anonymous
     languages: [csharp]

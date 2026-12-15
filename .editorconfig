@@ -16,7 +16,7 @@ csharp_style_namespace_declarations = file_scoped:warning
 csharp_style_var_for_built_in_types = true:suggestion
 dotnet_style_prefer_collection_expression = true:suggestion
 
-# --- Security Gate (docs/SICHERHEIT.md Kap. 7.2) ---
+# --- Security Gate (openspec/specs/contribution-workflow/spec.md) ---
 [*.cs]
 # Alle Sicherheitsregeln der .NET-Analyzer sind Fehler
 dotnet_analyzer_diagnostic.category-Security.severity = error

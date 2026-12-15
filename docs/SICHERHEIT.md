@@ -2,7 +2,7 @@
 
 Stand: 2026-12-03 · Status: **Entwurf zur Review** · ergänzt [SPEZIFIKATION.md](SPEZIFIKATION.md) (Kap. 5)
 
-Leitlinie: **Zero Trust.** Kein Netz, kein Gerät und keine Komponente gilt als vertrauenswürdig, nur weil sie „drinnen“ ist. Jede Anfrage wird mit Gerät, Person und Recht geprüft. Alles wird automatisch aktuell gehalten, und jede Änderung durchläuft das **Security Gate** (Kap. 7), bevor sie auf Server oder Geräte gelangt.
+Leitlinie: **Zero Trust.** Kein Netz, kein Gerät und keine Komponente gilt als vertrauenswürdig, nur weil sie „drinnen“ ist. Jede Anfrage wird mit Gerät, Person und Recht geprüft. Alles wird automatisch aktuell gehalten, und jede Änderung durchläuft das **Security Gate** ([openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)), bevor sie auf Server oder Geräte gelangt.
 
 **Betriebsmodell:** FamilyHome ist **Open Source (Apache-2.0)**. Jede Familie betreibt **ihren eigenen Server** (eine Familie pro Server) aus dem offiziellen, signierten Docker-Image. Die App ist kostenlos (Play Store, GitHub Releases), freiwillig unterstützt per Patreon. Ein zentrales Hosting gibt es in Version 1 nicht.
 
@@ -22,7 +22,7 @@ Das hat zwei Folgen für die Sicherheit:
 
 **Bewusst nicht im Scope:** Ende-zu-Ende-Verschlüsselung gegenüber dem eigenen Server. Der Server muss die Daten lesen können, um mit CalDAV zu synchronisieren. Er gehört der Familie selbst. Besonders sensible Felder werden zusätzlich auf Feldebene verschlüsselt (Kap. 4). **Restrisiken:** Wer den Server betreibt (meist ein Elternteil, ggf. eine Person mit reinem Admin-Konto), kann technisch auch private Listen und Termine anderer lesen. Ein Admin kann ein Konto über das Zurücksetzen übernehmen. Das lässt sich nicht verhindern, sondern nur erschweren und sichtbar machen (Kap. 2.2). Wer das entsperrte Handy und die Display-PIN einer Person hat, ist für das System diese Person, solange keine starke Biometrie verlangt wird. Ob private Inhalte Ende-zu-Ende verschlüsselt werden, ist ein offener Punkt (SPEZIFIKATION.md Kap. 11).
 
-Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (STRIDE-Tabelle in `docs/THREAT-MODEL.md`, Kap. 7.1).
+Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (STRIDE-Tabelle in `docs/THREAT-MODEL.md`; [openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)).
 
 ---
 
@@ -94,7 +94,7 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
 
 ### 2.3 Autorisierung
 - **Prüfung pro Objekt auf dem Server** mit `PermissionRules`, deny by default. Was die UI ausblendet, ist keine Sicherheitsmaßnahme.
-- **Ein automatischer Test über alle registrierten Endpunkte** stellt sicher, dass jeder Endpunkt Autorisierung verlangt. Ausnahmen stehen auf einer kleinen, explizit gepflegten Liste (Kap. 7.2).
+- **Ein automatischer Test über alle registrierten Endpunkte** stellt sicher, dass jeder Endpunkt Autorisierung verlangt. Ausnahmen stehen auf einer kleinen, explizit gepflegten Liste ([openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)).
 - **Getrennte DB-Rollen:** `familyhome_migrator` (Eigentümer des Schemas, DDL) und `familyhome_app` (nur DML, kein Owner). Ein Init-Skript des DB-Containers legt beide an. Das Schema legt der Einmal-Befehl `migrate` mit der Migrator-Verbindung an; er läuft in Compose vor jedem Serverstart. Der Server selbst kennt das Migrator-Passwort nicht. Es gibt eine Familie pro Server, deshalb ist keine Mandantentrennung nötig.
 - **Manipulationsschutz des Audit-Logs:** `familyhome_app` darf `AuditLog` nicht ändern, löschen oder leeren. Einträge schreibt nur der Dienst `AuditTrail`; er verkettet sie per HMAC-SHA256. Der Schlüssel liegt mit Data Protection verschlüsselt in der DB, sodass jemand mit reinem DB-Zugriff (Backup, Migrator, Owner) keine gültige Kette nachrechnen kann. `verify-audit` prüft die Kette. Grenze: Das Abschneiden der neuesten Einträge samt Zurücksetzen des Kopfes erkennt nur ein externer Anker (offen).
 - **Audit-Log** (nur anhängen): Beitritte, Geräte, Rollen, Rechteverweigerungen, Step-ups, Wiederherstellungen, Quellen-Änderungen, Exporte und das Öffnen der Notfallkarte. Es enthält nur IDs und die Aktion, **keine Inhalte** (keine Titel privater Listen). Alle Admins sehen es in der App und werden bei kritischen Ereignissen benachrichtigt; löschen kann es in der App niemand. Die Aufbewahrungsdauer legt die Sicherheitsrichtlinie fest.
@@ -206,13 +206,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 
 ### 6.1 Repository-Einstellungen
 - **Öffentliches Repo** (Apache-2.0). Beiträge mit **DCO** (`Signed-off-by`) statt CLA.
-- **Ruleset „main schützen“** (aktiv):
-  - PR-Pflicht, alle Pflicht-Checks aus 6.2, Branch muss aktuell sein;
-  - signierte Commits, linearer Verlauf, **nur Squash-Merge** (GitHub signiert den Squash-Commit);
-  - kein Force-Push, kein Löschen;
-  - no required review while there is a single maintainer: the required checks and the owner's merge are the control; a CODEOWNER review becomes required with a second maintainer;
-  - gelöste Threads, Reviews verfallen bei neuen Pushes;
-  - repo admins may bypass the ruleset **only through a PR**. Direkte Pushes bleiben gesperrt.
+- **Ruleset „main schützen“** (branch protection for `main`): the required checks, the merge rules and who merges are specified in [openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md).
 - **Secret Scanning + Push Protection**, **Dependabot Alerts + Security Updates**, **Private Vulnerability Reporting** (`SECURITY.md`), **OpenSSF Scorecard** öffentlich.
 - **Actions-Härtung:**
   - Actions auf Commit-SHA gepinnt;
@@ -227,7 +221,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 
 | Workflow | Auslöser | Inhalt |
 |---|---|---|
-| `ci.yml` | PR, Push | Restore im Locked Mode, Build mit **Analyzern als Fehler** (Kap. 7.2), Format, Tests inkl. Sicherheitstests, NuGet-Audit, Android-APK |
+| `ci.yml` | PR, Push | Restore im Locked Mode, Build mit **Analyzern als Fehler** ([openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)), Format, Tests inkl. Sicherheitstests, NuGet-Audit, Android-APK |
 | `security-lint.yml` | PR, Push, wöchentlich | **gitleaks** (Secrets, gesamter Verlauf), **Semgrep** (C#-, Secrets-, Dockerfile- und Actions-Regeln), **zizmor** + **actionlint** (Workflows), **hadolint** (Dockerfiles), **ShellCheck** (Skripte); SARIF ins Security-Tab |
 | `dco.yml` | PR | Jeder Commit trägt `Signed-off-by` mit der Autor-E-Mail (Bots ausgenommen) |
 | `codeql.yml` | PR, Push, wöchentlich | CodeQL für C# und Actions (`security-extended`) |
@@ -252,29 +246,9 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 
 ---
 
-## 7. Security Gate – Pflicht bei jeder Änderung
+## 7. Security Gate
 
-Jede Code- oder Architekturänderung muss dieses Gate durchlaufen, **lokal vor dem PR** (`scripts/security-gate.sh`) und **identisch in der CI** (Pflicht-Checks). Erst wenn alles grün ist, darf gemergt werden. The full gate runs only in the DevContainer, because the scanners are installed in its image (openspec/specs/dev-environment/spec.md); elsewhere only `scripts/security-gate.sh --quick` (.NET checks) works, and a missing scanner fails the gate instead of being skipped.
-
-### 7.1 Bei Architektur- oder Schnittstellenänderungen zusätzlich (manuell, im PR dokumentiert)
-1. **Bedrohungsmodell fortschreiben:** In `docs/THREAT-MODEL.md` die neuen Datenflüsse, Vertrauensgrenzen und STRIDE-Risiken samt Gegenmaßnahmen eintragen.
-2. **Abgleich mit Standards:** Server/API gegen **OWASP ASVS 5.0 Level 2**, für Authentisierung, Wiederherstellung, Kryptografie und PKI gegen **Level 3**; App gegen **OWASP MASVS v2 mit Testprofil MAS-L2** (Checkliste im PR-Template).
-3. **Datenschutz:** Neue personenbezogene Felder? Klassifizieren (normal/sensibel), Verschlüsselung und Sichtbarkeit (`PermissionRules`) festlegen, Löschkonzept beschreiben.
-4. **Review durch CODEOWNER.** Wer mit Claude arbeitet, lässt zusätzlich `/security-review` auf den Branch laufen und fügt das Ergebnis dem PR hinzu.
-
-### 7.2 Automatisch bei jeder Änderung
-
-| Prüfung | Werkzeug | Bricht ab bei |
-|---|---|---|
-| Statische Codeanalyse | .NET-Analyzer (`AnalysisLevel latest`, **Kategorie Security = Fehler**: SQL-Injection, unsichere Deserialisierung, schwache Krypto, Zertifikatsprüfung, XML/XXE …), **Meziantou.Analyzer**, Nullable-Warnungen | jeder Warnung (CI baut mit `-warnaserror`) |
-| Verbotene APIs | **BannedApiAnalyzers** mit `BannedSymbols.txt`: `BinaryFormatter`, MD5/SHA1, `System.Random` für Sicherheitszwecke, `FromSqlRaw`/`ExecuteSqlRaw`, unsichere `ServerCertificateCustomValidationCallback`, `new HttpClient()` im Server, `DateTime.Now` (stattdessen `TimeProvider`) … | Nutzung |
-| Semantische Sicherheitsanalyse | CodeQL `security-extended`, Semgrep | neuem Befund ab „warning“ |
-| Secrets | gitleaks (Commit + Verlauf), GitHub Push Protection | jedem Fund |
-| Abhängigkeiten | NuGet-Audit, Dependency Review, Lizenzprüfung, Lock-Datei-Konsistenz | Schwachstelle ab „moderate“ bzw. Lizenzverstoß |
-| Container & IaC | hadolint, Grype (Image), ShellCheck | Fehler bzw. High/Critical |
-| Pipelines | zizmor, actionlint | jedem Befund |
-| Sicherheitstests | `FamilyHome.Server.Tests`: **Endpunkt-Inventar** (jeder Endpunkt verlangt Autorisierung außer der Allowlist), Rechte-Matrix aus Kap. 5.2 der Spezifikation, Zertifikatsprüfung (fremde CA, abgelaufen, gesperrt), Header-Fälschung | Fehlschlag |
-| Format/Stil | `dotnet format --verify-no-changes`, `.editorconfig` | Abweichung |
+The Security Gate and the rules for how a change reaches `main` – commits, pull requests, the protection of `main`, who merges, the OpenSpec flow and the rules for agents – are specified in [openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md).
 
 ---
 

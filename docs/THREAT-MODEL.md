@@ -1,6 +1,6 @@
 # FamilyHome – Bedrohungsmodell (STRIDE)
 
-Stand: 2026-12-07 · Wird bei **jeder** Architektur- oder Schnittstellenänderung fortgeschrieben (docs/SICHERHEIT.md Kap. 7.1).
+As of 2026-12-07 · Updated on **every** architecture or interface change ([openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)).
 
 ## Vertrauensgrenzen
 
