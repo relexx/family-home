@@ -18,7 +18,8 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
 - S2 Development device by script: account, person, device and a family-CA certificate as PKCS#12 – done (work package
   23141fbf)
 - S3 Sync push on the server for `todoList` and `todoItem` – done (work package 0ace571a)
-- S4 Sync pull on the server, filtered by permissions (core of 24cda07e, without revocations, resync and retention)
+- S4 Sync pull on the server, filtered by permissions (core of 24cda07e, without revocations, resync and retention) –
+  done (sync-pull-lists)
 - S5 Client local store with outbox; unencrypted SQLite for the skeleton (core of 32f39afd)
 - S6 Client sync loop: push, pull, live signal over SignalR (SSE), mTLS with the development certificate; on Android
   the certificate is a file copied by adb into app-private storage, and this code path exists only in debug builds
@@ -58,7 +59,7 @@ Must be done before real family data is on a real server.
   - dc8b5fd5 Recovery stage 0 (server)
   - b58f64ee App: sign in on a new device; expired certificate
 - 0267980f Visibility `Family | ParentsOnly | Private` for events and lists (also fixes a permission bug for private
-  events)
+  events); needs revocations in pull first (sync-pull-lists, design decision 5)
 - Operation
   - 74a8edc6 Initial EF Core migration; migrations from then on
   - 1dea44df Encrypted off-site backups with a tested restore
