@@ -50,7 +50,7 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 Replace `docs/SPEZIFIKATION.md` 4.2 step 1 with one English sentence linking
+- [x] 5.1 Replace `docs/SPEZIFIKATION.md` 4.2 step 1 with one English sentence linking
   `openspec/specs/client-store/spec.md`. Add the skeleton note to `docs/THREAT-MODEL.md` row 8 (design.md, "Threat
   model"). Check: `grep -n "client-store/spec.md" docs/SPEZIFIKATION.md` finds the link.
 

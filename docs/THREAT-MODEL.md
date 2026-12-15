@@ -35,7 +35,7 @@ As of 2026-12-07 · Updated on **every** architecture or interface change ([open
 | 5 | TB3 | T/I | SQL-Injection | Nur EF Core/parametrisiert; `FromSqlRaw`/`ExecuteSqlRaw` verboten (BannedApiAnalyzers); App-Rolle ohne DDL | teilweise (Analyzer umgesetzt, getrennte DB-Rollen offen) |
 | 6 | TB4 | I/T | Bösartige iCal/vCard-Antwort (Parser-Exploit, riesige Antwort) | Größen- und Zeitlimits, Fuzzing, keine Ausführung von Inhalten | Phase 1 |
 | 7 | TB4 | I | Abfluss von DAV-Passwörtern | Data-Protection-Verschlüsselung, nie an Clients, Step-up zum Ansehen | Phase 1 |
-| 8 | TB5 | I | Gestohlenes Handy | SQLCipher, Keystore, Gerät aus der Ferne sperrbar, lokale Löschung bei Sperrung, kurze Zertifikatslaufzeit (7 Tage) | Phase 1 |
+| 8 | TB5 | I | Stolen phone | SQLCipher, Keystore, remote device lock, local wipe on lock, short certificate lifetime (7 days) | Phase 1 (walking skeleton: the local database is unencrypted SQLite and holds no real data; the encrypted database 8b943d5b is required before real family data) |
 | 9 | TB6 | T | Kompromittierte Abhängigkeit oder Action | Lock-Dateien, Source Mapping, SHA-gepinnte Actions, zizmor, Dependency Review, NuGet-Audit | **umgesetzt** |
 | 10 | TB7 | T | Gefälschtes Server-Image oder gefälschte APK | cosign-Prüfung gegen die Workflow-Identität, Ed25519-Manifest, Android-Signaturprüfung, Signatur-Fingerabdruck veröffentlicht | teilweise |
 | 11 | alle | R | Bestreiten kritischer Aktionen | Audit-Log (nur anhängen, ohne Inhalte) mit Gerät und Account | Phase 0 |
