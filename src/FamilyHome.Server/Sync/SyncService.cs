@@ -103,11 +103,13 @@ public class SyncService(FamilyHomeDbContext db, IHubContext<SyncHub> hub, TimeP
         // TODO(backlog): S4 – load the current state of each entity, filter it with PermissionRules, put it into
         // ServerChange.Entity and merge several changes of the same entity; set ResyncRequired when 'since' is older
         // than the tombstone retention.
-        var changes = entries.Take(limit)
+        var page = entries.Take(limit).ToList();
+        var changes = page
             .Select(e => new ServerChange(e.Seq, e.EntityType, e.EntityId, e.IsDelete, null))
             .ToList();
+        var cursor = page.Count > 0 ? page[^1].Seq : since;
 
-        return new PullResponse(changes, await LatestSeqAsync(ct), entries.Count > limit, ResyncRequired: false);
+        return new PullResponse(changes, await LatestSeqAsync(ct), cursor, entries.Count > limit, ResyncRequired: false);
     }
 
     private async Task<long> LatestSeqAsync(CancellationToken ct) =>

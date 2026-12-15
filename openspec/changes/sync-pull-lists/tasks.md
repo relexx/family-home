@@ -2,10 +2,12 @@
 
 ## 1. Contract and page
 
-- [ ] 1.1 `SyncContracts.cs`: add `long Cursor` to `PullResponse` (after `LatestSeq`). Translate the German comments
+- [x] 1.1 `SyncContracts.cs`: add `long Cursor` to `PullResponse` (after `LatestSeq`). Translate the German comments
   of `PullResponse` and `ServerChange` you touch. Check: `dotnet build FamilyHome.slnx` has 0 warnings.
+  → done, build 0 warnings; `SyncService.PullAsync` passes the cursor (highest examined `Seq`) to keep the commit building.
 - [ ] 1.2 `SyncEndpoints.cs`: `since < 0` → 400 before anything is read; the 403 for accounts without a family role
   stays first. Check: test "negative since → 400" in 2.4.
+  → code done (400 after the 403, before `PullAsync`); the check is the test in 2.4, so the box is ticked with it.
 
 ## 2. Filtered pull for lists and items
 
