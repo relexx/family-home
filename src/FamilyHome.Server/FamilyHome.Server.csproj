@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
-    <!-- explizit, damit EF Core nicht nur über das Design-Paket (PrivateAssets) in Version 10.0.14 ankommt -->
+    <!-- Explicit, so that EF Core does not arrive only through the design package (PrivateAssets) in an older version -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
