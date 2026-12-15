@@ -16,13 +16,13 @@
 
 ## 2. Local writes and rebuild
 
-- [ ] 2.1 `src/FamilyHome.Client/Data/LocalStore.cs`: singleton with its own gate, a `Func<LocalDbContext>` and
+- [x] 2.1 `src/FamilyHome.Client/Data/LocalStore.cs`: singleton with its own gate, a `Func<LocalDbContext>` and
   `EnsureCreatedAsync` on first use (decision 8); `Rebuild(type, id)` from server copy plus outbox entries (decision 1),
   using web JSON defaults to read the copy. Register it in `App.axaml.cs`.
-- [ ] 2.2 `AddListAsync`, `AddItemAsync`, `SetItemDoneAsync`, `DeleteItemAsync`, `DeleteListAsync` and `Changed`
+- [x] 2.2 `AddListAsync`, `AddItemAsync`, `SetItemDoneAsync`, `DeleteItemAsync`, `DeleteListAsync` and `Changed`
   (decisions 2, 3, 6): build the patch with the field constants of `TodoListPatch`/`TodoItemPatch`, `TryParse`, write
   the outbox entry with `BaseSeq` from the server copy, rebuild, commit, raise `Changed`.
-- [ ] 2.3 Tests in `LocalStoreTests.cs`, one per scenario of the requirements "Local changes go through the outbox",
+- [x] 2.3 Tests in `LocalStoreTests.cs`, one per scenario of the requirements "Local changes go through the outbox",
   "Local input is validated …" and "The visible row is …": add an item; tick off an item with copy `Seq` 7; title of
   201 characters → `invalid-field:title`, nothing written; item for an unknown list → nothing written; text is trimmed
   in the row; local list delete removes the list row and writes one entry. Check:

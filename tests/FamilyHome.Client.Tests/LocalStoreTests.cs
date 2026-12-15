@@ -1,4 +1,7 @@
+using System.Text.Json;
 using FamilyHome.Client.Data;
+using FamilyHome.Shared.Model;
+using FamilyHome.Shared.Sync;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,11 +10,15 @@ namespace FamilyHome.Client.Tests;
 /// <summary>Local store: outbox, server copies, rebuild, push results and pulled pages (client-local-store).</summary>
 public sealed class LocalStoreTests : IDisposable
 {
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly LocalStore _store;
 
     public LocalStoreTests()
     {
         _connection.Open();
+        _store = new LocalStore(NewContext);
     }
 
     private LocalDbContext NewContext() => new(new DbContextOptionsBuilder<LocalDbContext>().UseSqlite(_connection).Options);
@@ -25,5 +32,125 @@ public sealed class LocalStoreTests : IDisposable
         await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, await db.Outbox.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal(0, await db.ServerCopies.CountAsync(cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task AddItem_WritesTheRowAndOneOutboxEntry()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+
+        var item = await GetItemAsync(itemId);
+        Assert.NotNull(item);
+        Assert.Equal((listId, "Milk", false), (item.ListId, item.Title, item.IsDone));
+        var entry = Assert.Single(await GetOutboxAsync(itemId));
+        Assert.Equal((EntityTypes.TodoItem, ChangeOperation.Upsert, 0L), (entry.EntityType, entry.Operation, entry.BaseSeq));
+        using var patch = JsonDocument.Parse(entry.PatchJson!);
+        Assert.Equal(("Milk", listId), (patch.RootElement.GetProperty("title").GetString(), patch.RootElement.GetProperty("listId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task SetItemDone_UsesTheCopySeqAsBaseSeq()
+    {
+        var itemId = Guid.CreateVersion7();
+        await SeedItemAsync(Guid.CreateVersion7(), itemId, "Milk", seq: 7);
+
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+
+        var item = await GetItemAsync(itemId);
+        Assert.True(item!.IsDone);
+        var entry = Assert.Single(await GetOutboxAsync());
+        Assert.Equal((EntityTypes.TodoItem, ChangeOperation.Upsert, 7L), (entry.EntityType, entry.Operation, entry.BaseSeq));
+        Assert.Equal("""{"isDone":true}""", entry.PatchJson);
+    }
+
+    [Fact]
+    public async Task AddItem_TitleTooLong_FailsWithoutWriting()
+    {
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => _store.AddItemAsync(Guid.CreateVersion7(), new string('x', 201)));
+
+        Assert.Contains("invalid-field:title", error.Message);
+        Assert.Empty(await GetOutboxAsync());
+    }
+
+    [Fact]
+    public async Task AddItem_UnknownList_FailsWithoutWriting()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _store.AddItemAsync(Guid.CreateVersion7(), "Milk"));
+
+        Assert.Empty(await GetOutboxAsync());
+    }
+
+    [Fact]
+    public async Task AddItem_TitleIsTrimmedInTheRow()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+
+        var itemId = await _store.AddItemAsync(listId, "  Milk  ");
+
+        Assert.Equal("Milk", (await GetItemAsync(itemId))!.Title);
+    }
+
+    [Fact]
+    public async Task DeleteList_RemovesTheListRowAndWritesOneEntry()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+
+        await _store.DeleteListAsync(listId);
+
+        Assert.Null(await GetListAsync(listId));
+        Assert.NotNull(await GetItemAsync(itemId));
+        var entries = await GetOutboxAsync(listId);
+        var delete = Assert.Single(entries, e => e.Operation == ChangeOperation.Delete);
+        Assert.Null(delete.PatchJson);
+        Assert.Equal(0L, delete.BaseSeq);
+    }
+
+    [Fact]
+    public async Task Changed_FiresAfterCommittedWritesButNotAfterRejectedInput()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var fired = 0;
+        _store.Changed += (_, _) => fired++;
+
+        await _store.AddItemAsync(listId, "Milk");
+        Assert.Equal(1, fired);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.AddItemAsync(listId, new string('x', 201)));
+        Assert.Equal(1, fired);
+    }
+
+    /// <summary>Simulates the state the server already confirmed: a visible row and a server copy at <paramref name="seq"/>.</summary>
+    private async Task SeedItemAsync(Guid listId, Guid itemId, string title, long seq)
+    {
+        await using var db = NewContext();
+        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        var item = new TodoItem { Id = itemId, ListId = listId, Title = title, Seq = seq };
+        db.TodoItems.Add(item);
+        db.ServerCopies.Add(new ServerCopy { EntityType = EntityTypes.TodoItem, EntityId = itemId, Seq = seq, Json = JsonSerializer.Serialize(item, WebJson) });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<TodoList?> GetListAsync(Guid id)
+    {
+        await using var db = NewContext();
+        return await db.TodoLists.FirstOrDefaultAsync(l => l.Id == id, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<TodoItem?> GetItemAsync(Guid id)
+    {
+        await using var db = NewContext();
+        return await db.TodoItems.FirstOrDefaultAsync(i => i.Id == id, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<List<PendingChange>> GetOutboxAsync(Guid? entityId = null)
+    {
+        await using var db = NewContext();
+        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+        IQueryable<PendingChange> query = db.Outbox;
+        if (entityId is { } id) query = query.Where(o => o.EntityId == id);
+        return await query.OrderBy(o => o.Position).ToListAsync(TestContext.Current.CancellationToken);
     }
 }
