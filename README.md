@@ -138,7 +138,7 @@ Der Server legt automatisch tägliche Sicherungen an. Wie ihr eine Kopie außer 
 Ja, wenn er CalDAV unterstützt (z. B. Nextcloud, mailbox.org, Posteo). Er wird in beide Richtungen abgeglichen. Für Google-Kalender ist das noch offen.
 
 **Gibt es FamilyHome fürs iPhone?**
-Derzeit nicht. Die App ist für Android ab Version 13 gemacht.
+Derzeit nicht. Die App ist für Android ab Version 14 gemacht.
 
 **Ich habe keinen Server und kenne mich damit nicht aus. Was nun?**
 Fragt jemanden im Bekanntenkreis, der eine NAS oder einen Raspberry Pi betreibt: Die Einrichtung ist einmalig, danach läuft alles von selbst. Ein fertig gehostetes Angebot ist für die erste Version nicht geplant.
