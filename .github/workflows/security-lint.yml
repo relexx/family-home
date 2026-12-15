@@ -47,7 +47,7 @@ jobs:
             --config p/csharp --config p/secrets --config p/dockerfile --config p/github-actions --config .semgrep/ \
             --error
       - if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/semgrep.sarif
           category: semgrep
@@ -68,7 +68,7 @@ jobs:
       - name: zizmor
         run: pipx run zizmor==1.31.1 --format sarif .github/workflows > zizmor.sarif
       - if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: zizmor.sarif
           category: zizmor
