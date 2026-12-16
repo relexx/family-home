@@ -15,7 +15,7 @@ concurrency:
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-  # Nicht-Android-Projekte (das Android-Projekt braucht das Workload und läuft im eigenen Job)
+  # Non-Android projects (the Android project needs the workload and runs in its own job)
   PROJECTS: >-
     src/FamilyHome.Shared/FamilyHome.Shared.csproj
     src/FamilyHome.Server/FamilyHome.Server.csproj
@@ -23,6 +23,7 @@ env:
     src/FamilyHome.Client.Desktop/FamilyHome.Client.Desktop.csproj
     tests/FamilyHome.Shared.Tests/FamilyHome.Shared.Tests.csproj
     tests/FamilyHome.Server.Tests/FamilyHome.Server.Tests.csproj
+    tests/FamilyHome.Client.Tests/FamilyHome.Client.Tests.csproj
 
 jobs:
   build-test:
@@ -71,10 +72,11 @@ jobs:
       - name: Build
         run: for p in $PROJECTS; do dotnet build "$p" -c Release --no-restore -warnaserror; done
 
-      - name: Tests inkl. Sicherheitstests (Endpunkt-Inventar, Zertifikate, Header-Fälschung)
+      - name: Tests incl. security tests (endpoint inventory, certificates, header spoofing)
         run: |
           dotnet test --project tests/FamilyHome.Shared.Tests -c Release --no-build
           dotnet test --project tests/FamilyHome.Server.Tests -c Release --no-build
+          dotnet test --project tests/FamilyHome.Client.Tests -c Release --no-build
 
       - name: Verwundbare Pakete (inkl. transitiv)
         run: |
