@@ -1,0 +1,66 @@
+# Tasks
+
+## 1. Local store reads and the sync trigger
+
+- [ ] 1.1 `LocalStore`: add `GetShoppingListsAsync()` (kind `Shopping`, not archived, not a template, ordered by id)
+  and `GetItemsAsync(Guid listId)` (open before done, then by id), both under the gate (design.md, decision 3). Add the
+  event `LocalChangeWritten`, raised after `Changed` by the five local write methods only. Tests in
+  `LocalStoreTests.cs`: the read filter and order; `LocalChangeWritten` fires for `AddItemAsync` and not for
+  `ApplyPullAsync` or `ApplyPushResultsAsync`.
+- [ ] 1.2 `SyncEngine`: with a usable connection, subscribe to `LocalChangeWritten` and request a sync without awaiting
+  it (decision 4); unsubscribe on dispose. Tests in `SyncEngineTests.cs`, one per scenario of the `client-sync` delta:
+  a local `AddItemAsync` → one push with the item; a pulled page → no extra request; no connection → no request,
+  outbox keeps the entry. Check: `dotnet test --project tests/FamilyHome.Client.Tests` passes.
+
+## 2. View model
+
+- [ ] 2.1 `ShoppingItemViewModel` (decision 7) and `ListsViewModel` with `LocalStore` and `SyncEngine` injected:
+  properties `ListName`, `HasList`, `Items`, `NewItemTitle`, static `MaxTitleLength`; commands `CreateList`, `AddItem`,
+  `ToggleItem`, `DeleteItem` (decision 6); reload on `Changed` through the captured `SynchronizationContext` with the
+  "latest wins" counter (decision 5); initial load when created. `KeyNotFoundException` from a write is ignored.
+- [ ] 2.2 `ListsViewModelTests.cs` with a real `LocalStore` on in-memory SQLite, one test per scenario of the
+  `shopping-list` spec: oldest of two lists shown; only a general and an archived list → empty state; create from the
+  empty state; no list after load without a command; "  Milk " → "Milk", input cleared; empty and whitespace input →
+  outbox empty, `AddItem` cannot execute; tick off and back; delete; order after ticking off "Milk"; a pulled item
+  appears after `Changed`; a rejected creation → empty state; toggling an item removed by a pulled tombstone → no
+  exception, no outbox entry. Check: client tests pass.
+
+## 3. View and texts
+
+- [ ] 3.1 `ListsView.axaml` per decision 8 with compiled bindings: name, input row (`MaxLength` bound to
+  `MaxTitleLength`, Enter `KeyBinding`, `TextInputOptions.ReturnKeyType="Done"`), item rows with checkbox and delete
+  button, empty-list text, empty state with create button. Remove the `TODO(backlog)` comment and the placeholder.
+- [ ] 3.2 New keys in `Strings.resx` (German) and `Strings.en.resx`: `ShoppingListDefaultName`, `ShoppingListCreate`,
+  `ShoppingListNone`, `ShoppingListEmpty`, `ShoppingItemPlaceholder`, `ShoppingItemAdd`, `ShoppingItemDelete`.
+  Check: `dotnet build FamilyHome.slnx` has 0 warnings (includes the Android head); the Desktop app in the noVNC
+  desktop shows the empty state, creates the list, adds, ticks off and deletes an item (screenshot in the PR).
+
+## 4. End-to-end in the DevContainer
+
+- [ ] 4.1 With the dev server, the dev Caddy and two dev devices (two Desktop instances with different
+  `DevSyncConnection.CertificatePath`, or one Desktop instance and a test client as in client-dev-connection): an item
+  added on one appears on the other without pressing anything, ticking off and deleting follow as well. Record what ran
+  and what did not in the PR; the phone test stays with the owner.
+
+## 5. Documentation
+
+- [ ] 5.1 `docs/SPEZIFIKATION.md`: 2.2 "Einkaufsliste", first bullet: translate to English, keep "grouped by category in
+  store order" as planned and link `openspec/specs/shopping-list/spec.md` for what the app does today; 4.4, first
+  bullet: drop "an immediate push after each local change" from "Still to come". `README.md` "Testing on the phone":
+  add the S7 check (add an item on the phone, see it on the Desktop, and back). Check:
+  `grep -n "shopping-list/spec.md" docs/SPEZIFIKATION.md` finds the link.
+
+## 6. Finish
+
+- [ ] 6.1 `scripts/security-gate.sh` is green (full run); `openspec validate --all --strict` passes.
+- [ ] 6.2 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR; threat model unchanged (design.md). Mark S7
+  done in `docs/BACKLOG.md` when archiving ("– done (shopping-list-ui)").
+- [ ] 6.3 PR section "Testing by the owner": Desktop (start server, Caddy and app per README, create the list, add,
+  tick off, delete) and phone (same steps, then the cross-device check from README); expected results per step and a
+  verdict.
+
+## Workflow follow-up
+
+- Branch `feat/shopping-list-ui`; PR title e.g. `feat(client): shopping list in the app`.
+- Archive as the last commit: `docs(openspec): archive shopping-list-ui`, which creates
+  `openspec/specs/shopping-list/spec.md` and adds the requirement to `openspec/specs/client-sync/spec.md`.
