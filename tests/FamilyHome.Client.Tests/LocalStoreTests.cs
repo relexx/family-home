@@ -169,6 +169,37 @@ public sealed class LocalStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task CreationRejectedWithTickPending_RowRemovedAndOutboxNotBlocked()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+        var pending = (await _store.GetPendingAsync(10)).Where(c => c.EntityId == itemId).ToList();
+        Assert.Equal(2, pending.Count);
+
+        await _store.ApplyPushResultsAsync([
+            new ChangeResult(pending[0].ChangeId, ChangeResultStatus.Rejected, null, "forbidden"),
+            new ChangeResult(pending[1].ChangeId, ChangeResultStatus.Rejected, null, "not-found")]);
+
+        Assert.Null(await GetItemAsync(itemId));
+        Assert.Empty(await GetOutboxAsync(itemId));
+    }
+
+    [Fact]
+    public async Task CreationRejected_TickStillPending_RowStaysRemoved()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+        var creation = (await _store.GetPendingAsync(10)).First(c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Rejected, null, "deleted")]);
+
+        Assert.Null(await GetItemAsync(itemId));
+        Assert.Single(await GetOutboxAsync(itemId));
+    }
+
+    [Fact]
     public async Task CreationRejected_RowRemoved()
     {
         var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);

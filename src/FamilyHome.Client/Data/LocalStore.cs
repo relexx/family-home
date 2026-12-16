@@ -127,7 +127,13 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
                 continue;
             }
 
-            var entity = BuildEntity(entry.EntityType, entry.EntityId, copy, [entry])!;
+            var entity = BuildEntity(entry.EntityType, entry.EntityId, copy, [entry]);
+            if (entity is null) // nothing to confirm (an update without a copy): the entry leaves, the copy stays
+            {
+                db.Outbox.Remove(entry);
+                await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
+                continue;
+            }
             entity.Seq = seq;
             var json = entity switch
             {
@@ -314,20 +320,20 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
             }
             if (entry.Operation != ChangeOperation.Upsert) throw new NotSupportedException($"Unsupported operation: {entry.Operation}");
 
+            // An entry that does not fit the current state is skipped, not thrown: an update without a copy, after its
+            // creation was rejected, must not block the outbox. The server rejects it and the push result removes it.
             using var doc = JsonDocument.Parse(entry.PatchJson ?? "null");
             var isCreate = entity is null;
             if (string.Equals(entityType, EntityTypes.TodoList, StringComparison.Ordinal))
             {
-                if (!TodoListPatch.TryParse(doc.RootElement, isCreate, out var patch, out var error))
-                    throw new InvalidOperationException($"Stored patch is invalid: {error}");
+                if (!TodoListPatch.TryParse(doc.RootElement, isCreate, out var patch, out _)) continue;
                 var list = (TodoList?)entity ?? new TodoList { Id = entityId };
                 patch.ApplyTo(list);
                 entity = list;
             }
             else
             {
-                if (!TodoItemPatch.TryParse(doc.RootElement, isCreate, out var patch, out var error))
-                    throw new InvalidOperationException($"Stored patch is invalid: {error}");
+                if (!TodoItemPatch.TryParse(doc.RootElement, isCreate, out var patch, out _)) continue;
                 var item = (TodoItem?)entity ?? new TodoItem { Id = entityId };
                 patch.ApplyTo(item);
                 entity = item;
