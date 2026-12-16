@@ -187,7 +187,7 @@ public interface IPlatformServices
 - **Reihenfolge:** Der Server vergibt eine streng monotone **Sequenznummer** (`Seq`, `bigint`). Jede angenommene Änderung bekommt eine `Seq`.
 
 ### 4.2 Ablauf
-1. **Lokale Änderung:** Sie wird in die lokale DB geschrieben (die UI aktualisiert sofort) und als `PendingChange` in die **Outbox** gelegt.
+1. **Local change:** it is written to the local database (the UI updates immediately) and placed into the **outbox** as a `PendingChange`; the local store, its outbox and the rebuild rules are specified in [openspec/specs/client-store/spec.md](../openspec/specs/client-store/spec.md).
 2. **Push:** `POST /api/v1/sync/push` mit den Outbox-Einträgen (`ChangeId`, `EntityType`, `EntityId`, `Operation` = Upsert/Delete, `Patch` als JSON, `BaseSeq`). Der Server prüft die Rechte, wendet die Änderungen in einer Transaktion an, vergibt `Seq` und antwortet pro `ChangeId` mit „angenommen“, „abgelehnt + Grund“ oder „zusammengeführt“. Pushes sind **idempotent** über `ChangeId`.
 3. **Broadcast:** Nach dem Commit sendet der Server per SignalR an alle verbundenen Geräte das Signal `ChangesAvailable(latestSeq)`.
 4. **Pull:** `GET /api/v1/sync/pull` pages through the change log filtered by permissions, with a cursor and tombstones for deletions; see [openspec/specs/sync/spec.md](../openspec/specs/sync/spec.md).
@@ -208,7 +208,7 @@ public interface IPlatformServices
 - **Gesperrtes Gerät:** Erhält die App `DeviceRevoked` (oder lehnt der Server ihr Zertifikat ab, weil das Gerät gesperrt ist), löscht sie alle lokalen Daten samt Schlüsseln. Optional, von den Eltern einstellbar (Standard: aus), löscht die App ihre Daten auch selbst, wenn sie n Tage lang nicht synchronisieren konnte; ungesendete Änderungen in der Outbox gehen dabei verloren, darauf weist die App vorher hin.
 
 ### 4.4 Verbindung
-- **App im Vordergrund:** Die SignalR-Verbindung ist dauerhaft offen (mit automatischem Reconnect). Bei `ChangesAvailable` folgt ein Pull, bei lokalen Änderungen sofort ein Push. Beim Start und bei der Rückkehr in den Vordergrund wird sofort synchronisiert; manuell jederzeit per Pull-to-Refresh oder über die Sync-Anzeige (Kap. 7).
+- **App in the foreground:** the SignalR connection stays open (automatic reconnect); the order of push and pull, the live signal, failures and the sync status are specified in [openspec/specs/client-sync/spec.md](../openspec/specs/client-sync/spec.md). Still to come: an immediate push after each local change, a sync when the app returns to the foreground, and pull-to-refresh (ch. 7).
 - **App im Hintergrund:** WorkManager synchronisiert periodisch (alle 15 Minuten, Android-Minimum) und bei Netzwechsel. Da Erinnerungen lokal geplant werden, ist die Verzögerung im Hintergrund akzeptabel.
 - **Nach jedem Sync** werden die Alarme der nächsten 14 Tage neu geplant und die Widgets aktualisiert.
 

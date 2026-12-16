@@ -11,5 +11,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/FamilyHome.Shared.Tests/FamilyHome.Shared.Tests.csproj" />
     <Project Path="tests/FamilyHome.Server.Tests/FamilyHome.Server.Tests.csproj" />
+    <Project Path="tests/FamilyHome.Client.Tests/FamilyHome.Client.Tests.csproj" />
   </Folder>
 </Solution>

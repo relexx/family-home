@@ -1,0 +1,239 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using FamilyHome.Client.Data;
+using FamilyHome.Client.Sync;
+using FamilyHome.Shared.Model;
+using FamilyHome.Shared.Sync;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace FamilyHome.Client.Tests;
+
+/// <summary>Sync loop against a stub server (client-sync-loop): push rounds, pull pages, failures, coalescing, signal.</summary>
+public sealed class SyncEngineTests : IAsyncDisposable
+{
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+    private static readonly Uri Server = new("https://localhost:8443/");
+
+    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly LocalStore _store;
+    private readonly StubServer _server = new();
+    private SyncEngine? _engine;
+
+    public SyncEngineTests()
+    {
+        _connection.Open();
+        _store = new LocalStore(() => new LocalDbContext(new DbContextOptionsBuilder<LocalDbContext>().UseSqlite(_connection).Options));
+    }
+
+    private SyncEngine Engine(Uri? address = null) =>
+        _engine = new SyncEngine(_store, new StubConnection(address ?? Server, _server));
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_engine is not null) await _engine.DisposeAsync();
+        await _connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task MoreEntriesThanOneRequest_PushesInRoundsOfOneHundred()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        for (var i = 1; i < 250; i++) await _store.AddItemAsync(listId, "Item " + i);
+
+        Assert.True(await Engine().SyncNowAsync());
+
+        Assert.Equal([100, 100, 50], _server.Pushes.Select(p => p.Changes.Count));
+        Assert.All(_server.Pushes, p => Assert.Equal(StubConnection.Device, p.DeviceId));
+        Assert.Empty(await _store.GetPendingAsync(10));
+    }
+
+    [Fact]
+    public async Task PushWithoutResults_StopsPushingAndStillPulls()
+    {
+        await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        _server.AnswerPushes = false;
+
+        await Engine().SyncNowAsync();
+
+        Assert.Single(_server.Pushes);
+        Assert.Single(_server.PullSinces);
+        Assert.Single(await _store.GetPendingAsync(10));
+    }
+
+    [Fact]
+    public async Task ThreePages_EachPullStartsAtThePreviousCursor()
+    {
+        _server.Pages.Enqueue(Page(10, hasMore: true));
+        _server.Pages.Enqueue(Page(20, hasMore: true));
+        _server.Pages.Enqueue(Page(30, hasMore: false));
+
+        Assert.True(await Engine().SyncNowAsync());
+
+        Assert.Equal([0L, 10L, 20L], _server.PullSinces);
+        Assert.Equal(30, await _store.GetCursorAsync());
+    }
+
+    [Fact]
+    public async Task ResyncRequired_ErrorAndNothingApplied()
+    {
+        _server.Pages.Enqueue(Page(40, hasMore: false) with { ResyncRequired = true });
+
+        Assert.False(await Engine().SyncNowAsync());
+
+        Assert.Equal(SyncStatus.Error, _engine!.Status);
+        Assert.Equal(0, await _store.GetCursorAsync());
+    }
+
+    [Fact]
+    public async Task ServerUnreachable_OfflineAndOutboxUnchanged()
+    {
+        await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        _server.Unreachable = true;
+
+        Assert.False(await Engine().SyncNowAsync());
+
+        Assert.Equal(SyncStatus.Offline, _engine!.Status);
+        Assert.Single(await _store.GetPendingAsync(10));
+    }
+
+    [Fact]
+    public async Task CertificateNotAccepted_ErrorAndNothingDeleted()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        _server.Status = HttpStatusCode.Unauthorized;
+
+        Assert.False(await Engine().SyncNowAsync());
+
+        Assert.Equal(SyncStatus.Error, _engine!.Status);
+        Assert.Single(await _store.GetPendingAsync(10));
+        await using var db = new LocalDbContext(new DbContextOptionsBuilder<LocalDbContext>().UseSqlite(_connection).Options);
+        Assert.True(await db.TodoLists.AnyAsync(l => l.Id == listId, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task PlainHttpAddress_NoRequestAndNotConnected()
+    {
+        await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+
+        Assert.False(await Engine(new Uri("http://localhost:5080/")).SyncNowAsync());
+
+        Assert.Equal(SyncStatus.NotConnected, _engine!.Status);
+        Assert.Equal(0, _server.Requests);
+    }
+
+    [Fact]
+    public async Task NoConnection_NotConnected()
+    {
+        _engine = new SyncEngine(_store);
+
+        Assert.False(await _engine.SyncNowAsync());
+
+        Assert.Equal(SyncStatus.NotConnected, _engine.Status);
+    }
+
+    [Fact]
+    public async Task SuccessfulSync_SyncingThenSynced()
+    {
+        var engine = Engine();
+        List<SyncStatus> seen = [];
+        engine.StatusChanged += (_, _) => seen.Add(engine.Status);
+
+        Assert.True(await engine.SyncNowAsync());
+
+        Assert.Equal([SyncStatus.Syncing, SyncStatus.Synced], seen);
+    }
+
+    [Fact]
+    public async Task ThreeRequestsDuringARun_ExactlyOneMoreRun()
+    {
+        var engine = Engine();
+        _server.Gate = new TaskCompletionSource();
+
+        var first = engine.SyncNowAsync();
+        await _server.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var more = new[] { engine.SyncNowAsync(), engine.SyncNowAsync(), engine.SyncNowAsync() };
+        _server.Gate.SetResult();
+        await Task.WhenAll([first, .. more]);
+
+        Assert.Equal(2, _server.PullSinces.Count);
+    }
+
+    [Fact]
+    public async Task SignalAtTheCursor_NoSync()
+    {
+        _server.Pages.Enqueue(Page(12, hasMore: false));
+        var engine = Engine();
+        await engine.SyncNowAsync();
+
+        await engine.HandleChangesAvailableAsync(12);
+
+        Assert.Single(_server.PullSinces);
+    }
+
+    [Fact]
+    public async Task SignalAboveTheCursor_OneSync()
+    {
+        _server.Pages.Enqueue(Page(12, hasMore: false));
+        var engine = Engine();
+        await engine.SyncNowAsync();
+
+        await engine.HandleChangesAvailableAsync(13);
+
+        Assert.Equal([0L, 12L], _server.PullSinces);
+    }
+
+    private static PullResponse Page(long cursor, bool hasMore) => new([], cursor, cursor, hasMore, false);
+
+    private sealed class StubConnection(Uri address, StubServer server) : ISyncConnection
+    {
+        public static readonly Guid Device = Guid.CreateVersion7();
+
+        public Uri ServerAddress => address;
+        public Guid DeviceId => Device;
+        public HttpMessageHandler CreateHandler() => server;
+    }
+
+    /// <summary>Plays the server: accepts every pushed change, answers pulls from a queue of pages.</summary>
+    private sealed class StubServer : HttpMessageHandler
+    {
+        private long _seq;
+
+        public List<PushRequest> Pushes { get; } = [];
+        public List<long> PullSinces { get; } = [];
+        public Queue<PullResponse> Pages { get; } = new();
+        public int Requests { get; private set; }
+        public bool AnswerPushes { get; set; } = true;
+        public bool Unreachable { get; set; }
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+        public TaskCompletionSource? Gate { get; set; }
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            Entered.TrySetResult();
+            if (Gate is { } gate) await gate.Task;
+            if (Unreachable) throw new HttpRequestException("Connection refused");
+            if (Status != HttpStatusCode.OK) return new HttpResponseMessage(Status);
+
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/sync/push", StringComparison.Ordinal))
+            {
+                var push = (await request.Content!.ReadFromJsonAsync<PushRequest>(WebJson, cancellationToken))!;
+                Pushes.Add(push);
+                var results = AnswerPushes
+                    ? push.Changes.Select(c => new ChangeResult(c.ChangeId, ChangeResultStatus.Accepted, ++_seq, null)).ToList()
+                    : [];
+                return Json(new PushResponse(results, _seq));
+            }
+
+            var since = long.Parse(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["since"]!, System.Globalization.CultureInfo.InvariantCulture);
+            PullSinces.Add(since);
+            return Json(Pages.TryDequeue(out var page) ? page : new PullResponse([], since, since, false, false));
+        }
+
+        private static HttpResponseMessage Json<T>(T body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body, options: WebJson) };
+    }
+}

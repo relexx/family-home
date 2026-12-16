@@ -16,8 +16,9 @@ PROJECTS=(
   src/FamilyHome.Client.Desktop
   tests/FamilyHome.Shared.Tests
   tests/FamilyHome.Server.Tests
+  tests/FamilyHome.Client.Tests
 )
-TESTS=(tests/FamilyHome.Shared.Tests tests/FamilyHome.Server.Tests)
+TESTS=(tests/FamilyHome.Shared.Tests tests/FamilyHome.Server.Tests tests/FamilyHome.Client.Tests)
 
 failed=()
 step() { printf '\n\033[1;34m▶ %s\033[0m\n' "$1"; }

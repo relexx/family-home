@@ -20,10 +20,10 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
 - S3 Sync push on the server for `todoList` and `todoItem` – done (work package 0ace571a)
 - S4 Sync pull on the server, filtered by permissions (core of 24cda07e, without revocations, resync and retention) –
   done (sync-pull-lists)
-- S5 Client local store with outbox; unencrypted SQLite for the skeleton (core of 32f39afd)
+- S5 Client local store with outbox; unencrypted SQLite for the skeleton (core of 32f39afd) – done (client-local-store)
 - S6 Client sync loop: push, pull, live signal over SignalR (SSE), mTLS with the development certificate; on Android
   the certificate is a file copied by adb into app-private storage, and this code path exists only in debug builds
-  (core of b5e9a2ed, handler part of 628dba23)
+  (core of b5e9a2ed, handler part of 628dba23) – sync loop done (client-sync-loop)
 - S7 Shopping list in the app: one list, add, tick off, delete, on Desktop and Android (core of acbb0333, f68270c8)
 - 68fe7805 Behaviour test of both Caddyfiles in CI: checks the mTLS boundary the skeleton relies on (security tier T1)
 
