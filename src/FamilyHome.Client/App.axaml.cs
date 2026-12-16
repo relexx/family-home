@@ -59,6 +59,9 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+
+        // Not awaited: the UI never waits for the network; failures end up in the sync status
+        if (Services.GetService<ISyncConnection>() is not null) _ = Services.GetRequiredService<SyncEngine>().StartAsync();
     }
 
     private static ServiceProvider BuildServices()
@@ -71,6 +74,10 @@ public partial class App : Application
         services.AddDbContext<LocalDbContext>(ServiceLifetime.Transient);
         services.AddSingleton<Func<LocalDbContext>>(sp => () => sp.GetRequiredService<LocalDbContext>());
         services.AddSingleton<LocalStore>();
+#if DEBUG
+        // Development connection with the dev-device certificate; release builds have none until enrollment
+        if (DevSyncConnection.TryLoad() is { } devConnection) services.AddSingleton<ISyncConnection>(devConnection);
+#endif
         services.AddSingleton<SyncEngine>();
 
         services.AddSingleton<MainViewModel>();

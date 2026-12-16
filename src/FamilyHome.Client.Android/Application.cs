@@ -19,6 +19,11 @@ public class Application : AvaloniaAndroidApplication<App>
     public override void OnCreate()
     {
         LocalDbContext.DatabasePath = System.IO.Path.Combine(FilesDir!.AbsolutePath, "familyhome.db");
+#if DEBUG
+        // Development connection: files copied with "adb exec-in run-as app.familyhome" (README)
+        FamilyHome.Client.Sync.DevSyncConnection.CertificatePath = System.IO.Path.Combine(FilesDir.AbsolutePath, "dev-device.p12");
+        FamilyHome.Client.Sync.DevSyncConnection.RootPath = System.IO.Path.Combine(FilesDir.AbsolutePath, "caddy-root.crt");
+#endif
         App.ConfigurePlatformServices = services =>
             services.AddSingleton<IPlatformServices>(_ => new AndroidPlatformServices(this));
 
