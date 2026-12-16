@@ -1,60 +1,218 @@
+using System.Globalization;
+using System.Net.Http.Json;
+using System.Text.Json;
 using FamilyHome.Client.Data;
+using FamilyHome.Shared.Api;
 using FamilyHome.Shared.Sync;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace FamilyHome.Client.Sync;
 
 /// <summary>
-/// Offline-first sync: push the outbox, pull changes, react to SignalR signals.
+/// Offline-first sync (openspec/specs/client-sync/spec.md): push the outbox, then pull from the cursor; one run at a
+/// time; the SignalR signal triggers a run. A failure never deletes local data.
 /// </summary>
-public sealed class SyncEngine(Func<LocalDbContext> dbFactory) : IAsyncDisposable
+public sealed class SyncEngine : IAsyncDisposable
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly TimeSpan HubRetryDelay = TimeSpan.FromSeconds(30);
+
+    private readonly LocalStore _store;
+    private readonly ISyncConnection? _connection;
+    private readonly HttpClient? _http;
+    private readonly CancellationTokenSource _disposing = new();
+    private readonly Lock _lock = new();
+    private Task<bool>? _running;
+    private bool _pending;
     private HubConnection? _hub;
 
-    public Uri? ServerUrl { get; private set; }
-
-    public async Task ConnectAsync(Uri serverUrl, CancellationToken ct = default)
+    public SyncEngine(LocalStore store, ISyncConnection? connection = null)
     {
-        ServerUrl = serverUrl;
-        _hub = new HubConnectionBuilder()
-            // Authentication by device certificate (mTLS), no tokens. Server-sent events instead of WebSockets,
-            // because only the HttpClient stack can use the keystore key (docs/SICHERHEIT.md ch. 2.1).
-            // TODO(backlog): S6 – HttpMessageHandlerFactory → mTLS-capable handler from IPlatformServices
-            .WithUrl(new Uri(serverUrl, SyncHubMethods.HubPath), Microsoft.AspNetCore.Http.Connections.HttpTransportType.ServerSentEvents)
-            .WithAutomaticReconnect()
-            .Build();
-
-        _hub.On<long>(SyncHubMethods.ChangesAvailable, seq => { _ = SyncNowAsync(); });
-        _hub.Reconnected += async _ => await SyncNowAsync();
-
-        await _hub.StartAsync(ct);
+        _store = store;
+        // Only https: the device certificate must never travel over a plain connection
+        if (connection is not null && string.Equals(connection.ServerAddress.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal))
+        {
+            _connection = connection;
+            _http = new HttpClient(connection.CreateHandler()) { BaseAddress = connection.ServerAddress, Timeout = TimeSpan.FromSeconds(30) };
+        }
     }
 
-    /// <summary>Push, then pull. Never runs in parallel; a second call waits.</summary>
-    public async Task<bool> SyncNowAsync(CancellationToken ct = default)
-    {
-        if (ServerUrl is null) return false;
+    public SyncStatus Status { get; private set; } = SyncStatus.NotConnected;
 
-        await _gate.WaitAsync(ct);
+    public event EventHandler? StatusChanged;
+
+    /// <summary>Requests a sync. During a run, all requests together cause exactly one more run; the returned task
+    /// completes after it. True when the last run ended as <see cref="SyncStatus.Synced"/>.</summary>
+    public Task<bool> SyncNowAsync()
+    {
+        lock (_lock)
+        {
+            if (_running is not null)
+            {
+                _pending = true;
+                return _running;
+            }
+            _running = RunLoopAsync();
+            return _running;
+        }
+    }
+
+    /// <summary>Starts the first sync and the live signal; retries the hub every 30 seconds until it is connected.</summary>
+    public async Task StartAsync()
+    {
+        if (_connection is null)
+        {
+            SetStatus(SyncStatus.NotConnected);
+            return;
+        }
+
+        _ = SyncNowAsync();
+        var connection = _connection;
+        _hub = new HubConnectionBuilder()
+            // Server-sent events only: the transport that runs through the certificate handler (docs/SICHERHEIT.md 2.1)
+            .WithUrl(new Uri(connection.ServerAddress, SyncHubMethods.HubPath), HttpTransportType.ServerSentEvents,
+                options => options.HttpMessageHandlerFactory = _ => connection.CreateHandler())
+            .WithAutomaticReconnect()
+            .Build();
+        _hub.On<long>(SyncHubMethods.ChangesAvailable, HandleChangesAvailableAsync);
+        _hub.Reconnected += _ => SyncNowAsync();
+
+        var ct = _disposing.Token;
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                await _hub.StartAsync(ct);
+                return;
+            }
+            catch (HttpRequestException)
+            {
+                // Offline or refused: try again later; the status comes from the sync runs
+            }
+
+            try
+            {
+                await Task.Delay(HubRetryDelay, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>The live signal: sync only when the server has changes the device has not pulled yet.</summary>
+    public async Task HandleChangesAvailableAsync(long seq)
+    {
+        if (seq > await _store.GetCursorAsync()) await SyncNowAsync();
+    }
+
+    private async Task<bool> RunLoopAsync()
+    {
+        // Leave the caller's lock before the first run, so that _running is set before the loop can clear it
+        await Task.Yield();
+        while (true)
+        {
+            var result = await RunOnceAsync();
+            lock (_lock)
+            {
+                if (!_pending)
+                {
+                    _running = null;
+                    return result;
+                }
+                _pending = false;
+            }
+        }
+    }
+
+    private async Task<bool> RunOnceAsync()
+    {
+        if (_connection is null || _http is null)
+        {
+            SetStatus(SyncStatus.NotConnected);
+            return false;
+        }
+
+        SetStatus(SyncStatus.Syncing);
         try
         {
-            await using var db = dbFactory();
-            await db.Database.EnsureCreatedAsync(ct);
-
-            // TODO(backlog): S6 – push the outbox, pull until HasMore = false, handle ResyncRequired (keep the
-            // outbox), then reschedule reminders and update the widgets.
-            throw new NotSupportedException("Sync is built in the walking skeleton (docs/BACKLOG.md, S6)");
+            await PushAsync(_http, _connection.DeviceId);
+            var pulled = await PullAsync(_http);
+            SetStatus(pulled ? SyncStatus.Synced : SyncStatus.Error);
+            return pulled;
         }
-        finally
+        catch (HttpRequestException e) when (e.StatusCode is null)
         {
-            _gate.Release();
+            SetStatus(SyncStatus.Offline); // no answer: network, TLS handshake, proxy closed the connection
         }
+        catch (HttpRequestException)
+        {
+            SetStatus(SyncStatus.Error); // an answer with an error status, including 401 and 403
+        }
+        catch (TaskCanceledException) when (!_disposing.IsCancellationRequested)
+        {
+            SetStatus(SyncStatus.Offline); // timeout
+        }
+        catch (JsonException)
+        {
+            SetStatus(SyncStatus.Error);
+        }
+        return false;
+    }
+
+    /// <summary>Push rounds of at most <see cref="SyncLimits.MaxPushChanges"/> entries, while each round removes at
+    /// least one of the entries it sent.</summary>
+    private async Task PushAsync(HttpClient http, Guid deviceId)
+    {
+        while (true)
+        {
+            var pending = await _store.GetPendingAsync(SyncLimits.MaxPushChanges);
+            if (pending.Count == 0) return;
+
+            using var response = await http.PostAsJsonAsync(ApiVersions.Prefix + "/sync/push", new PushRequest(deviceId, pending), Json, _disposing.Token);
+            response.EnsureSuccessStatusCode();
+            var answer = await response.Content.ReadFromJsonAsync<PushResponse>(Json, _disposing.Token)
+                ?? throw new JsonException("Empty push response.");
+            await _store.ApplyPushResultsAsync(answer.Results);
+
+            var sent = pending.Select(c => c.ChangeId).ToHashSet();
+            var left = await _store.GetPendingAsync(SyncLimits.MaxPushChanges);
+            if (left.Count(c => sent.Contains(c.ChangeId)) == pending.Count) return; // no progress: stop for this run
+        }
+    }
+
+    /// <summary>Pull pages from the cursor until <c>HasMore</c> is false; false on <c>ResyncRequired</c>.</summary>
+    private async Task<bool> PullAsync(HttpClient http)
+    {
+        var since = await _store.GetCursorAsync();
+        while (true)
+        {
+            var uri = string.Create(CultureInfo.InvariantCulture, $"{ApiVersions.Prefix}/sync/pull?since={since}&limit={SyncLimits.MaxPullLimit}");
+            var page = await http.GetFromJsonAsync<PullResponse>(uri, Json, _disposing.Token)
+                ?? throw new JsonException("Empty pull response.");
+            if (page.ResyncRequired) return false; // resync is a later change; nothing is applied
+
+            await _store.ApplyPullAsync(page);
+            if (!page.HasMore) return true;
+            if (page.Cursor <= since) return false; // a cursor that does not advance would loop forever
+            since = page.Cursor;
+        }
+    }
+
+    private void SetStatus(SyncStatus status)
+    {
+        if (Status == status) return;
+        Status = status;
+        StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public async ValueTask DisposeAsync()
     {
+        await _disposing.CancelAsync();
         if (_hub is not null) await _hub.DisposeAsync();
-        _gate.Dispose();
+        _http?.Dispose();
+        _disposing.Dispose();
     }
 }
