@@ -70,6 +70,7 @@ public partial class App : Application
 
         services.AddDbContext<LocalDbContext>(ServiceLifetime.Transient);
         services.AddSingleton<Func<LocalDbContext>>(sp => () => sp.GetRequiredService<LocalDbContext>());
+        services.AddSingleton<LocalStore>();
         services.AddSingleton<SyncEngine>();
 
         services.AddSingleton<MainViewModel>();
