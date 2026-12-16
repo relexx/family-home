@@ -30,7 +30,9 @@
 `DeviceCertificate.TryGetDeviceId(certificate, out id)` (private key present, `CN` is a GUID) are compiled in every
 build, carry no paths and trust nothing by themselves, and are tested by the gate in Release. `DevSyncConnection`
 (the file paths, loading the files, the `SocketsHttpHandler`, the registration and start) is wrapped completely in
-`#if DEBUG`. Rejected: everything under `#if DEBUG`, which would leave the trust decision untested by the gate and CI;
+`#if DEBUG`. The handler itself (decision 3) is built by `ServerTrust.CreateHandler(root, host, certificate)`: the
+banned-API rule RS0030 allows the validation callback only in one central implementation, so that is where it lives,
+with the reason for the suppression next to it. Rejected: everything under `#if DEBUG`, which would leave the trust decision untested by the gate and CI;
 and everything always compiled, which the backlog excludes ("exists only in debug builds").
 
 ### 2. Trust the development root in the app, not on the device

@@ -243,10 +243,20 @@ VS Code forwards ports only to `localhost` on the host, never to the LAN. The ph
 
 1. In the container: start the server (`dotnet run --project src/FamilyHome.Server`). It exports the family CA, which Caddy needs for the client certificates.
 2. Caddy starts with the container and restarts by itself until the server has exported the family CA; nothing to do.
-3. Once per container (Caddy creates a new local CA when its container is recreated): on the host, copy Caddy's local root CA out of its data directory with `docker compose -p familyhome-dev cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-dev-root.crt`, copy it to the phone (`adb push caddy-dev-root.crt /sdcard/Download/`) and install it under Settings → Security → Encryption & credentials → Install a certificate → CA certificate.
+3. Once per container (Caddy creates a new local CA when its container is recreated): on the host, copy Caddy's local root CA out of its data directory and into the workspace container: `docker compose -p familyhome-dev cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt`, then `docker compose -p familyhome-dev cp caddy-root.crt workspace:/home/vscode/.familyhome/dev-devices/caddy-root.crt`. Debug builds of the app trust this root for `localhost` only, inside the app; do not install it on the phone as a CA certificate (a user CA installed by earlier versions of this guide can be removed under Settings → Security → Encryption & credentials → User credentials).
 4. On the host: `adb reverse tcp:8443 tcp:8443`. The app then reaches the server at `https://localhost:8443`.
 
-**Development device (no enrollment yet).** `dotnet run --project src/FamilyHome.Server -- dev-device --name pixel --account "Parent A"` creates the account (if no active account has that name), its person and a device, and writes a device certificate of the family CA with its private key to `~/.familyhome/dev-devices/pixel.p12` (no password, mode 600; outside the repository, because the Security Gate reports private keys anywhere in the working copy). Options: `--role parent|child` (default parent) and `--out <dir>`. The command works only in the Development environment. The certificate is valid for 7 days; running the command again with the same name renews it and makes the old one invalid. Use the same `--account` for the phone and the desktop so they belong to one account. Copy the file to the phone with `adb push ~/.familyhome/dev-devices/pixel.p12 /sdcard/Download/`; the app side follows in the walking skeleton (docs/BACKLOG.md, S6).
+**Development device (no enrollment yet).** `dotnet run --project src/FamilyHome.Server -- dev-device --name pixel --account "Parent A"` creates the account (if no active account has that name), its person and a device, and writes a device certificate of the family CA with its private key to `~/.familyhome/dev-devices/pixel.p12` (no password, mode 600; outside the repository, because the Security Gate reports private keys anywhere in the working copy). Options: `--role parent|child` (default parent) and `--out <dir>`. The command works only in the Development environment. The certificate is valid for 7 days; running the command again with the same name renews it and makes the old one invalid. Use the same `--account` for the phone and the desktop so they belong to one account. Debug builds of the app use it to sync with the development server (`https://localhost:8443`, through the development Caddy); release builds never do ([openspec/specs/client-dev-connection/spec.md](openspec/specs/client-dev-connection/spec.md)).
+
+- **Desktop:** run the command with `--name desktop`; the app reads `~/.familyhome/dev-devices/desktop.p12` and `caddy-root.crt` (step 3) and shows "Synced" on the "More" tab.
+- **Phone** (debug build installed, started once): copy both files into the app's private storage, in the container:
+
+  ```bash
+  adb exec-in run-as app.familyhome sh -c 'mkdir -p files && cat > files/dev-device.p12' < ~/.familyhome/dev-devices/pixel.p12
+  adb exec-in run-as app.familyhome sh -c 'cat > files/caddy-root.crt' < ~/.familyhome/dev-devices/caddy-root.crt
+  ```
+
+  The private key never lies in a shared folder of the phone. Restart the app after copying.
 
 ### GitHub-Repository und Regeln
 
