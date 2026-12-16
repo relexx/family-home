@@ -11,8 +11,8 @@ namespace FamilyHome.Server.Sync;
 
 public class SyncService(FamilyHomeDbContext db, IHubContext<SyncHub> hub, TimeProvider time, IOptions<JsonOptions> jsonOptions)
 {
-    public const int MaxPullLimit = 500;
-    public const int MaxPushChanges = 100;
+    public const int MaxPullLimit = SyncLimits.MaxPullLimit;
+    public const int MaxPushChanges = SyncLimits.MaxPushChanges;
 
     private static readonly IEntityChangeHandler[] Handlers = [new TodoListChangeHandler(), new TodoItemChangeHandler()];
     private static readonly IEntityPullReader[] PullReaders = [new TodoListPullReader(), new TodoItemPullReader()];

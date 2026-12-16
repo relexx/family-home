@@ -15,13 +15,12 @@ public partial class MoreViewModel(SyncEngine sync) : ViewModelBase
     private async Task SyncNowAsync()
     {
         SyncStatus = "…";
-        try
+        await sync.SyncNowAsync();
+        SyncStatus = sync.Status switch
         {
-            SyncStatus = await sync.SyncNowAsync() ? Strings.SyncSucceeded : Strings.SyncFailed;
-        }
-        catch (NotSupportedException)
-        {
-            SyncStatus = Strings.SyncFailed;
-        }
+            Sync.SyncStatus.NotConnected => Strings.SyncNotConnected,
+            Sync.SyncStatus.Synced => Strings.SyncSucceeded,
+            _ => Strings.SyncFailed,
+        };
     }
 }

@@ -47,6 +47,16 @@ public sealed record ServerChange(
 
 public sealed record PullResponse(IReadOnlyList<ServerChange> Changes, long LatestSeq, long Cursor, bool HasMore, bool ResyncRequired);
 
+/// <summary>Limits of the sync protocol, shared by server and client.</summary>
+public static class SyncLimits
+{
+    /// <summary>The most changes one push request may carry.</summary>
+    public const int MaxPushChanges = 100;
+
+    /// <summary>The most change-log entries one pull page examines.</summary>
+    public const int MaxPullLimit = 500;
+}
+
 public static class SyncHubMethods
 {
     public const string HubPath = "/hubs/sync";
