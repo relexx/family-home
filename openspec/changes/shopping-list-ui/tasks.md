@@ -25,8 +25,10 @@
   cleared; empty and whitespace input → outbox empty, `AddItem` cannot execute; a title of `MaxTitleLength` characters
   is added unchanged, one of `MaxTitleLength + 1` (set on the property, past the view's limit) is added cut to
   `MaxTitleLength`, and `MaxTitleLength` equals `TodoItemPatch.MaxTitleLength`; tick off and back; delete; order after
-  ticking off "Milk"; a pulled item appears after `Changed`; a rejected creation → empty state; toggling an item removed
-  by a pulled tombstone → no exception, no outbox entry. Check: client tests pass.
+  ticking off "Milk"; same order on every device: two stores receive the same pulled items in opposite page order,
+  including two ids with the same millisecond, and two view models show identical id sequences; a pulled item appears
+  after `Changed`; a rejected creation → empty state; toggling an item removed by a pulled tombstone → no exception,
+  no outbox entry. Check: client tests pass.
 
 ## 3. View and texts
 
