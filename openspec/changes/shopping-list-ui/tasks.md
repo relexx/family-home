@@ -36,7 +36,8 @@
 
 - [ ] 3.1 `ListsView.axaml` per decision 8 with compiled bindings: name, input row (`MaxLength` bound to
   `MaxTitleLength`, Enter `KeyBinding`, `TextInputOptions.ReturnKeyType="Done"`), item rows with checkbox and delete
-  button, empty-list text, empty state with create button. Remove the `TODO(backlog)` comment and the placeholder.
+  button, empty-list text, empty state with create button; accessible names for the input and the delete buttons.
+  Remove the `TODO(backlog)` comment and the placeholder.
 - [ ] 3.2 New keys in `Strings.resx` (German) and `Strings.en.resx`: `ShoppingListDefaultName`, `ShoppingListCreate`,
   `ShoppingListNone`, `ShoppingListEmpty`, `ShoppingItemPlaceholder`, `ShoppingItemAdd`, `ShoppingItemDelete`.
   Check: `dotnet build FamilyHome.slnx` has 0 warnings (includes the Android head); the Desktop app in the noVNC

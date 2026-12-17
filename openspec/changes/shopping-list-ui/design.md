@@ -99,9 +99,11 @@ two-way bindings around the store.
 
 One `Grid`: top row with the list name; input row with `TextBox` and add button; a `ScrollViewer` with an
 `ItemsControl` whose rows hold a `CheckBox` (content: title, done items with reduced opacity and strikethrough) and a
-delete button with an icon and `AutomationProperties.Name` = `Strings.ShoppingItemDelete`. Empty-list text when the
-list has no items; the empty state (text plus create button) when there is no list. Touch targets at least 48 px tall.
-Compiled bindings throughout.
+delete button with an icon and `AutomationProperties.Name` = `Strings.ShoppingItemDelete`. The input gets
+`AutomationProperties.Name` = `Strings.ShoppingItemPlaceholder` (a watermark is no accessible name), the add button
+shows the text `Strings.ShoppingItemAdd`, and the checkbox content is the item title, so screen readers name every
+control. Empty-list text when the list has no items; the empty state (text plus create button) when there is no list.
+Touch targets at least 48 px tall. Compiled bindings throughout.
 
 ## Risks / Trade-offs
 
@@ -114,6 +116,9 @@ Compiled bindings throughout.
   the result right. The cost is small at family scale; a debounce can come with the design work.
 - [Android keyboard Enter behaviour differs between keyboards] → the add button always works; the owner's phone test
   covers Enter.
+- [A local change while the device is offline] → the requested sync fails with "offline" and the entry stays in the
+  outbox; it is pushed by the next trigger: the hub's reconnect, the next local change or "Sync now". No retry timer is
+  added here; foreground and network-change triggers come with the lifecycle work (c8a015c5).
 
 ## No ADR
 
