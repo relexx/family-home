@@ -36,11 +36,15 @@ itself.
 ### Requirement: Adding an item
 The user SHALL add an item by entering a title in a single-line input and pressing Enter or the add button. The title
 SHALL be trimmed. The input SHALL accept at most the server's maximum title length. After the item is added the input
-SHALL be empty.
+SHALL be empty, unless the user typed new text while it was being added; that text SHALL stay.
 
 #### Scenario: Add with Enter
 - **WHEN** the user enters "  Milk " and presses Enter
 - **THEN** an open item "Milk" appears in the list and the input is empty
+
+#### Scenario: Text typed while adding stays
+- **WHEN** the user types "Bread" while "Milk" is still being added
+- **THEN** "Milk" is added and the input still contains "Bread"
 
 #### Scenario: Empty input adds nothing
 - **WHEN** the input is empty or contains only spaces and the user presses the add button

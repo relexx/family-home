@@ -86,12 +86,18 @@ public partial class ListsViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanAddItem))]
     private async Task AddItemAsync()
     {
-        var title = NewItemTitle.Trim();
+        var submitted = NewItemTitle;
+        var title = submitted.Trim();
         if (title.Length == 0 || _listId is not { } listId) return;
         // The view limits typing and pasting; this covers any other way the property is set
         if (title.Length > MaxTitleLength) title = title[..MaxTitleLength].TrimEnd();
 
-        if (await IgnoreVanishedAsync(() => _store.AddItemAsync(listId, title))) NewItemTitle = "";
+        // The input stays editable while the write waits; text typed meanwhile is the next item and stays
+        if (await IgnoreVanishedAsync(() => _store.AddItemAsync(listId, title)) &&
+            string.Equals(NewItemTitle, submitted, StringComparison.Ordinal))
+        {
+            NewItemTitle = "";
+        }
     }
 
     [RelayCommand]

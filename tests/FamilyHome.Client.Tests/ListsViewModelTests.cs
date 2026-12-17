@@ -150,7 +150,26 @@ public sealed class ListsViewModelTests : IDisposable
         await vm.AddItemCommand.ExecuteAsync(null);
         await vm.ReloadAsync();
 
-        Assert.Equal([exact, new string('b', ListsViewModel.MaxTitleLength)], vm.Items.Select(i => i.Title), StringComparer.Ordinal);
+        // Both ids may share a millisecond, so compare without order (the order has its own tests)
+        Assert.Equal(
+            [exact, new string('b', ListsViewModel.MaxTitleLength)],
+            vm.Items.Select(i => i.Title).Order(StringComparer.Ordinal),
+            StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task TextTypedWhileTheWriteRuns_IsKept()
+    {
+        var vm = await ViewModelWithListAsync();
+        // Changed fires after the commit, before the add command continues: the user types the next item there
+        void TypeNext(object? sender, EventArgs e) => vm.NewItemTitle = "Bread";
+        _store.Changed += TypeNext;
+
+        vm.NewItemTitle = "Milk";
+        await vm.AddItemCommand.ExecuteAsync(null);
+        _store.Changed -= TypeNext;
+
+        Assert.Equal("Bread", vm.NewItemTitle);
     }
 
     // --- Ticking off and deleting
