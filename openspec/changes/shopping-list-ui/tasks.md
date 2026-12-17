@@ -55,19 +55,23 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 `docs/SPEZIFIKATION.md`: 2.2 "Einkaufsliste", first bullet: translate to English, keep "grouped by category in
-  store order" as planned and link `openspec/specs/shopping-list/spec.md` for what the app does today; 4.4, first
-  bullet: drop "an immediate push after each local change" from "Still to come". `README.md` "Testing on the phone":
-  add the S7 check (add an item on the phone, see it on the Desktop, and back). Check:
-  `grep -n "shopping-list/spec.md" docs/SPEZIFIKATION.md` finds the link.
+- [ ] 5.1 `docs/SPEZIFIKATION.md`: translate the whole 2.2 "Einkaufsliste" bullet with its three sub-bullets to
+  English (AGENTS.md: German text is translated when touched); in the first sub-bullet keep "grouped by category in
+  store order" as planned and link `openspec/specs/shopping-list/spec.md` for what the app does today; 4.4, first bullet
+  (already English): drop "an immediate push after each local change" from "Still to come". `README.md` "Testing on the
+  phone" (already English): add the S7 check (add an item on the phone, see it on the Desktop, and back). Check:
+  `grep -n "shopping-list/spec.md" docs/SPEZIFIKATION.md` finds the link, and
+  `grep -n -A3 '^- \*\*Shopping list:\*\*' docs/SPEZIFIKATION.md` shows the bullet and its sub-bullets in English.
 
 ## 6. Finish
 
 - [ ] 6.1 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (design.md, "No ADR"); threat model
   unchanged (design.md). Mark S7 done in `docs/BACKLOG.md` ("– done (shopping-list-ui)").
-- [ ] 6.2 PR section "Testing by the owner": Desktop (start server, Caddy and app per README, create the list, add,
-  tick off, delete) and phone (same steps, then the cross-device check from README); expected results per step and a
-  verdict.
+- [ ] 6.2 PR description per `.github/pull_request_template.md` (contribution-workflow, "Pull request description"):
+  "Testing by the owner" starts with "Before merging: needed", then Desktop (start server, Caddy and app per README,
+  create the list, add, tick off, delete) and phone (same steps, then the cross-device check from README) with the
+  expected result per step, and what is due after merging; checks that could not run are listed as "not run" with the
+  reason.
 - [ ] 6.3 Closing check after every other task: `scripts/security-gate.sh` is green (full run) and
   `openspec validate --all --strict` passes.
 
