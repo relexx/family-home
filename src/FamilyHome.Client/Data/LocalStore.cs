@@ -19,6 +19,27 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
     /// <summary>Raised after every committed local change, push result or pulled page.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>
+    /// Raised after <see cref="Changed"/>, only for a committed change written on this device (a new outbox entry), never
+    /// for push results or pulled pages. The sync engine listens to it to push at once (shopping-list-ui, decision 4).
+    /// </summary>
+    public event EventHandler? LocalChangeWritten;
+
+    /// <summary>The active shopping lists (not archived, not a template), lowest id first.</summary>
+    public Task<IReadOnlyList<TodoList>> GetShoppingListsAsync() => ReadAsync<IReadOnlyList<TodoList>>(async db =>
+        await db.TodoLists.AsNoTracking()
+            .Where(l => l.Kind == TodoListKind.Shopping && !l.IsArchived && !l.IsTemplate)
+            .OrderBy(l => l.Id)
+            .ToListAsync());
+
+    /// <summary>The items of a list, open before done, each group by id (UUIDv7: creation order).</summary>
+    public Task<IReadOnlyList<TodoItem>> GetItemsAsync(Guid listId) => ReadAsync<IReadOnlyList<TodoItem>>(async db =>
+        await db.TodoItems.AsNoTracking()
+            .Where(i => i.ListId == listId)
+            .OrderBy(i => i.IsDone)
+            .ThenBy(i => i.Id)
+            .ToListAsync());
+
     public async Task<Guid> AddListAsync(string name, TodoListKind kind)
     {
         var patch = JsonSerializer.SerializeToElement(new Dictionary<string, object>(StringComparer.Ordinal)
@@ -33,7 +54,7 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
         {
             db.Outbox.Add(NewChange(EntityTypes.TodoList, id, ChangeOperation.Upsert, patch.GetRawText(), 0));
             return SaveAndRebuildAsync(db, EntityTypes.TodoList, id);
-        });
+        }, local: true);
         return id;
     }
 
@@ -52,7 +73,7 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
             if (!await db.TodoLists.AnyAsync(l => l.Id == listId)) throw new KeyNotFoundException($"List {listId} does not exist.");
             db.Outbox.Add(NewChange(EntityTypes.TodoItem, id, ChangeOperation.Upsert, patch.GetRawText(), 0));
             await SaveAndRebuildAsync(db, EntityTypes.TodoItem, id);
-        });
+        }, local: true);
         return id;
     }
 
@@ -67,20 +88,20 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
             var baseSeq = (await FindCopyAsync(db, EntityTypes.TodoItem, itemId))?.Seq ?? 0;
             db.Outbox.Add(NewChange(EntityTypes.TodoItem, itemId, ChangeOperation.Upsert, patch.GetRawText(), baseSeq));
             await SaveAndRebuildAsync(db, EntityTypes.TodoItem, itemId);
-        });
+        }, local: true);
     }
 
     public Task DeleteItemAsync(Guid itemId) => TransactAsync(async db =>
     {
         if (!await db.TodoItems.AnyAsync(i => i.Id == itemId)) throw new KeyNotFoundException($"Item {itemId} does not exist.");
         await WriteDeleteAsync(db, EntityTypes.TodoItem, itemId);
-    });
+    }, local: true);
 
     public Task DeleteListAsync(Guid listId) => TransactAsync(async db =>
     {
         if (!await db.TodoLists.AnyAsync(l => l.Id == listId)) throw new KeyNotFoundException($"List {listId} does not exist.");
         await WriteDeleteAsync(db, EntityTypes.TodoList, listId);
-    });
+    }, local: true);
 
     public async Task<IReadOnlyList<ClientChange>> GetPendingAsync(int max)
     {
@@ -195,7 +216,22 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
         }
     }
 
-    private async Task TransactAsync(Func<LocalDbContext, Task> write)
+    private async Task<T> ReadAsync<T>(Func<LocalDbContext, Task<T>> read)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await using var db = dbFactory();
+            await EnsureCreatedAsync(db);
+            return await read(db);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task TransactAsync(Func<LocalDbContext, Task> write, bool local = false)
     {
         await _gate.WaitAsync();
         try
@@ -212,6 +248,7 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
             _gate.Release();
         }
         Changed?.Invoke(this, EventArgs.Empty);
+        if (local) LocalChangeWritten?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task EnsureCreatedAsync(LocalDbContext db)

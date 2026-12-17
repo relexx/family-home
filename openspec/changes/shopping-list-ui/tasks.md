@@ -2,13 +2,13 @@
 
 ## 1. Local store reads and the sync trigger
 
-- [ ] 1.1 `LocalStore`: add `GetShoppingListsAsync()` (kind `Shopping`, not archived, not a template, ordered by id)
+- [x] 1.1 `LocalStore`: add `GetShoppingListsAsync()` (kind `Shopping`, not archived, not a template, ordered by id)
   and `GetItemsAsync(Guid listId)` (open before done, then by id), both under the gate (design.md, decision 3). Add the
   event `LocalChangeWritten`, raised after `Changed` by the five local write methods only. Tests in
   `LocalStoreTests.cs`: the read filter and order; `LocalChangeWritten` fires exactly once for each of the five local
   write methods (`AddListAsync`, `AddItemAsync`, `SetItemDoneAsync`, `DeleteItemAsync`, `DeleteListAsync`), not for a
   write that fails validation, and not for `ApplyPullAsync` or `ApplyPushResultsAsync`.
-- [ ] 1.2 `SyncEngine`: with a usable connection, subscribe to `LocalChangeWritten` and request a sync without awaiting
+- [x] 1.2 `SyncEngine`: with a usable connection, subscribe to `LocalChangeWritten` and request a sync without awaiting
   it (decision 4); unsubscribe on dispose. Tests in `SyncEngineTests.cs`, one per scenario of the `client-sync` delta:
   a local `AddItemAsync` → one push with the item; a pulled page → no extra request; no connection → no request,
   outbox keeps the entry. Check: `dotnet test --project tests/FamilyHome.Client.Tests` passes.
