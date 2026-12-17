@@ -68,8 +68,9 @@ unit tests), diffing the collection (not needed for a short list; the owner's de
 
 ### 6. Commands and input
 
-- `AddItemCommand`: trims `NewItemTitle`; if empty it does nothing; otherwise `AddItemAsync`, then clears the input.
-  Its `CanExecute` follows whether the trimmed input is non-empty and a list is shown.
+- `AddItemCommand`: trims `NewItemTitle`; if empty it does nothing; otherwise cuts it to `MaxTitleLength` (the view
+  already limits typing and pasting; the cut covers any other way the property is set), calls `AddItemAsync`, then
+  clears the input. Its `CanExecute` follows whether the trimmed input is non-empty and a list is shown.
 - The `TextBox` has `MaxLength = TodoItemPatch.MaxTitleLength` (bound to a static property of the view model, so the
   limit has one source), a `KeyBinding` for Enter on `AddItemCommand`, and `TextInputOptions.ReturnKeyType="Done"` so
   the Android keyboard shows a fitting key. The add button stays as the always-working path.
@@ -105,6 +106,15 @@ Compiled bindings throughout.
   the result right. The cost is small at family scale; a debounce can come with the design work.
 - [Android keyboard Enter behaviour differs between keyboards] → the add button always works; the owner's phone test
   covers Enter.
+
+## No ADR
+
+Decisions 3 and 4 add an event and two read methods to `LocalStore` and let `SyncEngine` listen to it. Both are
+internal to the client, have one producer and one consumer, and can be changed in a later change without touching the
+server, the sync protocol or stored data. The behaviour that has to last, "a local change triggers a sync", is a
+requirement in the `client-sync` spec, which is where it stays binding. An ADR records a decision with lasting impact
+(docs/GUIDELINES.md section 5), such as the sync protocol or the authentication model; this wiring can be replaced in
+any later client change.
 
 ## Threat model
 

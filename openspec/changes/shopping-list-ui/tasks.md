@@ -5,8 +5,9 @@
 - [ ] 1.1 `LocalStore`: add `GetShoppingListsAsync()` (kind `Shopping`, not archived, not a template, ordered by id)
   and `GetItemsAsync(Guid listId)` (open before done, then by id), both under the gate (design.md, decision 3). Add the
   event `LocalChangeWritten`, raised after `Changed` by the five local write methods only. Tests in
-  `LocalStoreTests.cs`: the read filter and order; `LocalChangeWritten` fires for `AddItemAsync` and not for
-  `ApplyPullAsync` or `ApplyPushResultsAsync`.
+  `LocalStoreTests.cs`: the read filter and order; `LocalChangeWritten` fires exactly once for each of the five local
+  write methods (`AddListAsync`, `AddItemAsync`, `SetItemDoneAsync`, `DeleteItemAsync`, `DeleteListAsync`), not for a
+  write that fails validation, and not for `ApplyPullAsync` or `ApplyPushResultsAsync`.
 - [ ] 1.2 `SyncEngine`: with a usable connection, subscribe to `LocalChangeWritten` and request a sync without awaiting
   it (decision 4); unsubscribe on dispose. Tests in `SyncEngineTests.cs`, one per scenario of the `client-sync` delta:
   a local `AddItemAsync` → one push with the item; a pulled page → no extra request; no connection → no request,
@@ -21,9 +22,11 @@
 - [ ] 2.2 `ListsViewModelTests.cs` with a real `LocalStore` on in-memory SQLite, one test per scenario of the
   `shopping-list` spec: oldest of two lists shown; only a general and an archived list → empty state; create from the
   empty state; no list after load without a command; "  Milk " → "Milk", input cleared; empty and whitespace input →
-  outbox empty, `AddItem` cannot execute; tick off and back; delete; order after ticking off "Milk"; a pulled item
-  appears after `Changed`; a rejected creation → empty state; toggling an item removed by a pulled tombstone → no
-  exception, no outbox entry. Check: client tests pass.
+  outbox empty, `AddItem` cannot execute; a title of `MaxTitleLength` characters is added unchanged, one of
+  `MaxTitleLength + 1` (set on the property, past the view's limit) is added cut to `MaxTitleLength`, and
+  `MaxTitleLength` equals `TodoItemPatch.MaxTitleLength`; tick off and back; delete; order after ticking off "Milk";
+  a pulled item appears after `Changed`; a rejected creation → empty state; toggling an item removed by a pulled
+  tombstone → no exception, no outbox entry. Check: client tests pass.
 
 ## 3. View and texts
 
@@ -33,7 +36,8 @@
 - [ ] 3.2 New keys in `Strings.resx` (German) and `Strings.en.resx`: `ShoppingListDefaultName`, `ShoppingListCreate`,
   `ShoppingListNone`, `ShoppingListEmpty`, `ShoppingItemPlaceholder`, `ShoppingItemAdd`, `ShoppingItemDelete`.
   Check: `dotnet build FamilyHome.slnx` has 0 warnings (includes the Android head); the Desktop app in the noVNC
-  desktop shows the empty state, creates the list, adds, ticks off and deletes an item (screenshot in the PR).
+  desktop shows the empty state, creates the list, adds, ticks off and deletes an item, and pasting a text longer than
+  `MaxTitleLength` into the input keeps only the maximum (screenshot in the PR).
 
 ## 4. End-to-end in the DevContainer
 
@@ -53,8 +57,8 @@
 ## 6. Finish
 
 - [ ] 6.1 `scripts/security-gate.sh` is green (full run); `openspec validate --all --strict` passes.
-- [ ] 6.2 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR; threat model unchanged (design.md). Mark S7
-  done in `docs/BACKLOG.md` when archiving ("– done (shopping-list-ui)").
+- [ ] 6.2 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (design.md, "No ADR"); threat model
+  unchanged (design.md). Mark S7 done in `docs/BACKLOG.md` when archiving ("– done (shopping-list-ui)").
 - [ ] 6.3 PR section "Testing by the owner": Desktop (start server, Caddy and app per README, create the list, add,
   tick off, delete) and phone (same steps, then the cross-device check from README); expected results per step and a
   verdict.
