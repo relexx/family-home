@@ -16,9 +16,10 @@
 ## 2. View model
 
 - [ ] 2.1 `ShoppingItemViewModel` (decision 7) and `ListsViewModel` with `LocalStore` and `SyncEngine` injected:
-  properties `ListName`, `HasList`, `Items`, `NewItemTitle`, static `MaxTitleLength`; commands `CreateList`, `AddItem`,
-  `ToggleItem`, `DeleteItem` (decision 6); reload on `Changed` through the captured `SynchronizationContext` with the
-  "latest wins" counter (decision 5); initial load when created. `KeyNotFoundException` from a write is ignored.
+  properties `ListName`, `HasList`, `Items`, `NewItemTitle`, static `MaxTitleLength`; commands `CreateList`,
+  `AddItem`, `ToggleItem`, `DeleteItem` (decision 6); reload on `Changed` through the captured
+  `SynchronizationContext` with the "latest wins" number taken with `Interlocked.Increment` and compared on the UI
+  thread (decision 5); initial load when created. `KeyNotFoundException` from a write is ignored.
 - [ ] 2.2 `ListsViewModelTests.cs` with a real `LocalStore` on in-memory SQLite, one test per scenario of the
   `shopping-list` spec: oldest of two lists shown; only a general, an archived and a template list (pulled from the
   server) → empty state; create from the empty state; no list after load without a command; "  Milk " → "Milk", input
@@ -27,8 +28,9 @@
   `MaxTitleLength`, and `MaxTitleLength` equals `TodoItemPatch.MaxTitleLength`; tick off and back; delete; order after
   ticking off "Milk"; same order on every device: two stores receive the same pulled items in opposite page order,
   including two ids with the same millisecond, and two view models show identical id sequences; a pulled item appears
-  after `Changed`; a rejected creation → empty state; toggling an item removed by a pulled tombstone → no exception,
-  no outbox entry. Check: client tests pass.
+  after `Changed`; with a test `SynchronizationContext` that queues posts, two reload results applied in reverse order
+  → the view shows the newer state; a rejected creation → empty state; toggling an item removed by a pulled tombstone
+  → no exception, no outbox entry. Check: client tests pass.
 
 ## 3. View and texts
 

@@ -65,8 +65,12 @@ new run after every run.
 
 The view model subscribes to `LocalStore.Changed`. Each event starts a reload (lists, then items of the chosen list) and
 applies the result through the `SynchronizationContext` captured when the view model was created (the UI thread in the
-app; none in tests, then it applies inline). A counter numbers the reloads; a result whose number is not the latest is
-dropped, so a slow reload cannot overwrite a newer one. The item collection is replaced as a whole. Rejected: an
+app; none in tests, then it applies inline). `Changed` arrives on the sync thread as well as on the UI thread, so the
+reload number is taken with `Interlocked.Increment` on a field when the event arrives, before the read starts. The
+result is applied on the UI thread only if its number still equals the field (read with `Volatile.Read`) at that
+moment; otherwise it is dropped. This is correct because every commit raises `Changed` after it, so the reload with
+the highest number reads after the newest commit, and only that one is applied. The item collection is replaced as a
+whole. Rejected: an
 `IUiThread` abstraction (more code for one consumer), Avalonia's `Dispatcher` in the view model (does not run in plain
 unit tests), diffing the collection (not needed for a short list; the owner's design work may add it).
 
