@@ -18,7 +18,7 @@ changes something.
 - One-line input to add an item (Enter or button); the title is trimmed, empty input adds nothing, the input is limited
   to the server's maximum title length.
 - Each item has a checkbox to tick it off and back, and a button to delete it. Open items come first, done items below
-  them, each group in creation order.
+  them, each group in id order: the creation order by the creating device's clock, the same on every device.
 - The view follows the local store: changes from this device and from the server appear without reloading the tab.
 - Every local change to a list or an item starts a sync, so that it reaches the server and the other devices at once.
   The sync engine already coalesces requests, so fast typing causes at most one extra run.
@@ -56,8 +56,8 @@ changes something.
     `ShoppingItem…` keys)
   - `tests/FamilyHome.Client.Tests/ListsViewModelTests.cs` (new), `LocalStoreTests.cs`, `SyncEngineTests.cs` (new
     cases only)
-  - `docs/SPEZIFIKATION.md` (2.2 "Einkaufsliste", first bullet; 4.4, first bullet), `docs/BACKLOG.md` (S7 line),
-    `README.md` (only "Testing on the phone")
+  - `docs/SPEZIFIKATION.md` (2.2: the whole "Einkaufsliste" bullet with its three sub-bullets; 4.4, first bullet),
+    `docs/BACKLOG.md` (S7 line), `README.md` (only "Testing on the phone")
   - `openspec/changes/shopping-list-ui/`, `openspec/specs/shopping-list/`, `openspec/specs/client-sync/` (by archiving)
 - Shared zone: yes (client `Data/`, `Sync/`, `docs/`). The change runs alone.
 - API and server: unchanged. Packages: none new.

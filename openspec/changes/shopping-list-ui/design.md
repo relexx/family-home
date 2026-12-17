@@ -110,7 +110,7 @@ Compiled bindings throughout.
   skeleton, named in the proposal.
 - [A child presses "Create shopping list"] → the server rejects it and the list disappears again without a message.
   Hiding the button needs the account role (c8a3d987).
-- [Reload on every `Changed` during a long pull] → several reloads of a short list; the "latest wins" counter keeps
+- [Reload on every `Changed` during a long pull] → several reloads of a short list; the "latest wins" number keeps
   the result right. The cost is small at family scale; a debounce can come with the design work.
 - [Android keyboard Enter behaviour differs between keyboards] → the add button always works; the owner's phone test
   covers Enter.
