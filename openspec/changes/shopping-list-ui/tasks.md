@@ -71,14 +71,14 @@
 
 ## 6. Finish
 
-- [ ] 6.1 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (design.md, "No ADR"); threat model
+- [x] 6.1 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (design.md, "No ADR"); threat model
   unchanged (design.md). Mark S7 done in `docs/BACKLOG.md` ("– done (shopping-list-ui)").
-- [ ] 6.2 PR description per `.github/pull_request_template.md` (contribution-workflow, "Pull request description"):
+- [x] 6.2 PR description per `.github/pull_request_template.md` (contribution-workflow, "Pull request description"):
   "Testing by the owner" starts with "Before merging: needed", then Desktop (start server, Caddy and app per README,
   create the list, add, tick off, delete) and phone (same steps, then the cross-device check from README) with the
   expected result per step, and what is due after merging; checks that could not run are listed as "not run" with the
   reason.
-- [ ] 6.3 Closing check after every other task: `scripts/security-gate.sh` is green (full run) and
+- [x] 6.3 Closing check after every other task: `scripts/security-gate.sh` is green (full run) and
   `openspec validate --all --strict` passes.
 
 ## Workflow follow-up
