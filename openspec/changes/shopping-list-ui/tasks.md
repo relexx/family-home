@@ -46,17 +46,22 @@
 
 ## 4. End-to-end in the DevContainer
 
-- [ ] 4.1 With the dev server, the dev Caddy and two dev devices, each with its own local database: the Desktop app as
+- [x] 4.1 With the dev server, the dev Caddy and two dev devices, each with its own local database: the Desktop app as
   device A, and as device B a second Desktop instance started with its own `HOME` (so that `LocalApplicationData` and
   the dev certificate directory differ; copy B's `desktop.p12` and `caddy-root.crt` into
   `$HOME/.familyhome/dev-devices/`). Before testing, check that the two database files are different paths. Fallback
   if a second instance cannot start: a test client as in client-dev-connection with its own database file. Check: an
   item added on one device appears on the other without pressing anything; ticking off and deleting follow as well.
   Record what ran and what did not in the PR; the phone test stays with the owner.
+  Result (2026-12-17): the dev Caddy was not running and cannot be started from the container, so the fallback ran: two
+  test clients, each with `ListsViewModel`, `LocalStore` on its own database file and `SyncEngine`, against the dev
+  server and its hub, with a test handler that forwards like Caddy (`X-Client-Cert`, `X-Forwarded-Proto`). Add, tick
+  off and delete reached the other device by the live signal alone. Not run: the mTLS handshake through Caddy and the
+  Desktop app against the server; the Desktop app itself was tested without a connection (task 3.2).
 
 ## 5. Documentation
 
-- [ ] 5.1 `docs/SPEZIFIKATION.md`: translate the whole 2.2 "Einkaufsliste" bullet with its three sub-bullets to
+- [x] 5.1 `docs/SPEZIFIKATION.md`: translate the whole 2.2 "Einkaufsliste" bullet with its three sub-bullets to
   English (AGENTS.md: German text is translated when touched); in the first sub-bullet keep "grouped by category in
   store order" as planned and link `openspec/specs/shopping-list/spec.md` for what the app does today; 4.4, first bullet
   (already English): drop "an immediate push after each local change" from "Still to come". `README.md` "Testing on the
