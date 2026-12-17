@@ -15,12 +15,12 @@
 
 ## 2. View model
 
-- [ ] 2.1 `ShoppingItemViewModel` (decision 7) and `ListsViewModel` with `LocalStore` and `SyncEngine` injected:
-  properties `ListName`, `HasList`, `Items`, `NewItemTitle`, static `MaxTitleLength`; commands `CreateList`,
-  `AddItem`, `ToggleItem`, `DeleteItem` (decision 6); reload on `Changed` through the captured
-  `SynchronizationContext` with the "latest wins" number taken with `Interlocked.Increment` and compared on the UI
-  thread (decision 5); initial load when created. `KeyNotFoundException` from a write is ignored.
-- [ ] 2.2 `ListsViewModelTests.cs` with a real `LocalStore` on in-memory SQLite, one test per scenario of the
+- [x] 2.1 `ShoppingItemViewModel` (decision 7) and `ListsViewModel` with `LocalStore` injected (no `SyncEngine`: it
+  reacts to local changes itself, decision 4): properties `ListName`, `HasList`, `Items`, `NewItemTitle`, static
+  `MaxTitleLength`; commands `CreateList`, `AddItem`, `ToggleItem`, `DeleteItem` (decision 6); reload on `Changed`
+  through the captured `SynchronizationContext` with the "latest wins" number taken with `Interlocked.Increment` and
+  compared on the UI thread (decision 5); initial load when created. `KeyNotFoundException` from a write is ignored.
+- [x] 2.2 `ListsViewModelTests.cs` with a real `LocalStore` on in-memory SQLite, one test per scenario of the
   `shopping-list` spec: oldest of two lists shown; only a general, an archived and a template list (pulled from the
   server) → empty state; create from the empty state; no list after load without a command; "  Milk " → "Milk", input
   cleared; empty and whitespace input → outbox empty, `AddItem` cannot execute; a title of `MaxTitleLength` characters
