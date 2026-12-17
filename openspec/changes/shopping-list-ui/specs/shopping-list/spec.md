@@ -14,7 +14,8 @@ archived nor a template, the one with the lowest id. Devices with the same lists
 - **THEN** the tab shows list A with its items
 
 #### Scenario: Other lists are not shown
-- **WHEN** the device has only a list of kind `General` and an archived shopping list
+- **WHEN** the device has only a list of kind `General`, an archived shopping list and a shopping list that is a
+  template
 - **THEN** the tab shows the empty state of the next requirement
 
 ### Requirement: Creating the shopping list

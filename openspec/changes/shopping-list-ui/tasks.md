@@ -20,13 +20,13 @@
   `ToggleItem`, `DeleteItem` (decision 6); reload on `Changed` through the captured `SynchronizationContext` with the
   "latest wins" counter (decision 5); initial load when created. `KeyNotFoundException` from a write is ignored.
 - [ ] 2.2 `ListsViewModelTests.cs` with a real `LocalStore` on in-memory SQLite, one test per scenario of the
-  `shopping-list` spec: oldest of two lists shown; only a general and an archived list → empty state; create from the
-  empty state; no list after load without a command; "  Milk " → "Milk", input cleared; empty and whitespace input →
-  outbox empty, `AddItem` cannot execute; a title of `MaxTitleLength` characters is added unchanged, one of
-  `MaxTitleLength + 1` (set on the property, past the view's limit) is added cut to `MaxTitleLength`, and
-  `MaxTitleLength` equals `TodoItemPatch.MaxTitleLength`; tick off and back; delete; order after ticking off "Milk";
-  a pulled item appears after `Changed`; a rejected creation → empty state; toggling an item removed by a pulled
-  tombstone → no exception, no outbox entry. Check: client tests pass.
+  `shopping-list` spec: oldest of two lists shown; only a general, an archived and a template list (pulled from the
+  server) → empty state; create from the empty state; no list after load without a command; "  Milk " → "Milk", input
+  cleared; empty and whitespace input → outbox empty, `AddItem` cannot execute; a title of `MaxTitleLength` characters
+  is added unchanged, one of `MaxTitleLength + 1` (set on the property, past the view's limit) is added cut to
+  `MaxTitleLength`, and `MaxTitleLength` equals `TodoItemPatch.MaxTitleLength`; tick off and back; delete; order after
+  ticking off "Milk"; a pulled item appears after `Changed`; a rejected creation → empty state; toggling an item removed
+  by a pulled tombstone → no exception, no outbox entry. Check: client tests pass.
 
 ## 3. View and texts
 
@@ -56,15 +56,17 @@
 
 ## 6. Finish
 
-- [ ] 6.1 `scripts/security-gate.sh` is green (full run); `openspec validate --all --strict` passes.
-- [ ] 6.2 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (design.md, "No ADR"); threat model
-  unchanged (design.md). Mark S7 done in `docs/BACKLOG.md` when archiving ("– done (shopping-list-ui)").
-- [ ] 6.3 PR section "Testing by the owner": Desktop (start server, Caddy and app per README, create the list, add,
+- [ ] 6.1 Documentation per docs/GUIDELINES.md section 5: group 5; no ADR (design.md, "No ADR"); threat model
+  unchanged (design.md). Mark S7 done in `docs/BACKLOG.md` ("– done (shopping-list-ui)").
+- [ ] 6.2 PR section "Testing by the owner": Desktop (start server, Caddy and app per README, create the list, add,
   tick off, delete) and phone (same steps, then the cross-device check from README); expected results per step and a
   verdict.
+- [ ] 6.3 Closing check after every other task: `scripts/security-gate.sh` is green (full run) and
+  `openspec validate --all --strict` passes.
 
 ## Workflow follow-up
 
 - Branch `feat/shopping-list-ui`; PR title e.g. `feat(client): shopping list in the app`.
 - Archive as the last commit: `docs(openspec): archive shopping-list-ui`, which creates
-  `openspec/specs/shopping-list/spec.md` and adds the requirement to `openspec/specs/client-sync/spec.md`.
+  `openspec/specs/shopping-list/spec.md` and adds the requirement to `openspec/specs/client-sync/spec.md`. Then run
+  `openspec validate --all --strict` once more before pushing.
