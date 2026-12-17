@@ -11,7 +11,8 @@
   read method; the visible rows are the `TodoLists` and `TodoItems` tables of `LocalDbContext`.
 - `SyncEngine` (S6) syncs at start, on `ChangesAvailable` above the cursor and on reconnect. `SyncNowAsync` coalesces
   requests (one run at a time, at most one more). Without a connection it sends nothing and returns false.
-- New items get `SortOrder` 0 from the store; ids are UUIDv7, so the id order is the creation order.
+- New items get `SortOrder` 0 from the store. Ids are UUIDv7 from `Guid.CreateVersion7()`: 48 bits of Unix time in
+  milliseconds first, then random bits, so the id order is the creation order by the creating device's clock.
 - The device does not know its account or role yet (c8a3d987); `PermissionRules` cannot be evaluated on the client.
 - Server rules that matter here: creating a list needs a parent (`CanManageListsAndCategories`); adding, ticking off
   and deleting items in a family shopping list is allowed to every family member.
@@ -43,11 +44,14 @@ own list before its first pull, and on a child's device produce a creation the s
 
 ### 3. Read methods and a local-change event on `LocalStore`
 
-Two read methods, both under the store's gate so they never see a half-applied page:
-`GetShoppingListsAsync()` and `GetItemsAsync(Guid listId)` (ordered by `IsDone`, then id). The local write methods
-raise a new event `LocalChangeWritten` after `Changed`; `ApplyPushResultsAsync` and `ApplyPullAsync` do not. The store
-returns the entity objects of a context that is disposed after the read, so callers get detached snapshots. Rejected:
-letting the view model query `LocalDbContext` directly, which would bypass the gate and spread the visible-row rule.
+Two read methods, both under the store's gate so they never see a half-applied page: `GetShoppingListsAsync()` and
+`GetItemsAsync(Guid listId)` (ordered by `IsDone`, then id). The id order is the canonical big-endian order of the
+UUID (its text form), which starts with the timestamp and is the same on every device; within one millisecond the
+random bits decide. Rejected: `CreatedAt` (client clock as well, and ties), a counter (`SortOrder` is reserved for
+manual ordering in f68270c8). The local write methods raise a new event `LocalChangeWritten` after `Changed`;
+`ApplyPushResultsAsync` and `ApplyPullAsync` do not. The store returns the entity objects of a context that is
+disposed after the read, so callers get detached snapshots. Rejected: letting the view model query `LocalDbContext`
+directly, which would bypass the gate and spread the visible-row rule.
 
 ### 4. The sync engine subscribes to local changes
 

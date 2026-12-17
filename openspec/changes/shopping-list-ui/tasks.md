@@ -41,10 +41,13 @@
 
 ## 4. End-to-end in the DevContainer
 
-- [ ] 4.1 With the dev server, the dev Caddy and two dev devices (two Desktop instances with different
-  `DevSyncConnection.CertificatePath`, or one Desktop instance and a test client as in client-dev-connection): an item
-  added on one appears on the other without pressing anything, ticking off and deleting follow as well. Record what ran
-  and what did not in the PR; the phone test stays with the owner.
+- [ ] 4.1 With the dev server, the dev Caddy and two dev devices, each with its own local database: the Desktop app as
+  device A, and as device B a second Desktop instance started with its own `HOME` (so that `LocalApplicationData` and
+  the dev certificate directory differ; copy B's `desktop.p12` and `caddy-root.crt` into
+  `$HOME/.familyhome/dev-devices/`). Before testing, check that the two database files are different paths. Fallback
+  if a second instance cannot start: a test client as in client-dev-connection with its own database file. Check: an
+  item added on one device appears on the other without pressing anything; ticking off and deleting follow as well.
+  Record what ran and what did not in the PR; the phone test stays with the owner.
 
 ## 5. Documentation
 

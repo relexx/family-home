@@ -64,11 +64,17 @@ sync, on every device.
 - **THEN** "Milk" is no longer shown
 
 ### Requirement: Order of the items
-Open items SHALL be shown before done items. Within each group items SHALL be shown in creation order, oldest first.
+Open items SHALL be shown before done items. Within each group items SHALL be shown in the order of their ids. The ids
+are UUIDv7, so this is the creation order by the clock of the device that created each item; items created in the same
+millisecond, or on a device with a wrong clock, keep an order that is fixed and the same on every device.
 
 #### Scenario: Done item moves down
 - **WHEN** the list holds the open items "Milk", "Bread" and "Eggs" in this order and the user ticks off "Milk"
 - **THEN** the order is "Bread", "Eggs", "Milk"
+
+#### Scenario: Same order on every device
+- **WHEN** two devices hold the same items of the shown list
+- **THEN** both show them in the same order
 
 ### Requirement: The list follows the local data
 The tab SHALL show the current local state of the list and its items: changes made on this device and changes received
