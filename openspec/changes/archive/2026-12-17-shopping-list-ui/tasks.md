@@ -23,7 +23,7 @@
 - [x] 2.2 `ListsViewModelTests.cs` with a real `LocalStore` on in-memory SQLite, one test per scenario of the
   `shopping-list` spec: oldest of two lists shown; only a general, an archived and a template list (pulled from the
   server) → empty state; create from the empty state; no list after load without a command; "  Milk " → "Milk", input
-  cleared; empty and whitespace input → outbox empty, `AddItem` cannot execute; a title of `MaxTitleLength` characters
+  cleared; "Bread" typed while "Milk" is written stays in the input; empty and whitespace input → outbox empty, `AddItem` cannot execute; a title of `MaxTitleLength` characters
   is added unchanged, one of `MaxTitleLength + 1` (set on the property, past the view's limit) is added cut to
   `MaxTitleLength`, and `MaxTitleLength` equals `TodoItemPatch.MaxTitleLength`; tick off and back; delete; order after
   ticking off "Milk"; same order on every device: two stores receive the same pulled items in opposite page order,

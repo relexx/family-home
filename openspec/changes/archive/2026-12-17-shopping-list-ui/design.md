@@ -78,7 +78,8 @@ unit tests), diffing the collection (not needed for a short list; the owner's de
 
 - `AddItemCommand`: trims `NewItemTitle`; if empty it does nothing; otherwise cuts it to `MaxTitleLength` (the view
   already limits typing and pasting; the cut covers any other way the property is set), calls `AddItemAsync`, then
-  clears the input. Its `CanExecute` follows whether the trimmed input is non-empty and a list is shown.
+  clears the input, but only if it still holds the submitted text: text typed while the write ran stays. Its
+  `CanExecute` follows whether the trimmed input is non-empty and a list is shown.
 - The `TextBox` has `MaxLength = TodoItemPatch.MaxTitleLength` (bound to a static property of the view model, so the
   limit has one source), a `KeyBinding` for Enter on `AddItemCommand`, and `TextInputOptions.ReturnKeyType="Done"` so
   the Android keyboard shows a fitting key. The add button stays as the always-working path.
@@ -103,7 +104,8 @@ delete button with an icon and `AutomationProperties.Name` = `Strings.ShoppingIt
 `AutomationProperties.Name` = `Strings.ShoppingItemPlaceholder` (a watermark is no accessible name), the add button
 shows the text `Strings.ShoppingItemAdd`, and the checkbox content is the item title, so screen readers name every
 control. Empty-list text when the list has no items; the empty state (text plus create button) when there is no list.
-Touch targets at least 48 px tall. Compiled bindings throughout.
+Touch targets at least 48 px tall; the checkbox fills its whole row, so the row is the touch target, and a style
+centres the box, which the Fluent template puts at the top. Compiled bindings throughout.
 
 ## Risks / Trade-offs
 
