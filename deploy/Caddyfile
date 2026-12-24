@@ -1,5 +1,5 @@
 # Reverse proxy for a FamilyHome server (docs/SICHERHEIT.md chapter 3.1)
-# - Let's Encrypt certificate for the own domain
+# - Let's Encrypt certificate for our own domain
 # - mutual TLS: devices identify themselves with a certificate of the family CA
 # - without a device certificate only assetlinks.json is reachable; everything else is aborted. Setup and join come
 #   back here with enrollment (docs/BACKLOG.md), together with their server routes.
