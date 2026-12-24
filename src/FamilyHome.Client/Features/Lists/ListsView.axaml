@@ -4,6 +4,75 @@
              xmlns:res="using:FamilyHome.Client.Resources"
              x:Class="FamilyHome.Client.Features.Lists.ListsView"
              x:DataType="vm:ListsViewModel">
-  <!-- TODO(backlog): overview of the lists by type, shopping list by category -->
-  <TextBlock Classes="placeholder" Margin="16" Text="{x:Static res:Strings.ComingInPhase1}" />
+  <!-- The shopping list (openspec/specs/shopping-list/spec.md); raw Fluent controls, the visual design comes later -->
+  <UserControl.Resources>
+    <!-- Material Icons "delete" (Apache 2.0), 24×24 -->
+    <StreamGeometry x:Key="IconDelete">M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z</StreamGeometry>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Rows are 48 px tall so that the whole row is a touch target; the Fluent template puts the box at the top -->
+    <Style Selector="CheckBox.row /template/ Grid#RootGrid > Grid">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.done">
+      <Setter Property="TextDecorations" Value="Strikethrough" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel Margin="16">
+    <!-- No shopping list yet: the user creates it, the app never does on its own -->
+    <StackPanel IsVisible="{Binding !HasList}" Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <TextBlock Text="{x:Static res:Strings.ShoppingListNone}" HorizontalAlignment="Center" />
+      <Button Content="{x:Static res:Strings.ShoppingListCreate}" Command="{Binding CreateListCommand}"
+              MinHeight="48" HorizontalAlignment="Center" VerticalContentAlignment="Center" />
+    </StackPanel>
+
+    <Grid IsVisible="{Binding HasList}" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+      <TextBlock Grid.Row="0" Text="{Binding ListName}" FontSize="22" FontWeight="SemiBold" />
+
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Grid.Column="0" Text="{Binding NewItemTitle}" MinHeight="48" VerticalContentAlignment="Center"
+                 MaxLength="{x:Static vm:ListsViewModel.MaxTitleLength}" AcceptsReturn="False"
+                 PlaceholderText="{x:Static res:Strings.ShoppingItemPlaceholder}"
+                 AutomationProperties.Name="{x:Static res:Strings.ShoppingItemPlaceholder}"
+                 TextInputOptions.ReturnKeyType="Done">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding AddItemCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="1" Content="{x:Static res:Strings.ShoppingItemAdd}" Command="{Binding AddItemCommand}"
+                MinHeight="48" VerticalContentAlignment="Center" />
+      </Grid>
+
+      <TextBlock Grid.Row="2" Classes="placeholder" IsVisible="{Binding IsListEmpty}"
+                 Text="{x:Static res:Strings.ShoppingListEmpty}" />
+
+      <ScrollViewer Grid.Row="2">
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ShoppingItemViewModel">
+              <Grid ColumnDefinitions="*,Auto" MinHeight="48">
+                <!-- One way: the click runs the command, the next reload shows the stored state -->
+                <CheckBox Grid.Column="0" Classes="row" IsChecked="{Binding IsDone, Mode=OneWay}" MinHeight="48"
+                          HorizontalAlignment="Stretch"
+                          VerticalContentAlignment="Center"
+                          Command="{Binding $parent[ItemsControl].((vm:ListsViewModel)DataContext).ToggleItemCommand}"
+                          CommandParameter="{Binding}">
+                  <TextBlock Text="{Binding Title}" Classes.done="{Binding IsDone}" TextWrapping="Wrap" />
+                </CheckBox>
+                <Button Grid.Column="1" MinWidth="48" MinHeight="48" Background="Transparent"
+                        AutomationProperties.Name="{x:Static res:Strings.ShoppingItemDelete}"
+                        ToolTip.Tip="{x:Static res:Strings.ShoppingItemDelete}"
+                        Command="{Binding $parent[ItemsControl].((vm:ListsViewModel)DataContext).DeleteItemCommand}"
+                        CommandParameter="{Binding}">
+                  <PathIcon Data="{StaticResource IconDelete}" Width="20" Height="20" />
+                </Button>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </Panel>
 </UserControl>

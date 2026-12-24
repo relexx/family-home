@@ -35,8 +35,13 @@ public sealed class SyncEngine : IAsyncDisposable
         {
             _connection = connection;
             _http = new HttpClient(connection.CreateHandler()) { BaseAddress = connection.ServerAddress, Timeout = TimeSpan.FromSeconds(30) };
+            // A local change goes out at once; push results and pulled pages do not raise this event (no loop)
+            _store.LocalChangeWritten += OnLocalChangeWritten;
         }
     }
+
+    // Not awaited: like the other triggers, failures end up in the status
+    private void OnLocalChangeWritten(object? sender, EventArgs e) => _ = SyncNowAsync();
 
     public SyncStatus Status { get; private set; } = SyncStatus.NotConnected;
 
@@ -210,6 +215,7 @@ public sealed class SyncEngine : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _store.LocalChangeWritten -= OnLocalChangeWritten;
         await _disposing.CancelAsync();
         if (_hub is not null) await _hub.DisposeAsync();
         _http?.Dispose();
