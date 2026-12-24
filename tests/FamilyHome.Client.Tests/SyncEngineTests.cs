@@ -1,5 +1,7 @@
 using System.Net;
+using System.IO.Pipelines;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using FamilyHome.Client.Data;
 using FamilyHome.Client.Sync;
@@ -224,6 +226,32 @@ public sealed class SyncEngineTests : IAsyncDisposable
         Assert.Equal(SyncStatus.NotConnected, _engine.Status);
     }
 
+    [Fact]
+    public async Task HubClosedByTheServer_ConnectsAgainAndSyncs()
+    {
+        var engine = Engine();
+        await engine.StartAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.PullSinces.Count == 1));
+
+        // A close without reconnect, as a server that shuts down sends it; the automatic reconnect does not run then
+        await _server.CloseHubAsync();
+
+        await WaitUntilAsync(() => Task.FromResult(_server.HubStarts == 2 && _server.PullSinces.Count == 2));
+    }
+
+    [Fact]
+    public async Task DisposedEngine_DoesNotConnectAgain()
+    {
+        var engine = Engine();
+        await engine.StartAsync();
+
+        await engine.DisposeAsync();
+        _engine = null;
+        await Task.Delay(300, TestContext.Current.CancellationToken); // room for a wrong reconnect
+
+        Assert.Equal(1, _server.HubStarts);
+    }
+
     private static async Task WaitUntilAsync(Func<Task<bool>> condition)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -266,6 +294,7 @@ public sealed class SyncEngineTests : IAsyncDisposable
             if (Status != HttpStatusCode.OK) return new HttpResponseMessage(Status);
 
             var path = request.RequestUri!.AbsolutePath;
+            if (path.StartsWith(SyncHubMethods.HubPath, StringComparison.Ordinal)) return await HubAsync(request, path, cancellationToken);
             if (path.EndsWith("/sync/push", StringComparison.Ordinal))
             {
                 var push = (await request.Content!.ReadFromJsonAsync<PushRequest>(WebJson, cancellationToken))!;
@@ -280,6 +309,53 @@ public sealed class SyncEngineTests : IAsyncDisposable
             PullSinces.Add(since);
             return Json(Pages.TryDequeue(out var page) ? page : new PullResponse([], since, since, false, false));
         }
+
+        /// <summary>Connections the hub accepted (negotiations).</summary>
+        public int HubStarts { get; private set; }
+
+        private Pipe? _events;
+
+        /// <summary>Closes the current hub connection without allowing a reconnect.</summary>
+        public async Task CloseHubAsync()
+        {
+            var events = _events!;
+            await SendEventAsync(events, """{"type":7}""");
+            await events.Writer.CompleteAsync();
+        }
+
+        // A minimal SignalR hub over server-sent events: negotiate, the event stream, then the client's messages by POST,
+        // the first of which is the handshake
+        private async Task<HttpResponseMessage> HubAsync(HttpRequestMessage request, string path, CancellationToken cancellationToken)
+        {
+            if (path.EndsWith("/negotiate", StringComparison.Ordinal))
+            {
+                HubStarts++;
+                _events = new Pipe();
+                var token = "t" + HubStarts.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return Json(new
+                {
+                    negotiateVersion = 1,
+                    connectionId = token,
+                    connectionToken = token,
+                    availableTransports = new[] { new { transport = "ServerSentEvents", transferFormats = new[] { "Text" } } },
+                });
+            }
+
+            var events = _events!;
+            if (request.Method == HttpMethod.Get)
+            {
+                var stream = new StreamContent(events.Reader.AsStream());
+                stream.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/event-stream");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = stream };
+            }
+
+            var message = await request.Content!.ReadAsStringAsync(cancellationToken);
+            if (message.Contains("\"protocol\"", StringComparison.Ordinal)) await SendEventAsync(events, "{}");
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+
+        private static async Task SendEventAsync(Pipe events, string message) =>
+            await events.Writer.WriteAsync(Encoding.UTF8.GetBytes($"data: {message}\u001e\n\n"));
 
         private static HttpResponseMessage Json<T>(T body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body, options: WebJson) };
     }

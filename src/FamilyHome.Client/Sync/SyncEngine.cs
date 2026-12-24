@@ -74,28 +74,58 @@ public sealed class SyncEngine : IAsyncDisposable
 
         _ = SyncNowAsync();
         var connection = _connection;
-        _hub = new HubConnectionBuilder()
+        var hub = new HubConnectionBuilder()
             // Server-sent events only: the transport that runs through the certificate handler (docs/SICHERHEIT.md 2.1)
             .WithUrl(new Uri(connection.ServerAddress, SyncHubMethods.HubPath), HttpTransportType.ServerSentEvents,
                 options => options.HttpMessageHandlerFactory = _ => connection.CreateHandler())
             .WithAutomaticReconnect()
             .Build();
-        _hub.On<long>(SyncHubMethods.ChangesAvailable, HandleChangesAvailableAsync);
-        _hub.Reconnected += _ => SyncNowAsync();
+        _hub = hub;
+        hub.On<long>(SyncHubMethods.ChangesAvailable, HandleChangesAvailableAsync);
+        hub.Reconnected += _ => SyncNowAsync();
+        // The automatic reconnect gives up after about 42 seconds, and a server that shuts down may close without one;
+        // without this the live signal stayed off until the app was restarted
+        hub.Closed += error =>
+        {
+            if (!_disposing.IsCancellationRequested) _ = ConnectHubAsync(hub, requestSync: true);
+            return Task.CompletedTask;
+        };
 
-        var ct = _disposing.Token;
+        await ConnectHubAsync(hub, requestSync: false);
+    }
+
+    /// <summary>Tries every 30 seconds until the hub is connected. A connection after a failed attempt, or after the hub
+    /// closed, requests a sync: changes may have been missed meanwhile, and the outbox may wait.</summary>
+    private async Task ConnectHubAsync(HubConnection hub, bool requestSync)
+    {
+        CancellationToken ct;
+        try
+        {
+            ct = _disposing.Token;
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
+
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                await _hub.StartAsync(ct);
+                await hub.StartAsync(ct);
+                if (requestSync) _ = SyncNowAsync();
                 return;
             }
-            catch (HttpRequestException)
+            catch (Exception e) when (e is HttpRequestException or TimeoutException or IOException)
             {
-                // Offline or refused: try again later; the status comes from the sync runs
+                // Offline, refused or cut off: try again later; the status comes from the sync runs
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
 
+            requestSync = true;
             try
             {
                 await Task.Delay(HubRetryDelay, ct);
