@@ -20,7 +20,7 @@ public static class SecurityExtensions
             o.Limits.MaxRequestBodySize = 10 * 1024 * 1024; // photos and attachments get their own endpoint later
         });
 
-        // Take the real client IP (for rate limits and the audit log) from X-Forwarded-For of the own proxy only
+        // Take the real client IP (for rate limits and the audit log) from X-Forwarded-For of our own proxy only
         var trustedProxies = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>()?.TrustedProxyNetworks ?? [];
         builder.Services.Configure<ForwardedHeadersOptions>(o =>
         {
@@ -41,7 +41,7 @@ public static class SecurityExtensions
         builder.Services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            // Auth endpoints: 10 attempts per minute and IP
+            // Auth endpoints: 10 attempts per minute per IP
             o.AddPolicy(AuthRateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));

@@ -6,7 +6,7 @@ namespace FamilyHome.Shared.Sync;
 
 public enum ChangeOperation
 {
-    /// <summary>Create, or update field by field (the patch holds only the changed fields).</summary>
+    /// <summary>Create or update field by field (the patch holds only the changed fields).</summary>
     Upsert = 0,
     Delete = 1,
     /// <summary>Additive change of a number field (for example the quantity when merging duplicates).</summary>

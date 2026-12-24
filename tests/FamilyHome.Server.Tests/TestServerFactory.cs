@@ -19,7 +19,7 @@ namespace FamilyHome.Server.Tests;
 
 /// <summary>
 /// Starts the server with a prepared family CA and in-memory SQLite instead of PostgreSQL (environment "Testing").
-/// Plays Caddy: requests from <see cref="ProxyAddress"/> count as coming from the trusted proxy.
+/// Simulates Caddy: requests from <see cref="ProxyAddress"/> count as coming from the trusted proxy.
 /// </summary>
 public sealed class TestServerFactory : WebApplicationFactory<Program>
 {
