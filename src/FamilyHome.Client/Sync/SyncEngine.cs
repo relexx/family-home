@@ -56,6 +56,8 @@ public sealed class SyncEngine : IAsyncDisposable
     {
         lock (_lock)
         {
+            // Once disposal began nothing new starts; DisposeAsync cancels first and then waits for the run it sees here
+            if (_disposing.IsCancellationRequested) return _running ?? Task.FromResult(false);
             if (_running is not null)
             {
                 _pending = true;

@@ -273,10 +273,11 @@ public sealed class SyncEngineTests : IAsyncDisposable
         _time.Advance(TimeSpan.FromSeconds(1));
 
         await start.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        await WaitUntilAsync(async () => (await _store.GetPendingAsync(10)).Count == 0 && _server.PullSinces.Count > 0);
+        // The stub records the pull before the engine applies it, so wait for the status as well
+        await WaitUntilAsync(async () =>
+            (await _store.GetPendingAsync(10)).Count == 0 && _server.PullSinces.Count > 0 && engine.Status == SyncStatus.Synced);
         Assert.Equal((2, 1), (_server.HubAttempts, _server.HubStarts));
         Assert.Equal(listId, Assert.Single(Assert.Single(_server.Pushes).Changes).EntityId);
-        Assert.Equal(SyncStatus.Synced, engine.Status);
     }
 
     [Fact]
@@ -310,6 +311,18 @@ public sealed class SyncEngineTests : IAsyncDisposable
 
         await start.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(1, _server.HubAttempts);
+    }
+
+    [Fact]
+    public async Task SyncRequestedAfterDisposal_StartsNoRun()
+    {
+        var engine = Engine();
+        await engine.DisposeAsync();
+        _engine = null;
+
+        Assert.False(await engine.SyncNowAsync());
+
+        Assert.Equal(0, _server.Requests);
     }
 
     private bool AdvanceHalfAMinute()
