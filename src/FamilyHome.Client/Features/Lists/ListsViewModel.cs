@@ -83,14 +83,23 @@ public partial class ListsViewModel : ViewModelBase
 
     private bool CanAddItem() => HasList && !string.IsNullOrWhiteSpace(NewItemTitle);
 
+    /// <summary>Trimmed and at most <see cref="MaxTitleLength"/> characters. The view limits typing and pasting; this
+    /// covers any other way the property is set. Neither cut may split an emoji: a lone half of a surrogate pair at the
+    /// end is dropped, it would reach the server as U+FFFD.</summary>
+    private static string ShortenTitle(string text)
+    {
+        var title = text.Trim();
+        if (title.Length > MaxTitleLength) title = title[..MaxTitleLength];
+        if (title.Length > 0 && char.IsHighSurrogate(title[^1])) title = title[..^1];
+        return title.TrimEnd();
+    }
+
     [RelayCommand(CanExecute = nameof(CanAddItem))]
     private async Task AddItemAsync()
     {
         var submitted = NewItemTitle;
-        var title = submitted.Trim();
+        var title = ShortenTitle(submitted);
         if (title.Length == 0 || _listId is not { } listId) return;
-        // The view limits typing and pasting; this covers any other way the property is set
-        if (title.Length > MaxTitleLength) title = title[..MaxTitleLength].TrimEnd();
 
         // The input stays editable while the write waits; text typed meanwhile is the next item and stays
         if (await IgnoreVanishedAsync(() => _store.AddItemAsync(listId, title)) &&
