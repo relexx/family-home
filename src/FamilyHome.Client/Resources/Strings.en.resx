@@ -41,4 +41,11 @@
   <data name="Holiday_repentance_day" xml:space="preserve"><value>Day of Repentance and Prayer</value></data>
   <data name="Holiday_christmas_1" xml:space="preserve"><value>Christmas Day</value></data>
   <data name="Holiday_christmas_2" xml:space="preserve"><value>Second Day of Christmas</value></data>
+  <data name="ShoppingListDefaultName" xml:space="preserve"><value>Shopping</value></data>
+  <data name="ShoppingListCreate" xml:space="preserve"><value>Create shopping list</value></data>
+  <data name="ShoppingListNone" xml:space="preserve"><value>No shopping list yet.</value></data>
+  <data name="ShoppingListEmpty" xml:space="preserve"><value>The list is empty.</value></data>
+  <data name="ShoppingItemPlaceholder" xml:space="preserve"><value>What do you need?</value></data>
+  <data name="ShoppingItemAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="ShoppingItemDelete" xml:space="preserve"><value>Delete</value></data>
 </root>
