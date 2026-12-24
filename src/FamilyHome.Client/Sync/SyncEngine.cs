@@ -21,15 +21,18 @@ public sealed class SyncEngine : IAsyncDisposable
     private readonly LocalStore _store;
     private readonly ISyncConnection? _connection;
     private readonly HttpClient? _http;
+    private readonly TimeProvider _time;
     private readonly CancellationTokenSource _disposing = new();
     private readonly Lock _lock = new();
     private Task<bool>? _running;
     private bool _pending;
     private HubConnection? _hub;
 
-    public SyncEngine(LocalStore store, ISyncConnection? connection = null)
+    /// <param name="time">Clock of the hub retry wait; tests pass a fake one.</param>
+    public SyncEngine(LocalStore store, ISyncConnection? connection = null, TimeProvider? time = null)
     {
         _store = store;
+        _time = time ?? TimeProvider.System;
         // Only https: the device certificate must never travel over a plain connection
         if (connection is not null && string.Equals(connection.ServerAddress.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal))
         {
@@ -53,6 +56,8 @@ public sealed class SyncEngine : IAsyncDisposable
     {
         lock (_lock)
         {
+            // Once disposal began nothing new starts; DisposeAsync cancels first and then waits for the run it sees here
+            if (_disposing.IsCancellationRequested) return _running ?? Task.FromResult(false);
             if (_running is not null)
             {
                 _pending = true;
@@ -74,31 +79,66 @@ public sealed class SyncEngine : IAsyncDisposable
 
         _ = SyncNowAsync();
         var connection = _connection;
-        _hub = new HubConnectionBuilder()
+        var hub = new HubConnectionBuilder()
             // Server-sent events only: the transport that runs through the certificate handler (docs/SICHERHEIT.md 2.1)
             .WithUrl(new Uri(connection.ServerAddress, SyncHubMethods.HubPath), HttpTransportType.ServerSentEvents,
                 options => options.HttpMessageHandlerFactory = _ => connection.CreateHandler())
             .WithAutomaticReconnect()
             .Build();
-        _hub.On<long>(SyncHubMethods.ChangesAvailable, HandleChangesAvailableAsync);
-        _hub.Reconnected += _ => SyncNowAsync();
+        _hub = hub;
+        hub.On<long>(SyncHubMethods.ChangesAvailable, HandleChangesAvailableAsync);
+        hub.Reconnected += _ => SyncNowAsync();
+        // The automatic reconnect gives up after about 42 seconds, and a server that shuts down may close without one;
+        // without this the live signal stayed off until the app was restarted
+        hub.Closed += error =>
+        {
+            if (!_disposing.IsCancellationRequested) _ = ConnectHubAsync(hub, requestSync: true);
+            return Task.CompletedTask;
+        };
 
-        var ct = _disposing.Token;
+        await ConnectHubAsync(hub, requestSync: false);
+    }
+
+    /// <summary>Tries every 30 seconds until the hub is connected. A connection after a failed attempt, or after the hub
+    /// closed, requests a sync: changes may have been missed meanwhile, and the outbox may wait.</summary>
+    private async Task ConnectHubAsync(HubConnection hub, bool requestSync)
+    {
+        CancellationToken ct;
+        try
+        {
+            ct = _disposing.Token;
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
+
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                await _hub.StartAsync(ct);
+                await hub.StartAsync(ct);
+                if (requestSync) _ = SyncNowAsync();
                 return;
             }
-            catch (HttpRequestException)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                // Offline or refused: try again later; the status comes from the sync runs
+                return;
+            }
+            catch (InvalidOperationException) when (hub.State != HubConnectionState.Disconnected)
+            {
+                // Started meanwhile by the automatic reconnect or another attempt: that one owns the connection
+                return;
+            }
+            catch (Exception e) when (IsTransientStartFailure(e))
+            {
+                // Try again later; the status comes from the sync runs
             }
 
+            requestSync = true;
             try
             {
-                await Task.Delay(HubRetryDelay, ct);
+                await Task.Delay(HubRetryDelay, _time, ct);
             }
             catch (OperationCanceledException)
             {
@@ -106,6 +146,12 @@ public sealed class SyncEngine : IAsyncDisposable
             }
         }
     }
+
+    /// <summary>Failures of <see cref="HubConnection.StartAsync"/> worth another attempt: offline or refused, cut off,
+    /// a handshake timeout or a failed transport start. Anything else is a bug and must not be retried silently.</summary>
+    internal static bool IsTransientStartFailure(Exception e) =>
+        e is HttpRequestException or TimeoutException or IOException or OperationCanceledException or AggregateException
+            or InvalidOperationException;
 
     /// <summary>The live signal: sync only when the server has changes the device has not pulled yet.</summary>
     public async Task HandleChangesAvailableAsync(long seq)
@@ -218,6 +264,10 @@ public sealed class SyncEngine : IAsyncDisposable
         _store.LocalChangeWritten -= OnLocalChangeWritten;
         await _disposing.CancelAsync();
         if (_hub is not null) await _hub.DisposeAsync();
+        // A run still going would use the HTTP client and the store after they are gone; its outcome no longer matters
+        Task? running;
+        lock (_lock) running = _running;
+        if (running is not null) await running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _http?.Dispose();
         _disposing.Dispose();
     }

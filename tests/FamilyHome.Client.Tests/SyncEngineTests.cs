@@ -1,5 +1,7 @@
 using System.Net;
+using System.IO.Pipelines;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using FamilyHome.Client.Data;
 using FamilyHome.Client.Sync;
@@ -7,6 +9,7 @@ using FamilyHome.Shared.Model;
 using FamilyHome.Shared.Sync;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 
 namespace FamilyHome.Client.Tests;
 
@@ -27,8 +30,10 @@ public sealed class SyncEngineTests : IAsyncDisposable
         _store = new LocalStore(() => new LocalDbContext(new DbContextOptionsBuilder<LocalDbContext>().UseSqlite(_connection).Options));
     }
 
+    private readonly FakeTimeProvider _time = new();
+
     private SyncEngine Engine(Uri? address = null) =>
-        _engine = new SyncEngine(_store, new StubConnection(address ?? Server, _server));
+        _engine = new SyncEngine(_store, new StubConnection(address ?? Server, _server), _time);
 
     public async ValueTask DisposeAsync()
     {
@@ -224,6 +229,135 @@ public sealed class SyncEngineTests : IAsyncDisposable
         Assert.Equal(SyncStatus.NotConnected, _engine.Status);
     }
 
+    [Fact]
+    public async Task HubClosedByTheServer_ConnectsAgainAndSyncs()
+    {
+        var engine = Engine();
+        await engine.StartAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.PullSinces.Count == 1));
+
+        // A close without reconnect, as a server that shuts down sends it; the automatic reconnect does not run then
+        await _server.CloseHubAsync();
+
+        await WaitUntilAsync(() => Task.FromResult(_server.HubStarts == 2 && _server.PullSinces.Count == 2));
+    }
+
+    public static TheoryData<Exception> TransientStartFailures =>
+    [
+        new HttpRequestException("connection refused"),
+        new TimeoutException("handshake timed out"),
+        new IOException("connection reset"),
+        new OperationCanceledException("handshake cancelled"),
+        new AggregateException(new HttpRequestException("all transports failed")),
+        new InvalidOperationException("transport failed to start"),
+    ];
+
+    [Theory]
+    [MemberData(nameof(TransientStartFailures))]
+    public void HubStartFailure_IsRetried(Exception failure) =>
+        Assert.True(SyncEngine.IsTransientStartFailure(failure));
+
+    public static TheoryData<Exception> StartBugs =>
+    [
+        new NotSupportedException("unknown transport"),
+        new NullReferenceException(),
+        new FormatException(),
+    ];
+
+    [Theory]
+    [MemberData(nameof(StartBugs))]
+    public void HubStartBug_IsNotRetried(Exception failure) =>
+        Assert.False(SyncEngine.IsTransientStartFailure(failure));
+
+    [Fact]
+    public async Task DisposedEngine_DoesNotConnectAgain()
+    {
+        var engine = Engine();
+        await engine.StartAsync();
+
+        await engine.DisposeAsync();
+        _engine = null;
+        await Task.Delay(300, TestContext.Current.CancellationToken); // room for a wrong reconnect
+
+        Assert.Equal(1, _server.HubStarts);
+    }
+
+    [Fact]
+    public async Task HubUnreachableAtStart_TriesAgainAfter30Seconds_AndPushesTheWaitingChange()
+    {
+        _server.Unreachable = true;
+        var engine = Engine();
+        var start = engine.StartAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 1 && engine.Status == SyncStatus.Offline));
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 1 && engine.Status == SyncStatus.Offline));
+        await Task.Delay(200, TestContext.Current.CancellationToken); // the wait starts after the failed attempt unwound
+
+        _server.Unreachable = false;
+        _time.Advance(TimeSpan.FromSeconds(29));
+        await Task.Delay(200, TestContext.Current.CancellationToken); // room for a too early attempt
+        Assert.Equal(1, _server.HubAttempts);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        await start.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        // The stub records the pull before the engine applies it, so wait for the status as well
+        await WaitUntilAsync(async () =>
+            (await _store.GetPendingAsync(10)).Count == 0 && _server.PullSinces.Count > 0 && engine.Status == SyncStatus.Synced);
+        Assert.Equal((2, 1), (_server.HubAttempts, _server.HubStarts));
+        Assert.Equal(listId, Assert.Single(Assert.Single(_server.Pushes).Changes).EntityId);
+    }
+
+    [Fact]
+    public async Task HubClosedAndServerStillDown_TriesEvery30Seconds()
+    {
+        var engine = Engine();
+        await engine.StartAsync();
+        _server.Unreachable = true;
+
+        await _server.CloseHubAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 2));
+        // Advanced on every check: the wait starts only after the failed attempt has unwound
+        await WaitUntilAsync(() => Task.FromResult(AdvanceHalfAMinute() && _server.HubAttempts >= 3));
+        _server.Unreachable = false;
+
+        await WaitUntilAsync(() => Task.FromResult(AdvanceHalfAMinute() && _server.HubStarts == 2 && engine.Status == SyncStatus.Synced));
+    }
+
+    [Fact]
+    public async Task DisposedDuringTheRetryWait_StopsTrying()
+    {
+        _server.Unreachable = true;
+        var engine = Engine();
+        var start = engine.StartAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 1));
+
+        await engine.DisposeAsync();
+        _engine = null;
+        _server.Unreachable = false;
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        await start.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(1, _server.HubAttempts);
+    }
+
+    [Fact]
+    public async Task SyncRequestedAfterDisposal_StartsNoRun()
+    {
+        var engine = Engine();
+        await engine.DisposeAsync();
+        _engine = null;
+
+        Assert.False(await engine.SyncNowAsync());
+
+        Assert.Equal(0, _server.Requests);
+    }
+
+    private bool AdvanceHalfAMinute()
+    {
+        _time.Advance(TimeSpan.FromSeconds(30));
+        return true;
+    }
+
     private static async Task WaitUntilAsync(Func<Task<bool>> condition)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -260,12 +394,14 @@ public sealed class SyncEngineTests : IAsyncDisposable
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests++;
+            if (request.RequestUri!.AbsolutePath.EndsWith(SyncHubMethods.HubPath + "/negotiate", StringComparison.Ordinal)) HubAttempts++;
             Entered.TrySetResult();
             if (Gate is { } gate) await gate.Task;
             if (Unreachable) throw new HttpRequestException("Connection refused");
             if (Status != HttpStatusCode.OK) return new HttpResponseMessage(Status);
 
             var path = request.RequestUri!.AbsolutePath;
+            if (path.StartsWith(SyncHubMethods.HubPath, StringComparison.Ordinal)) return await HubAsync(request, path, cancellationToken);
             if (path.EndsWith("/sync/push", StringComparison.Ordinal))
             {
                 var push = (await request.Content!.ReadFromJsonAsync<PushRequest>(WebJson, cancellationToken))!;
@@ -280,6 +416,56 @@ public sealed class SyncEngineTests : IAsyncDisposable
             PullSinces.Add(since);
             return Json(Pages.TryDequeue(out var page) ? page : new PullResponse([], since, since, false, false));
         }
+
+        /// <summary>Attempts to connect to the hub, failed ones included.</summary>
+        public int HubAttempts { get; private set; }
+
+        /// <summary>Connections the hub accepted (negotiations).</summary>
+        public int HubStarts { get; private set; }
+
+        private Pipe? _events;
+
+        /// <summary>Closes the current hub connection without allowing a reconnect.</summary>
+        public async Task CloseHubAsync()
+        {
+            var events = _events!;
+            await SendEventAsync(events, """{"type":7}""");
+            await events.Writer.CompleteAsync();
+        }
+
+        // A minimal SignalR hub over server-sent events: negotiate, the event stream, then the client's messages by POST,
+        // the first of which is the handshake
+        private async Task<HttpResponseMessage> HubAsync(HttpRequestMessage request, string path, CancellationToken cancellationToken)
+        {
+            if (path.EndsWith("/negotiate", StringComparison.Ordinal))
+            {
+                HubStarts++;
+                _events = new Pipe();
+                var token = "t" + HubStarts.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return Json(new
+                {
+                    negotiateVersion = 1,
+                    connectionId = token,
+                    connectionToken = token,
+                    availableTransports = new[] { new { transport = "ServerSentEvents", transferFormats = new[] { "Text" } } },
+                });
+            }
+
+            var events = _events!;
+            if (request.Method == HttpMethod.Get)
+            {
+                var stream = new StreamContent(events.Reader.AsStream());
+                stream.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/event-stream");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = stream };
+            }
+
+            var message = await request.Content!.ReadAsStringAsync(cancellationToken);
+            if (message.Contains("\"protocol\"", StringComparison.Ordinal)) await SendEventAsync(events, "{}");
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+
+        private static async Task SendEventAsync(Pipe events, string message) =>
+            await events.Writer.WriteAsync(Encoding.UTF8.GetBytes($"data: {message}\u001e\n\n"));
 
         private static HttpResponseMessage Json<T>(T body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body, options: WebJson) };
     }
