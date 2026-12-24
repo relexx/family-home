@@ -28,17 +28,8 @@ public class LocalDbContext : DbContext
     {
     }
 
-    public DbSet<Person> People => Set<Person>();
-    public DbSet<CalendarInfo> Calendars => Set<CalendarInfo>();
-    public DbSet<EventCategory> EventCategories => Set<EventCategory>();
-    public DbSet<CalendarEvent> Events => Set<CalendarEvent>();
-    public DbSet<EventOverride> EventOverrides => Set<EventOverride>();
-    public DbSet<EventAttendee> EventAttendees => Set<EventAttendee>();
-    public DbSet<Reminder> Reminders => Set<Reminder>();
     public DbSet<TodoList> TodoLists => Set<TodoList>();
-    public DbSet<TodoCategory> TodoCategories => Set<TodoCategory>();
     public DbSet<TodoItem> TodoItems => Set<TodoItem>();
-    public DbSet<PurchaseHistory> PurchaseHistory => Set<PurchaseHistory>();
 
     public DbSet<PendingChange> Outbox => Set<PendingChange>();
     public DbSet<ServerCopy> ServerCopies => Set<ServerCopy>();
@@ -55,11 +46,6 @@ public class LocalDbContext : DbContext
     {
         foreach (var type in b.Model.GetEntityTypes().Where(t => typeof(EntityBase).IsAssignableFrom(t.ClrType)))
             b.Entity(type.ClrType).Ignore(nameof(EntityBase.IsDeleted));
-
-        // SQLite cannot sort or compare DateTimeOffset, so the event times are stored as UTC ticks
-        b.Entity<CalendarEvent>().Property(e => e.StartUtc).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
-        b.Entity<CalendarEvent>().Property(e => e.EndUtc).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
-        b.Entity<CalendarEvent>().HasIndex(e => e.StartUtc);
 
         b.Entity<PendingChange>().HasKey(c => c.Position);
         b.Entity<PendingChange>().HasIndex(c => c.ChangeId).IsUnique();

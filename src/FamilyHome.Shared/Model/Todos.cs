@@ -13,15 +13,6 @@ public class TodoList : EntityBase
     public Guid? LinkedEventId { get; set; }
 }
 
-public class TodoCategory : EntityBase
-{
-    public string Name { get; set; } = "";
-    public string? Icon { get; set; }
-    public string? Color { get; set; }
-    /// <summary>Reihenfolge im Laden (Einkaufsliste wird danach gruppiert).</summary>
-    public int StoreSortOrder { get; set; }
-}
-
 public class TodoItem : EntityBase
 {
     public Guid ListId { get; set; }
@@ -37,14 +28,4 @@ public class TodoItem : EntityBase
     public DateTimeOffset? DueAt { get; set; }
     public Guid? LinkedEventId { get; set; }
     public int SortOrder { get; set; }
-}
-
-/// <summary>Historie für "Zuletzt gekauft"-Vorschläge und Autovervollständigung.</summary>
-public class PurchaseHistory : EntityBase
-{
-    public string Title { get; set; } = "";
-    public Guid? CategoryId { get; set; }
-    public string? Unit { get; set; }
-    public DateTimeOffset LastUsedAt { get; set; }
-    public int UseCount { get; set; }
 }
