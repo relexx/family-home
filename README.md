@@ -258,6 +258,8 @@ VS Code forwards ports only to `localhost` on the host, never to the LAN. The ph
 
   The private key never lies in a shared folder of the phone. Restart the app after copying.
 
+**Shopping list across devices.** With the phone and the desktop connected as above (same `--account`): on the "Lists" tab, press "Create shopping list" ("Einkaufsliste anlegen" in German) on one device (only once; the other device shows the same list after it syncs). Add an item on the phone; it appears on the desktop within a few seconds without pressing anything. Tick it off on the desktop and delete it on the phone; both changes show on the other device ([openspec/specs/shopping-list/spec.md](openspec/specs/shopping-list/spec.md)).
+
 ### GitHub-Repository und Regeln
 
 Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `relexx` ist in `.github/CODEOWNERS`, `deploy/.env.example` und den Badges eingetragen.

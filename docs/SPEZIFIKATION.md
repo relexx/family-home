@@ -64,10 +64,10 @@ FamilyHome deckt Familienlisten **und** persönliche Aufgaben ab. Was nicht ausd
 - **Automatisches Aufräumen:** Pro Liste ist einstellbar, nach wie vielen Tagen erledigte Einträge gelöscht werden (`PurgeDoneAfterDays`, 0 = nie; Standard: Einkauf 7 Tage, sonst nie). Es löscht ein Hintergrund-Job **auf dem Server**, nicht jedes Gerät für sich. Die Einkaufshistorie für Vorschläge bleibt erhalten. Für Packlisten und Vorlagen gibt es stattdessen „Alle Häkchen zurücksetzen“.
 - **Export:** Eine Liste lässt sich als JSON-Datei exportieren (System-Dialog „Speichern unter“). Exportieren kann, wer die Liste sehen darf; der Export verlangt eine erneute Passkey-Bestätigung (Step-up) und wird ohne Inhalt im Audit-Log vermerkt. Vor dem Export weist die App darauf hin, dass die Datei unverschlüsselt ist.
 - **Suche:** Volltextsuche lokal auf dem Gerät (SQLite FTS5) über Listen und Einträge (Titel, Notiz) sowie Termine (Titel, Beschreibung, Ort), **global oder innerhalb einer Liste**. Sie startet ab 2 Zeichen mit 300 ms Verzögerung (Debounce) und gruppiert die Treffer nach Art. Ab Phase 3 sucht sie auch in „Wo ist was?“. Die lokale DB enthält nur, was das Gerät sehen darf; die Suche kann deshalb nichts Fremdes preisgeben.
-- **Einkaufsliste:**
-  - gruppiert nach Kategorie in Ladenreihenfolge, erledigte Einträge wandern nach unten;
-  - „Zuletzt gekauft“-Vorschläge mit Autovervollständigung aus der Historie. Die Historie ist nach Sichtbarkeit getrennt: Einträge aus privaten Listen landen nur in der Historie ihres Besitzers, Einträge aus `ParentsOnly`-Listen nur in der der Eltern;
-  - Duplikate werden zusammengeführt („Milch“ ist schon auf der Liste, also wird die Menge erhöht).
+- **Shopping list:**
+  - what the app does today (one shopping list: create, add, tick off, delete, order, live updates) is specified in [openspec/specs/shopping-list/spec.md](../openspec/specs/shopping-list/spec.md); still planned: items grouped by category in store order;
+  - "recently bought" suggestions with autocomplete from the history. The history is separated by visibility: items from private lists go only into their owner's history, items from `ParentsOnly` lists only into the parents' history;
+  - duplicates are merged ("milk" is already on the list, so its quantity goes up).
 - **Vorlagen:** Jede Liste kann als Vorlage gespeichert werden. Aus einer Vorlage entsteht eine neue Liste (Packliste „Skiurlaub“, „Kindergeburtstag“).
 - **Verknüpfung mit dem Kalender:**
   - Ein Eintrag oder eine ganze Liste kann **als Termin übernommen** werden. Dabei entsteht ein neuer Termin mit Verweis.
@@ -208,7 +208,7 @@ public interface IPlatformServices
 - **Gesperrtes Gerät:** Erhält die App `DeviceRevoked` (oder lehnt der Server ihr Zertifikat ab, weil das Gerät gesperrt ist), löscht sie alle lokalen Daten samt Schlüsseln. Optional, von den Eltern einstellbar (Standard: aus), löscht die App ihre Daten auch selbst, wenn sie n Tage lang nicht synchronisieren konnte; ungesendete Änderungen in der Outbox gehen dabei verloren, darauf weist die App vorher hin.
 
 ### 4.4 Verbindung
-- **App in the foreground:** the SignalR connection stays open (automatic reconnect); the order of push and pull, the live signal, failures and the sync status are specified in [openspec/specs/client-sync/spec.md](../openspec/specs/client-sync/spec.md). Still to come: an immediate push after each local change, a sync when the app returns to the foreground, and pull-to-refresh (ch. 7).
+- **App in the foreground:** the SignalR connection stays open (automatic reconnect); the order of push and pull, the live signal, failures and the sync status are specified in [openspec/specs/client-sync/spec.md](../openspec/specs/client-sync/spec.md). Still to come: a sync when the app returns to the foreground, and pull-to-refresh (ch. 7).
 - **App im Hintergrund:** WorkManager synchronisiert periodisch (alle 15 Minuten, Android-Minimum) und bei Netzwechsel. Da Erinnerungen lokal geplant werden, ist die Verzögerung im Hintergrund akzeptabel.
 - **Nach jedem Sync** werden die Alarme der nächsten 14 Tage neu geplant und die Widgets aktualisiert.
 
