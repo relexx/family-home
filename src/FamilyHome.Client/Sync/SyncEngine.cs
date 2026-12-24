@@ -130,11 +130,9 @@ public sealed class SyncEngine : IAsyncDisposable
                 // Started meanwhile by the automatic reconnect or another attempt: that one owns the connection
                 return;
             }
-            catch (Exception e) when (e is HttpRequestException or TimeoutException or IOException or OperationCanceledException
-                or AggregateException or InvalidOperationException)
+            catch (Exception e) when (IsTransientStartFailure(e))
             {
-                // Offline, refused, cut off, a handshake timeout or a failed transport start: try again later; the
-                // status comes from the sync runs
+                // Try again later; the status comes from the sync runs
             }
 
             requestSync = true;
@@ -148,6 +146,12 @@ public sealed class SyncEngine : IAsyncDisposable
             }
         }
     }
+
+    /// <summary>Failures of <see cref="HubConnection.StartAsync"/> worth another attempt: offline or refused, cut off,
+    /// a handshake timeout or a failed transport start. Anything else is a bug and must not be retried silently.</summary>
+    internal static bool IsTransientStartFailure(Exception e) =>
+        e is HttpRequestException or TimeoutException or IOException or OperationCanceledException or AggregateException
+            or InvalidOperationException;
 
     /// <summary>The live signal: sync only when the server has changes the device has not pulled yet.</summary>
     public async Task HandleChangesAvailableAsync(long seq)

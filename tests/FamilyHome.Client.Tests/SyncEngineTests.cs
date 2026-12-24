@@ -242,6 +242,33 @@ public sealed class SyncEngineTests : IAsyncDisposable
         await WaitUntilAsync(() => Task.FromResult(_server.HubStarts == 2 && _server.PullSinces.Count == 2));
     }
 
+    public static TheoryData<Exception> TransientStartFailures =>
+    [
+        new HttpRequestException("connection refused"),
+        new TimeoutException("handshake timed out"),
+        new IOException("connection reset"),
+        new OperationCanceledException("handshake cancelled"),
+        new AggregateException(new HttpRequestException("all transports failed")),
+        new InvalidOperationException("transport failed to start"),
+    ];
+
+    [Theory]
+    [MemberData(nameof(TransientStartFailures))]
+    public void HubStartFailure_IsRetried(Exception failure) =>
+        Assert.True(SyncEngine.IsTransientStartFailure(failure));
+
+    public static TheoryData<Exception> StartBugs =>
+    [
+        new NotSupportedException("unknown transport"),
+        new NullReferenceException(),
+        new FormatException(),
+    ];
+
+    [Theory]
+    [MemberData(nameof(StartBugs))]
+    public void HubStartBug_IsNotRetried(Exception failure) =>
+        Assert.False(SyncEngine.IsTransientStartFailure(failure));
+
     [Fact]
     public async Task DisposedEngine_DoesNotConnectAgain()
     {
