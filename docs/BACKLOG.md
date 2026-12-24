@@ -124,6 +124,20 @@ Must be done before real family data is on a real server.
   - 92ed3b38 ICS subscriptions (school holidays)
   - 984998b2 CalDAV protocol client
   - bdaac85e CalDAV sources: bidirectional sync
+- Polish from the device tests of 2026-12-24 (Galaxy S23 Ultra and Desktop)
+  - Sync status: a server that is down behind the reverse proxy (502, 503, 504) shows "Sync failed" instead of "Offline"
+  - Large display size: the Today heading and the "Calendar" tab label are cut off; wrap them or end them in "…"
+  - The app ignores the Android font size; text stays at 100 %
+  - Rotation, font size or app language recreate the activity and jump back to the "Today" tab; a new app language
+    shows only after a restart
+  - Deleting has no undo: a slow double tap on the trash icon also deletes the item that moved up (see 9ba2be17)
+  - Titles made only of invisible characters (zero-width space) are accepted and show as empty rows; reject them on
+    client and server
+  - Desktop keyboard: after ticking an item with Space the focus is lost, and the next Tab starts at the top of the page
+  - Phone keyboard: a new item can end up hidden under the open keyboard, and some keyboards (SwiftKey) ignore the
+    "Done" action
+  - Two devices that create the shopping list at the same moment both show the older list; the newer one stays empty
+    and invisible in the database (specified behaviour today); remove or merge it
 - Other
   - af61dc79 Android dynamic color and dark mode
   - edf330b1 Spike: QR code display and scanning without Google libraries (with enrollment)
