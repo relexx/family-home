@@ -4,8 +4,8 @@ using System.Security.Cryptography.X509Certificates;
 namespace FamilyHome.Server.Security;
 
 /// <summary>
-/// Eigene Zertifizierungsstelle des Familien-Servers für Gerätezertifikate (docs/SICHERHEIT.md Kap. 2.1).
-/// Stellt nur End-Entity-Zertifikate für TLS-Client-Authentifizierung aus und prüft sie.
+/// The family server's own certificate authority for device certificates (docs/SICHERHEIT.md chapter 2.1).
+/// Issues and checks only end-entity certificates for TLS client authentication.
 /// </summary>
 public sealed class FamilyCertificateAuthority : IDisposable
 {
@@ -24,7 +24,7 @@ public sealed class FamilyCertificateAuthority : IDisposable
         _time = time;
     }
 
-    /// <summary>Öffentliches CA-Zertifikat (für Caddy und den Einladungs-QR).</summary>
+    /// <summary>The public CA certificate (for Caddy and the invitation QR code).</summary>
     public X509Certificate2 Certificate => _caCertificate;
 
     public string CertificatePem => _caCertificate.ExportCertificatePem();
@@ -56,12 +56,12 @@ public sealed class FamilyCertificateAuthority : IDisposable
         return new FamilyCertificateAuthority(X509Certificate2.CreateFromPem(certificatePem), key, time);
     }
 
-    /// <summary>Nur zum verschlüsselten Speichern (Data Protection) gedacht.</summary>
+    /// <summary>Only for storing it encrypted (Data Protection).</summary>
     public string ExportPrivateKeyPem() => _caKey.ExportPkcs8PrivateKeyPem();
 
     /// <summary>
-    /// Stellt aus einer CSR des Geräts ein kurzlebiges Client-Zertifikat aus. Subject und Erweiterungen der CSR
-    /// werden ignoriert; der Server bestimmt alles selbst. Nur ECDSA P-256 wird akzeptiert.
+    /// Issues a short-lived client certificate from the device's CSR. The subject and the extensions of the CSR
+    /// are ignored; the server decides everything itself. Only ECDSA P-256 is accepted.
     /// </summary>
     public X509Certificate2 IssueDeviceCertificate(string csrPem, Guid deviceId)
     {
@@ -69,10 +69,10 @@ public sealed class FamilyCertificateAuthority : IDisposable
             csrPem, HashAlgorithmName.SHA256, CertificateRequestLoadOptions.Default, RSASignaturePadding.Pkcs1);
 
         using (var deviceKey = csr.PublicKey.GetECDsaPublicKey()
-            ?? throw new CryptographicException("Nur ECDSA-Schlüssel sind für Geräte zulässig."))
+            ?? throw new CryptographicException("Devices may only use ECDSA keys."))
         {
             if (deviceKey.KeySize != 256)
-                throw new CryptographicException("Nur ECDSA P-256 ist für Geräte zulässig.");
+                throw new CryptographicException("Devices may only use ECDSA P-256.");
         }
 
         var request = new CertificateRequest(new X500DistinguishedName($"CN={deviceId:D}"), csr.PublicKey, HashAlgorithmName.SHA256);
@@ -83,19 +83,19 @@ public sealed class FamilyCertificateAuthority : IDisposable
 
         var now = _time.GetUtcNow();
         var serial = RandomNumberGenerator.GetBytes(16);
-        serial[0] &= 0x7F; // positive Seriennummer
+        serial[0] &= 0x7F; // positive serial number
 
         var generator = X509SignatureGenerator.CreateForECDsa(_caKey);
         return request.Create(_caCertificate.SubjectName, generator, now.AddMinutes(-5), now.Add(DeviceCertificateLifetime), serial);
     }
 
-    /// <summary>Prüft, ob ein Zertifikat von dieser CA für Client-Authentifizierung ausgestellt wurde und gültig ist.</summary>
+    /// <summary>Checks that a certificate was issued by this CA for client authentication and is valid.</summary>
     public bool Validate(X509Certificate2 certificate)
     {
         using var chain = new X509Chain();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         chain.ChainPolicy.CustomTrustStore.Add(_caCertificate);
-        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck; // Sperrung über die Gerätetabelle
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck; // revocation through the device table
         chain.ChainPolicy.ApplicationPolicy.Add(ClientAuthOid);
         chain.ChainPolicy.VerificationTime = _time.GetUtcNow().UtcDateTime;
         chain.ChainPolicy.VerificationTimeIgnored = false;

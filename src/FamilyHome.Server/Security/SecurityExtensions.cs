@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace FamilyHome.Server.Security;
 
-/// <summary>Server-Härtung, siehe docs/SICHERHEIT.md Kap. 2 und 3.</summary>
+/// <summary>Server hardening, see docs/SICHERHEIT.md chapters 2 and 3.</summary>
 public static class SecurityExtensions
 {
     public const string AuthRateLimitPolicy = "auth";
@@ -17,10 +17,10 @@ public static class SecurityExtensions
         builder.WebHost.ConfigureKestrel(o =>
         {
             o.AddServerHeader = false;
-            o.Limits.MaxRequestBodySize = 10 * 1024 * 1024; // Fotos/Anhänge laufen später über einen eigenen Endpunkt
+            o.Limits.MaxRequestBodySize = 10 * 1024 * 1024; // photos and attachments get their own endpoint later
         });
 
-        // Echte Client-IP (für Rate Limits und Audit-Log) nur aus X-Forwarded-For des eigenen Proxys übernehmen
+        // Take the real client IP (for rate limits and the audit log) from X-Forwarded-For of the own proxy only
         var trustedProxies = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>()?.TrustedProxyNetworks ?? [];
         builder.Services.Configure<ForwardedHeadersOptions>(o =>
         {
@@ -41,11 +41,11 @@ public static class SecurityExtensions
         builder.Services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            // Auth-Endpunkte: 10 Versuche pro Minute und IP
+            // Auth endpoints: 10 attempts per minute and IP
             o.AddPolicy(AuthRateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
-            // Alle übrigen Anfragen: großzügiges globales Limit pro IP
+            // All other requests: a generous global limit per IP
             o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx => RateLimitPartition.GetTokenBucketLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new TokenBucketRateLimiterOptions
@@ -83,17 +83,17 @@ public static class SecurityExtensions
         return app;
     }
 
-    /// <summary>Startet außerhalb der Entwicklung nicht mit schwachen oder fehlenden Geheimnissen.</summary>
+    /// <summary>Outside development, refuses to start with weak or missing secrets.</summary>
     private static void ValidateSecrets(WebApplicationBuilder builder)
     {
         if (builder.Environment.IsDevelopment()) return;
 
         var cs = builder.Configuration.GetConnectionString("FamilyHome") ?? "";
         if (cs.Contains("Password=familyhome", StringComparison.OrdinalIgnoreCase) || cs.Contains("change-me", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Datenbank-Passwort ist ein Standardwert.");
+            throw new InvalidOperationException("The database password is a default value.");
 
         var security = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>() ?? new SecurityOptions();
         if (security.TrustedProxyNetworks.Length == 0)
-            throw new InvalidOperationException("Security:TrustedProxyNetworks fehlt – ohne vertrauenswürdigen Proxy ist keine Geräte-Authentifizierung möglich.");
+            throw new InvalidOperationException("Security:TrustedProxyNetworks is missing: without a trusted proxy no device can authenticate.");
     }
 }

@@ -1,8 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
-    Material-3-Farbrollen (md.sys.color.*) als Fallback-Palette (Baseline-Lila).
-    Unter Android überschreibt IThemeSource diese Werte beim Start mit der Dynamic-Color-Palette des Systems.
+    Material 3 color roles (md.sys.color.*) as the fallback palette (baseline purple).
+    On Android, IThemeSource replaces these values at startup with the system's dynamic color palette.
   -->
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
@@ -16,7 +16,7 @@
       <Color x:Key="MdOnSurface">#1D1B20</Color>
       <Color x:Key="MdOnSurfaceVariant">#49454F</Color>
       <Color x:Key="MdOutline">#79747E</Color>
-      <!-- Fluent-Akzent = MdPrimary (Wert bewusst dupliziert: StaticResource findet Keys aus ThemeDictionaries seit Avalonia 12.2 nicht mehr) -->
+      <!-- Fluent accent = MdPrimary (value duplicated on purpose: since Avalonia 12.2 StaticResource no longer finds keys from ThemeDictionaries) -->
       <Color x:Key="SystemAccentColor">#6750A4</Color>
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">

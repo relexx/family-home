@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.SignalR;
 namespace FamilyHome.Server.Sync;
 
 /// <summary>
-/// Live-Kanal: überträgt keine Daten, nur das Signal "es gibt Neues" (Spezifikation 4.2, Schritt 3).
-/// Die Daten selbst holt der Client per Pull, damit Rechte-Filter und Cursor an einer Stelle bleiben.
-/// Ein Server gehört genau einer Familie, daher gehen Signale an alle verbundenen Geräte.
+/// The live channel: it carries no data, only the signal "there is something new" (specification 4.2, step 3).
+/// The client fetches the data itself with a pull, so that permission filter and cursor stay in one place.
+/// A server belongs to exactly one family, so signals go to every connected device.
 /// </summary>
 [Authorize]
 public class SyncHub : Hub;

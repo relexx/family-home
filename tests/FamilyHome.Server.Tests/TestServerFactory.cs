@@ -18,8 +18,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace FamilyHome.Server.Tests;
 
 /// <summary>
-/// Startet den Server mit vorbereiteter Familien-CA und SQLite-In-Memory statt PostgreSQL (Umgebung "Testing").
-/// Simuliert Caddy: Anfragen aus <see cref="ProxyAddress"/> gelten als vom vertrauenswürdigen Proxy.
+/// Starts the server with a prepared family CA and in-memory SQLite instead of PostgreSQL (environment "Testing").
+/// Plays Caddy: requests from <see cref="ProxyAddress"/> count as coming from the trusted proxy.
 /// </summary>
 public sealed class TestServerFactory : WebApplicationFactory<Program>
 {
@@ -86,7 +86,7 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
         {
             Id = deviceId,
             AccountId = account.Id,
-            Name = "Testgerät",
+            Name = "Test device",
             CertThumbprint = cert.GetCertHashString(HashAlgorithmName.SHA256),
             CertNotAfter = new DateTimeOffset(cert.NotAfter.ToUniversalTime(), TimeSpan.Zero),
             IsActive = active,
@@ -110,8 +110,8 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
             if (query >= 0) ctx.Request.QueryString = new QueryString(path[query..]);
             ctx.Connection.RemoteIpAddress = IPAddress.Parse(remoteAddress);
             ctx.Request.Headers[DeviceAuthentication.ClientCertificateHeader] = Convert.ToBase64String(cert.RawData);
-            // Wie Caddy: Der Proxy terminiert TLS und meldet das per X-Forwarded-Proto. Der Zertifikat-Handler
-            // authentifiziert nur HTTPS-Anfragen – ohne vertrauenswürdige Forwarded Headers gäbe es keine Anmeldung.
+            // Like Caddy: the proxy terminates TLS and reports it with X-Forwarded-Proto. The certificate handler
+            // authenticates only HTTPS requests; without trusted forwarded headers nobody could sign in.
             ctx.Request.Headers["X-Forwarded-Proto"] = "https";
             ctx.Request.Headers["X-Forwarded-For"] = forwardedFor ?? "198.51.100.7";
             if (jsonBody is not null)
