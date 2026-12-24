@@ -184,6 +184,53 @@ public sealed class SyncEngineTests : IAsyncDisposable
         Assert.Equal([0L, 12L], _server.PullSinces);
     }
 
+    [Fact]
+    public async Task LocalChangeWhileConnected_IsPushedWithoutRequestingASync()
+    {
+        Engine();
+
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+
+        await WaitUntilAsync(async () => (await _store.GetPendingAsync(10)).Count == 0);
+        var push = Assert.Single(_server.Pushes);
+        Assert.Equal(listId, Assert.Single(push.Changes).EntityId);
+    }
+
+    [Fact]
+    public async Task PulledPageWithChanges_RequestsNoFurtherSync()
+    {
+        var listId = Guid.CreateVersion7();
+        var state = JsonSerializer.SerializeToElement(new { id = listId, name = "Groceries", kind = TodoListKind.Shopping }, WebJson);
+        _server.Pages.Enqueue(new PullResponse([new ServerChange(1, EntityTypes.TodoList, listId, false, state)], 1, 1, false, false));
+        var engine = Engine();
+
+        Assert.True(await engine.SyncNowAsync());
+        await Task.Delay(200, TestContext.Current.CancellationToken); // room for a wrongly triggered run
+
+        Assert.Single(_server.PullSinces);
+        Assert.Empty(_server.Pushes);
+    }
+
+    [Fact]
+    public async Task LocalChangeWithoutConnection_StaysInTheOutboxAndSendsNothing()
+    {
+        _engine = new SyncEngine(_store);
+
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        await Task.Delay(200, TestContext.Current.CancellationToken); // room for a wrongly triggered run
+
+        Assert.Equal(listId, Assert.Single(await _store.GetPendingAsync(10)).EntityId);
+        Assert.Equal(0, _server.Requests);
+        Assert.Equal(SyncStatus.NotConnected, _engine.Status);
+    }
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        while (!await condition()) await Task.Delay(20, timeout.Token);
+    }
+
     private static PullResponse Page(long cursor, bool hasMore) => new([], cursor, cursor, hasMore, false);
 
     private sealed class StubConnection(Uri address, StubServer server) : ISyncConnection
