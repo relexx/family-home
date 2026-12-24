@@ -231,6 +231,60 @@ public sealed class LocalStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task TickAccepted_CopyTakesTheTickAtTheNewSeq()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Accepted, 5, null)]);
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+        var tick = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(tick.ChangeId, ChangeResultStatus.Accepted, 7, null)]);
+
+        Assert.Empty(await GetOutboxAsync(itemId));
+        var copy = await GetCopyAsync(EntityTypes.TodoItem, itemId);
+        Assert.Equal(7, copy!.Seq);
+        var copied = JsonSerializer.Deserialize<TodoItem>(copy.Json, WebJson)!;
+        Assert.Equal(("Milk", true, 7L), (copied.Title, copied.IsDone, copied.Seq));
+        Assert.True((await GetItemAsync(itemId))!.IsDone);
+    }
+
+    [Fact]
+    public async Task TickAcceptedWithoutSeq_EntryLeaves_CopyStays()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        var creation = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+        await _store.ApplyPushResultsAsync([new ChangeResult(creation.ChangeId, ChangeResultStatus.Accepted, 5, null)]);
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+        var tick = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(tick.ChangeId, ChangeResultStatus.Merged, null, null)]);
+
+        Assert.Empty(await GetOutboxAsync(itemId));
+        var copy = await GetCopyAsync(EntityTypes.TodoItem, itemId);
+        Assert.Equal(5, copy!.Seq);
+        Assert.False(JsonSerializer.Deserialize<TodoItem>(copy.Json, WebJson)!.IsDone);
+    }
+
+    [Fact]
+    public async Task TickAcceptedBeforeItsCreation_WritesNoCopy_CreationStaysPending()
+    {
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+        var entries = await _store.GetPendingAsync(10);
+        var tick = entries.Last(c => c.EntityId == itemId);
+
+        await _store.ApplyPushResultsAsync([new ChangeResult(tick.ChangeId, ChangeResultStatus.Accepted, 7, null)]);
+
+        Assert.Null(await GetCopyAsync(EntityTypes.TodoItem, itemId));
+        Assert.Single(await GetOutboxAsync(itemId));
+        Assert.Equal("Milk", (await GetItemAsync(itemId))!.Title);
+    }
+
+    [Fact]
     public async Task PushResultForUnknownChangeId_ChangesNothing()
     {
         var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
