@@ -1,8 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
-    Material 3 color roles (md.sys.color.*) as the fallback palette (baseline purple).
-    On Android, IThemeSource replaces these values at startup with the system's dynamic color palette.
+    Material 3 color roles (md.sys.color.*), baseline purple. They apply on every platform for now; the system's
+    dynamic color palette on Android comes later (docs/BACKLOG.md, af61dc79).
   -->
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
