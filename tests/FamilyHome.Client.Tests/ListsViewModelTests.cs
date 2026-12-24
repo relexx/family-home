@@ -157,6 +157,24 @@ public sealed class ListsViewModelTests : IDisposable
             StringComparer.Ordinal);
     }
 
+    [Theory]
+    [InlineData(1)] // the emoji would be split by the cut to the maximum
+    [InlineData(0)] // the view's limit already split it, only the high half is left at the end
+    public async Task CutTitle_NeverEndsInHalfAnEmoji(int lowHalves)
+    {
+        var vm = await ViewModelWithListAsync();
+        var kept = new string('a', ListsViewModel.MaxTitleLength - 1);
+        var milk = "\U0001F95B";
+
+        vm.NewItemTitle = kept + milk[..(1 + lowHalves)];
+        await vm.AddItemCommand.ExecuteAsync(null);
+        await vm.ReloadAsync();
+
+        Assert.Equal(kept, Assert.Single(vm.Items).Title);
+        var patch = Assert.Single(await _store.GetPendingAsync(10), c => string.Equals(c.EntityType, EntityTypes.TodoItem, StringComparison.Ordinal)).Patch;
+        Assert.Equal(kept, patch!.Value.GetProperty("title").GetString());
+    }
+
     [Fact]
     public async Task TextTypedWhileTheWriteRuns_IsKept()
     {
