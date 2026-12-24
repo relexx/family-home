@@ -376,6 +376,77 @@ public sealed class LocalStoreTests : IDisposable
         Assert.Equal(12, await _store.GetCursorAsync());
     }
 
+    [Fact]
+    public async Task GetShoppingLists_OnlyActiveShoppingListsLowestIdFirst()
+    {
+        var t = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
+        var older = Guid.CreateVersion7(t);
+        var newer = Guid.CreateVersion7(t.AddMinutes(1));
+        var general = Guid.CreateVersion7(t.AddMinutes(-3));
+        var archived = Guid.CreateVersion7(t.AddMinutes(-2));
+        var template = Guid.CreateVersion7(t.AddMinutes(-1));
+
+        await _store.ApplyPullAsync(Page(5,
+            Change(1, EntityTypes.TodoList, newer, new { id = newer, name = "B", kind = TodoListKind.Shopping }),
+            Change(2, EntityTypes.TodoList, general, new { id = general, name = "Chores", kind = TodoListKind.General }),
+            Change(3, EntityTypes.TodoList, archived, new { id = archived, name = "Old", kind = TodoListKind.Shopping, isArchived = true }),
+            Change(4, EntityTypes.TodoList, template, new { id = template, name = "Party", kind = TodoListKind.Shopping, isTemplate = true }),
+            Change(5, EntityTypes.TodoList, older, new { id = older, name = "A", kind = TodoListKind.Shopping })));
+
+        var lists = await _store.GetShoppingListsAsync();
+
+        Assert.Equal([older, newer], lists.Select(l => l.Id));
+    }
+
+    [Fact]
+    public async Task GetItems_OpenBeforeDoneEachByIdOnlyOfTheList()
+    {
+        var t = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
+        var listId = Guid.CreateVersion7(t);
+        var otherListId = Guid.CreateVersion7(t.AddSeconds(1));
+        var milk = Guid.CreateVersion7(t.AddSeconds(2));
+        var bread = Guid.CreateVersion7(t.AddSeconds(3));
+        var eggs = Guid.CreateVersion7(t.AddSeconds(4));
+        var other = Guid.CreateVersion7(t.AddSeconds(5));
+
+        await _store.ApplyPullAsync(Page(4,
+            Change(1, EntityTypes.TodoItem, eggs, new { id = eggs, listId, title = "Eggs", isDone = false }),
+            Change(2, EntityTypes.TodoItem, milk, new { id = milk, listId, title = "Milk", isDone = true }),
+            Change(3, EntityTypes.TodoItem, bread, new { id = bread, listId, title = "Bread", isDone = false }),
+            Change(4, EntityTypes.TodoItem, other, new { id = other, listId = otherListId, title = "Nails", isDone = false })));
+
+        var items = await _store.GetItemsAsync(listId);
+
+        Assert.Equal(["Bread", "Eggs", "Milk"], items.Select(i => i.Title), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task LocalChangeWritten_OncePerLocalWrite_NotForRejectedInputPushResultsOrPulls()
+    {
+        var fired = 0;
+        _store.LocalChangeWritten += (_, _) => fired++;
+
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        Assert.Equal(1, fired);
+        var itemId = await _store.AddItemAsync(listId, "Milk");
+        Assert.Equal(2, fired);
+        await _store.SetItemDoneAsync(itemId, isDone: true);
+        Assert.Equal(3, fired);
+        await _store.DeleteItemAsync(itemId);
+        Assert.Equal(4, fired);
+        await _store.DeleteListAsync(listId);
+        Assert.Equal(5, fired);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.AddListAsync("", TodoListKind.Shopping));
+        Assert.Equal(5, fired);
+
+        var pending = await _store.GetPendingAsync(10);
+        await _store.ApplyPushResultsAsync([.. pending.Select(c => new ChangeResult(c.ChangeId, ChangeResultStatus.Accepted, null, null))]);
+        var pulledId = Guid.CreateVersion7();
+        await _store.ApplyPullAsync(Page(1, Change(1, EntityTypes.TodoList, pulledId, new { id = pulledId, name = "Pulled", kind = TodoListKind.Shopping })));
+        Assert.Equal(5, fired);
+    }
+
     private static ServerChange Change<T>(long seq, string entityType, Guid entityId, T state) =>
         new(seq, entityType, entityId, false, JsonSerializer.SerializeToElement(state, WebJson));
 

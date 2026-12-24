@@ -24,7 +24,8 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
 - S6 Client sync loop: push, pull, live signal over SignalR (SSE), mTLS with the development certificate; on Android
   the certificate is a file copied by adb into app-private storage, and this code path exists only in debug builds
   (core of b5e9a2ed, handler part of 628dba23) – done (client-sync-loop, client-dev-connection)
-- S7 Shopping list in the app: one list, add, tick off, delete, on Desktop and Android (core of acbb0333, f68270c8)
+- S7 Shopping list in the app: one list, add, tick off, delete, on Desktop and Android (core of acbb0333, f68270c8) –
+  done (shopping-list-ui)
 - 68fe7805 Behaviour test of both Caddyfiles in CI: checks the mTLS boundary the skeleton relies on (security tier T1)
 
 ## Before the family uses it (security tier T2)
