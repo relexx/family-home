@@ -254,9 +254,17 @@ VS Code forwards ports only to `localhost` on the host, never to the LAN. The ph
   ```bash
   adb exec-in run-as app.familyhome sh -c 'mkdir -p files && cat > files/dev-device.p12' < ~/.familyhome/dev-devices/pixel.p12
   adb exec-in run-as app.familyhome sh -c 'cat > files/caddy-root.crt' < ~/.familyhome/dev-devices/caddy-root.crt
+  adb shell run-as app.familyhome chmod 600 files/dev-device.p12 files/caddy-root.crt
   ```
 
-  The private key never lies in a shared folder of the phone. Restart the app after copying.
+  The private key never lies in a shared folder of the phone, and `chmod 600` makes both files readable by the app only
+  (the shell creates them readable for everyone). Restart the app after copying.
+
+  If `adb devices` lists the phone twice with wireless debugging (once by IP, once by its mDNS name), add
+  `-s <ip>:<port>` to every `adb` command; `dotnet build -t:Install` can then fail with "Selected device is not running".
+  In that case build an APK with the assemblies inside and install it directly:
+  `dotnet build src/FamilyHome.Client.Android -p:EmbedAssembliesIntoApk=true -o /tmp/apk`, then
+  `adb -s <ip>:<port> install -r /tmp/apk/app.familyhome-Signed.apk`.
 
 **Shopping list across devices.** With the phone and the desktop connected as above (same `--account`): on the "Lists" tab, press "Create shopping list" ("Einkaufsliste anlegen" in German) on one device (only once; the other device shows the same list after it syncs). Add an item on the phone; it appears on the desktop within a few seconds without pressing anything. Tick it off on the desktop and delete it on the phone; both changes show on the other device ([openspec/specs/shopping-list/spec.md](openspec/specs/shopping-list/spec.md)).
 

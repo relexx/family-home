@@ -27,6 +27,9 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
 - S7 Shopping list in the app: one list, add, tick off, delete, on Desktop and Android (core of acbb0333, f68270c8) –
   done (shopping-list-ui)
 - 68fe7805 Behaviour test of both Caddyfiles in CI: checks the mTLS boundary the skeleton relies on (security tier T1)
+- CI check that the packages `Avalonia` and `Avalonia.*` have one version (not `AvaloniaUI.DiagnosticsSupport`, which
+  is versioned on its own), and an APK start check if CI ever gets an emulator: Dependabot restores without the Android
+  workload, skipped `Avalonia.Android` and the app crashed at start (fixed in #139)
 
 ## Before the family uses it (security tier T2)
 
@@ -111,7 +114,8 @@ Must be done before real family data is on a real server.
   - 9ba2be17 Trash (30 days) and cleanup of done items
   - 61bacd9b Local full-text search
   - d631cbed Export as JSON with step-up and audit
-  - 4924b273 Sync status in the top bar, rejected changes
+  - 4924b273 Sync status in the top bar, rejected changes; today the "More" tab shows "Not connected" until "Sync now"
+    is pressed, although the sync runs in the background
 - Reminders and background
   - 0547cf32 Reminder planner (next 14 days)
   - 2d5cf086 Android reminders: exact alarms, notifications, actions
