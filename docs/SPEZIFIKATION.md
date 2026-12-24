@@ -126,6 +126,10 @@ Ein durchsuchbares Verzeichnis, in dem steht, wo sich was im Haus befindet (z. B
 
 ## 3. Architektur
 
+> Target architecture. What the code does today is specified in [openspec/specs/](../openspec/specs/). The platform
+> services (3.2), the Android parts of chapter 8 and the DAV and ICS workers come with their features
+> ([docs/BACKLOG.md](BACKLOG.md)).
+
 ```
 ┌──────────────────────────── Android-Gerät ────────────────────────────┐
 │  FamilyHome.Client (Avalonia, MVVM)                                   │
@@ -155,26 +159,23 @@ Ein durchsuchbares Verzeichnis, in dem steht, wo sich was im Haus befindet (z. B
 | `FamilyHome.Shared` | `net10.0` | Entitäts-Records, DTOs, Enums, Sync-Verträge (`SyncChange`, `PushRequest` …), Wiederholungsexpansion, Feiertagsberechnung, Berechtigungsregeln |
 | `FamilyHome.Server` | `net10.0` | Web-API, SignalR-Hub, EF Core (Npgsql), DAV-Sync, Auth |
 | `FamilyHome.Client` | `net10.0` | Avalonia-UI (Views, ViewModels, Controls wie Kalender und Graph), lokale DB, Sync-Engine, Lokalisierung |
-| `FamilyHome.Client.Android` | `net10.0-android` | Android-Kopfprojekt, `IPlatformServices`-Implementierung |
+| `FamilyHome.Client.Android` | `net10.0-android` | Android-Kopfprojekt; platform implementations, added per feature (3.2) |
 | `FamilyHome.Client.Desktop` | `net10.0` | Desktop-Kopfprojekt für schnelle UI-Iteration (kein Produktziel) |
 | `tests/*` | `net10.0` | xUnit v3: Shared-Logik, Server (WebApplicationFactory; Testcontainers/PostgreSQL geplant – the DevContainer has no Docker (openspec/specs/dev-environment/spec.md), so such tests would run only in the CI; locally the Compose service `db` is available) |
 
 ### 3.2 Plattform-Abstraktion
 
-`FamilyHome.Client` kennt nur das Interface `IPlatformServices`:
+Planned. Platform code stays behind interfaces in `FamilyHome.Client/Platform`, one per feature, added when the
+feature is built, with one implementation per head ([docs/GUIDELINES.md](GUIDELINES.md) §3). There are none yet. The
+services planned so far:
 
-```csharp
-public interface IPlatformServices
-{
-    IReminderScheduler Reminders { get; }   // AlarmManager / Desktop: Timer
-    INotificationService Notifications { get; }
-    IAppLauncher Launcher { get; }          // URLs, App-Intents, Telefon, Mail, Maps
-    IThemeSource Theme { get; }             // Dynamic-Color-Palette
-    IBackgroundSync BackgroundSync { get; } // WorkManager
-    ISecureStorage SecureStorage { get; }   // Schlüssel/Geheimnisse (Android Keystore)
-    IWidgetUpdater Widgets { get; }
-}
-```
+- reminders (Android: AlarmManager; desktop: timer)
+- notifications
+- app launcher (URLs, app intents, phone, mail, maps)
+- theme source (dynamic color palette)
+- background sync (WorkManager)
+- secure storage for keys and secrets (Android Keystore)
+- widget updates
 
 ---
 
@@ -513,6 +514,10 @@ Prinzipien: einhändig bedienbar, schnelles Erfassen (Einkaufseintrag in einer Z
 ---
 
 ## 8. Android-Spezifika
+
+> Target design; only parts of it are in the code (for example the hardening row). Reminders, notifications, background
+> sync, widgets, deep links and external apps are not: their unused placeholders were removed together with their
+> permissions. Each comes back with its feature, together with the manifest entries it needs.
 
 | Thema | Umsetzung |
 |---|---|
