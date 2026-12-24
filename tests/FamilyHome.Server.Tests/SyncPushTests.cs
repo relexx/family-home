@@ -165,6 +165,25 @@ public sealed class SyncPushTests : IDisposable
     }
 
     [Fact]
+    public async Task LoneSurrogateInATitle_IsRejected_NotA500()
+    {
+        var listId = Guid.CreateVersion7();
+        await PushOkAsync(_parent, CreateList(listId, "Groceries"));
+        // Valid JSON, but "\ud83d" without its low half is no valid string; System.Text.Json never writes it, so
+        // only a hand-made push carries it
+        var body = JsonSerializer.Serialize(
+                new PushRequest(DeviceIdOf(_parent), [CreateItem(Guid.CreateVersion7(), listId, "LONE")]), JsonSerializerOptions.Web)
+            .Replace("LONE", "Milk \\ud83d", StringComparison.Ordinal);
+
+        var context = await _factory.SendViaProxyAsync("/api/v1/sync/push", _parent, TestServerFactory.ProxyAddress, method: "POST",
+            jsonBody: body);
+
+        Assert.Equal(200, context.Response.StatusCode);
+        var response = (await JsonSerializer.DeserializeAsync<PushResponse>(context.Response.Body, JsonSerializerOptions.Web, Ct))!;
+        await AssertRejectedAndNothingWrittenAsync(response, "invalid-field:title", expectedLogEntries: 1);
+    }
+
+    [Fact]
     public async Task UnsupportedTypeAndIncrement_AreRejected()
     {
         var response = await PushOkAsync(_parent,

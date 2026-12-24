@@ -50,6 +50,8 @@ public sealed class TodoListPatchTests
     [InlineData("""{"name":"x","seq":5}""", true, "field-not-allowed:seq")]
     [InlineData("""{"name":"x","parentsOnly":true}""", true, "field-not-allowed:parentsOnly")]
     [InlineData("""{"name":"x","Name":"y"}""", true, "field-not-allowed:Name")]
+    [InlineData("""{"name":"Groceries \ud83d"}""", true, "invalid-field:name")]
+    [InlineData("""{"name":"x","kind":"shopping\ud83d"}""", true, "invalid-field:kind")]
     [InlineData("""[]""", true, "invalid-patch")]
     public void InvalidPatch_IsRejected(string json, bool isCreate, string expected)
     {

@@ -40,7 +40,7 @@ internal static class PatchReader
     /// <summary>Required text: trimmed, 1 to <paramref name="maxLength"/> characters.</summary>
     public static bool TryReadText(JsonElement value, int maxLength, [NotNullWhen(true)] out string? text)
     {
-        text = value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : null;
+        text = TryGetString(value, out var raw) ? raw.Trim() : null;
         return text is { Length: > 0 } && text.Length <= maxLength;
     }
 
@@ -49,10 +49,27 @@ internal static class PatchReader
     {
         text = null;
         if (value.ValueKind == JsonValueKind.Null) return true;
-        if (value.ValueKind != JsonValueKind.String) return false;
-        var trimmed = value.GetString()!.Trim();
+        if (!TryGetString(value, out var raw)) return false;
+        var trimmed = raw.Trim();
         text = trimmed.Length == 0 ? null : trimmed;
         return trimmed.Length <= maxLength;
+    }
+
+    /// <summary>A JSON string that is valid UTF-16. An escaped lone surrogate (<c>"\ud83d"</c>) parses as JSON but
+    /// cannot become a string: <see cref="JsonElement.GetString"/> throws, which would turn the push into a 500.</summary>
+    private static bool TryGetString(JsonElement value, [NotNullWhen(true)] out string? text)
+    {
+        text = null;
+        if (value.ValueKind != JsonValueKind.String) return false;
+        try
+        {
+            text = value.GetString()!;
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     public static bool TryReadInt(JsonElement value, out int number)
@@ -81,8 +98,9 @@ internal static class PatchReader
         {
             JsonValueKind.Number when value.TryGetInt32(out var number) =>
                 Enum.TryParse(number.ToString(CultureInfo.InvariantCulture), out result),
-            JsonValueKind.String => !int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out _)
-                && Enum.TryParse(value.GetString(), ignoreCase: true, out result),
+            JsonValueKind.String => TryGetString(value, out var name)
+                && !int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)
+                && Enum.TryParse(name, ignoreCase: true, out result),
             _ => false,
         };
         return parsed && Enum.IsDefined(result);

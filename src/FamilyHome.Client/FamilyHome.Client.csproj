@@ -36,4 +36,8 @@
   <ItemGroup>
     <ProjectReference Include="..\FamilyHome.Shared\FamilyHome.Shared.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FamilyHome.Client.Tests" />
+  </ItemGroup>
 </Project>

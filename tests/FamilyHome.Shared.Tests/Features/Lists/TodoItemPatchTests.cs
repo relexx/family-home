@@ -59,10 +59,21 @@ public sealed class TodoItemPatchTests
     [InlineData("""{"doneBy":"01938f4e-0000-7000-8000-000000000003"}""", false, "field-not-allowed:doneBy")]
     [InlineData("""{"doneAt":null}""", false, "field-not-allowed:doneAt")]
     [InlineData("""{"updatedAt":"2026-01-01T00:00:00Z"}""", false, "field-not-allowed:updatedAt")]
+    [InlineData("""{"title":"Milk \ud83d"}""", false, "invalid-field:title")]
+    [InlineData("""{"title":"\ude00 Milk"}""", false, "invalid-field:title")]
+    [InlineData("""{"unit":"l\ud83d"}""", false, "invalid-field:unit")]
+    [InlineData("""{"note":"\ud83d"}""", false, "invalid-field:note")]
     public void InvalidPatch_IsRejected(string json, bool isCreate, string expected)
     {
         Assert.False(TodoItemPatch.TryParse(Json(json), isCreate, out _, out var error));
         Assert.Equal(expected, error);
+    }
+
+    [Fact]
+    public void EscapedSurrogatePair_IsAccepted()
+    {
+        Assert.True(TodoItemPatch.TryParse(Json("""{"title":"Milk \ud83e\udd5b"}"""), isCreate: false, out var patch, out _));
+        Assert.Equal("Milk \U0001F95B", patch.Title);
     }
 
     [Fact]
