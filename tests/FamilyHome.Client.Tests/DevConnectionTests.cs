@@ -1,6 +1,5 @@
-using System.Net;
+using System.IO.Pipelines;
 using System.Net.Security;
-using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -180,19 +179,20 @@ public sealed class DevConnectionTests : IDisposable
         return chain;
     }
 
-    /// <summary>A TLS handshake over loopback: the server sends its certificate and the intermediate, the client
-    /// uses the options of <see cref="ServerTrust.CreateHandler"/> for <see cref="_root"/>.</summary>
+    /// <summary>A TLS handshake over in-memory streams (no network, docs/GUIDELINES.md §4): the server sends its
+    /// certificate and the intermediate, the client uses the options of <see cref="ServerTrust.CreateHandler"/> for
+    /// <see cref="_root"/>.</summary>
     private async Task HandshakeAsync(X509Certificate2 server, X509Certificate2 intermediate)
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
+        var toClient = new Pipe();
+        var toServer = new Pipe();
         using var device = SelfSigned($"CN={Guid.CreateVersion7():D}");
         using var handler = (SocketsHttpHandler)ServerTrust.CreateHandler(_root, "localhost", device);
-        var serverSide = ServeOneHandshakeAsync(listener, SslStreamCertificateContext.Create(server, [intermediate], offline: true));
+        var serverSide = ServeOneHandshakeAsync(
+            new DuplexStream(toServer.Reader.AsStream(), toClient.Writer.AsStream()),
+            SslStreamCertificateContext.Create(server, [intermediate], offline: true));
 
-        using var tcp = new TcpClient();
-        await tcp.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)listener.LocalEndpoint).Port, TestContext.Current.CancellationToken);
-        await using var ssl = new SslStream(tcp.GetStream());
+        var ssl = new SslStream(new DuplexStream(toClient.Reader.AsStream(), toServer.Writer.AsStream()));
         var options = handler.SslOptions;
         options.TargetHost = "localhost";
         try
@@ -201,15 +201,15 @@ public sealed class DevConnectionTests : IDisposable
         }
         finally
         {
-            tcp.Close();
+            // Ends the server's read, also when the client rejected the certificate
+            await ssl.DisposeAsync();
             await serverSide;
         }
     }
 
-    private static async Task ServeOneHandshakeAsync(TcpListener listener, SslStreamCertificateContext context)
+    private static async Task ServeOneHandshakeAsync(Stream transport, SslStreamCertificateContext context)
     {
-        using var socket = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
-        await using var ssl = new SslStream(socket.GetStream());
+        await using var ssl = new SslStream(transport);
         try
         {
             await ssl.AuthenticateAsServerAsync(
@@ -223,6 +223,50 @@ public sealed class DevConnectionTests : IDisposable
         catch (IOException)
         {
             // The client closed the connection after rejecting the certificate
+        }
+    }
+
+    /// <summary>One end of an in-memory connection: reads from one pipe, writes to the other.</summary>
+    private sealed class DuplexStream(Stream read, Stream write) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count) => read.Read(buffer, offset, count);
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            read.ReadAsync(buffer, cancellationToken);
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            read.ReadAsync(buffer, offset, count, cancellationToken);
+
+        public override void Write(byte[] buffer, int offset, int count) => write.Write(buffer, offset, count);
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            write.WriteAsync(buffer, cancellationToken);
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            write.WriteAsync(buffer, offset, count, cancellationToken);
+
+        public override void Flush() => write.Flush();
+
+        public override Task FlushAsync(CancellationToken cancellationToken) => write.FlushAsync(cancellationToken);
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                read.Dispose();
+                write.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 
