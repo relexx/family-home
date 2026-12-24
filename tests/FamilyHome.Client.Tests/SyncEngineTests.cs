@@ -9,6 +9,7 @@ using FamilyHome.Shared.Model;
 using FamilyHome.Shared.Sync;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
 
 namespace FamilyHome.Client.Tests;
 
@@ -29,8 +30,10 @@ public sealed class SyncEngineTests : IAsyncDisposable
         _store = new LocalStore(() => new LocalDbContext(new DbContextOptionsBuilder<LocalDbContext>().UseSqlite(_connection).Options));
     }
 
+    private readonly FakeTimeProvider _time = new();
+
     private SyncEngine Engine(Uri? address = null) =>
-        _engine = new SyncEngine(_store, new StubConnection(address ?? Server, _server));
+        _engine = new SyncEngine(_store, new StubConnection(address ?? Server, _server), _time);
 
     public async ValueTask DisposeAsync()
     {
@@ -252,6 +255,69 @@ public sealed class SyncEngineTests : IAsyncDisposable
         Assert.Equal(1, _server.HubStarts);
     }
 
+    [Fact]
+    public async Task HubUnreachableAtStart_TriesAgainAfter30Seconds_AndPushesTheWaitingChange()
+    {
+        _server.Unreachable = true;
+        var engine = Engine();
+        var start = engine.StartAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 1 && engine.Status == SyncStatus.Offline));
+        var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 1 && engine.Status == SyncStatus.Offline));
+        await Task.Delay(200, TestContext.Current.CancellationToken); // the wait starts after the failed attempt unwound
+
+        _server.Unreachable = false;
+        _time.Advance(TimeSpan.FromSeconds(29));
+        await Task.Delay(200, TestContext.Current.CancellationToken); // room for a too early attempt
+        Assert.Equal(1, _server.HubAttempts);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        await start.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await WaitUntilAsync(async () => (await _store.GetPendingAsync(10)).Count == 0 && _server.PullSinces.Count > 0);
+        Assert.Equal((2, 1), (_server.HubAttempts, _server.HubStarts));
+        Assert.Equal(listId, Assert.Single(Assert.Single(_server.Pushes).Changes).EntityId);
+        Assert.Equal(SyncStatus.Synced, engine.Status);
+    }
+
+    [Fact]
+    public async Task HubClosedAndServerStillDown_TriesEvery30Seconds()
+    {
+        var engine = Engine();
+        await engine.StartAsync();
+        _server.Unreachable = true;
+
+        await _server.CloseHubAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 2));
+        // Advanced on every check: the wait starts only after the failed attempt has unwound
+        await WaitUntilAsync(() => Task.FromResult(AdvanceHalfAMinute() && _server.HubAttempts >= 3));
+        _server.Unreachable = false;
+
+        await WaitUntilAsync(() => Task.FromResult(AdvanceHalfAMinute() && _server.HubStarts == 2 && engine.Status == SyncStatus.Synced));
+    }
+
+    [Fact]
+    public async Task DisposedDuringTheRetryWait_StopsTrying()
+    {
+        _server.Unreachable = true;
+        var engine = Engine();
+        var start = engine.StartAsync();
+        await WaitUntilAsync(() => Task.FromResult(_server.HubAttempts == 1));
+
+        await engine.DisposeAsync();
+        _engine = null;
+        _server.Unreachable = false;
+        _time.Advance(TimeSpan.FromMinutes(5));
+
+        await start.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(1, _server.HubAttempts);
+    }
+
+    private bool AdvanceHalfAMinute()
+    {
+        _time.Advance(TimeSpan.FromSeconds(30));
+        return true;
+    }
+
     private static async Task WaitUntilAsync(Func<Task<bool>> condition)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -288,6 +354,7 @@ public sealed class SyncEngineTests : IAsyncDisposable
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests++;
+            if (request.RequestUri!.AbsolutePath.EndsWith(SyncHubMethods.HubPath + "/negotiate", StringComparison.Ordinal)) HubAttempts++;
             Entered.TrySetResult();
             if (Gate is { } gate) await gate.Task;
             if (Unreachable) throw new HttpRequestException("Connection refused");
@@ -309,6 +376,9 @@ public sealed class SyncEngineTests : IAsyncDisposable
             PullSinces.Add(since);
             return Json(Pages.TryDequeue(out var page) ? page : new PullResponse([], since, since, false, false));
         }
+
+        /// <summary>Attempts to connect to the hub, failed ones included.</summary>
+        public int HubAttempts { get; private set; }
 
         /// <summary>Connections the hub accepted (negotiations).</summary>
         public int HubStarts { get; private set; }

@@ -21,15 +21,18 @@ public sealed class SyncEngine : IAsyncDisposable
     private readonly LocalStore _store;
     private readonly ISyncConnection? _connection;
     private readonly HttpClient? _http;
+    private readonly TimeProvider _time;
     private readonly CancellationTokenSource _disposing = new();
     private readonly Lock _lock = new();
     private Task<bool>? _running;
     private bool _pending;
     private HubConnection? _hub;
 
-    public SyncEngine(LocalStore store, ISyncConnection? connection = null)
+    /// <param name="time">Clock of the hub retry wait; tests pass a fake one.</param>
+    public SyncEngine(LocalStore store, ISyncConnection? connection = null, TimeProvider? time = null)
     {
         _store = store;
+        _time = time ?? TimeProvider.System;
         // Only https: the device certificate must never travel over a plain connection
         if (connection is not null && string.Equals(connection.ServerAddress.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal))
         {
@@ -116,19 +119,26 @@ public sealed class SyncEngine : IAsyncDisposable
                 if (requestSync) _ = SyncNowAsync();
                 return;
             }
-            catch (Exception e) when (e is HttpRequestException or TimeoutException or IOException)
-            {
-                // Offline, refused or cut off: try again later; the status comes from the sync runs
-            }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 return;
+            }
+            catch (InvalidOperationException) when (hub.State != HubConnectionState.Disconnected)
+            {
+                // Started meanwhile by the automatic reconnect or another attempt: that one owns the connection
+                return;
+            }
+            catch (Exception e) when (e is HttpRequestException or TimeoutException or IOException or OperationCanceledException
+                or AggregateException or InvalidOperationException)
+            {
+                // Offline, refused, cut off, a handshake timeout or a failed transport start: try again later; the
+                // status comes from the sync runs
             }
 
             requestSync = true;
             try
             {
-                await Task.Delay(HubRetryDelay, ct);
+                await Task.Delay(HubRetryDelay, _time, ct);
             }
             catch (OperationCanceledException)
             {
@@ -248,6 +258,10 @@ public sealed class SyncEngine : IAsyncDisposable
         _store.LocalChangeWritten -= OnLocalChangeWritten;
         await _disposing.CancelAsync();
         if (_hub is not null) await _hub.DisposeAsync();
+        // A run still going would use the HTTP client and the store after they are gone; its outcome no longer matters
+        Task? running;
+        lock (_lock) running = _running;
+        if (running is not null) await running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _http?.Dispose();
         _disposing.Dispose();
     }
