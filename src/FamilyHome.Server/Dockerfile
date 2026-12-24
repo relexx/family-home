@@ -1,6 +1,6 @@
-# Build-Kontext: Repository-Wurzel  →  docker build -f src/FamilyHome.Server/Dockerfile .
-# Laufzeit: "chiseled" Ubuntu-Image (ohne Shell/Paketmanager), Nicht-Root (docs/SICHERHEIT.md Kap. 5.2)
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+# Build context: repository root  →  docker build -f src/FamilyHome.Server/Dockerfile .
+# Runtime: "chiseled" Ubuntu image (no shell or package manager), non-root (docs/SICHERHEIT.md ch. 5.2)
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props BannedSymbols.txt .editorconfig ./
 COPY src/FamilyHome.Shared/*.csproj src/FamilyHome.Shared/packages.lock.json src/FamilyHome.Shared/
@@ -10,13 +10,13 @@ COPY src/FamilyHome.Shared/ src/FamilyHome.Shared/
 COPY src/FamilyHome.Server/ src/FamilyHome.Server/
 RUN dotnet publish src/FamilyHome.Server/FamilyHome.Server.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_gcServer=0
 EXPOSE 8080
-# chiseled-Images laufen standardmäßig als Nicht-Root-Benutzer "app" (UID 1654)
+# Chiseled images run as the non-root user "app" (UID 1654) by default
 USER app
 ENTRYPOINT ["dotnet", "FamilyHome.Server.dll"]

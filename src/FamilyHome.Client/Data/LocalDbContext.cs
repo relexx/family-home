@@ -7,8 +7,18 @@ namespace FamilyHome.Client.Data;
 /// <summary>Local offline copy of the family data, the server copies and the outbox (docs/SPEZIFIKATION.md 4.2).</summary>
 public class LocalDbContext : DbContext
 {
-    public static string DatabasePath { get; set; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FamilyHome", "familyhome.db");
+    public static string DatabasePath { get; set; } = DefaultDatabasePath();
+
+    /// <summary>
+    /// The database file in the user's local application data. <see cref="Environment.SpecialFolderOption.Create"/>,
+    /// because without it the folder lookup returns an empty string when the folder does not exist yet (a fresh Linux
+    /// user without <c>~/.local/share</c>), and the database would land in the working directory.
+    /// </summary>
+    public static string DefaultDatabasePath() =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
+            "FamilyHome",
+            "familyhome.db");
 
     public LocalDbContext()
     {
