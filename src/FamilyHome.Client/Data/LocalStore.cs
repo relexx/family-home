@@ -103,21 +103,11 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
         await WriteDeleteAsync(db, EntityTypes.TodoList, listId);
     }, local: true);
 
-    public async Task<IReadOnlyList<ClientChange>> GetPendingAsync(int max)
+    public Task<IReadOnlyList<ClientChange>> GetPendingAsync(int max) => ReadAsync<IReadOnlyList<ClientChange>>(async db =>
     {
-        await _gate.WaitAsync();
-        try
-        {
-            await using var db = dbFactory();
-            await EnsureCreatedAsync(db);
-            var entries = await db.Outbox.OrderBy(o => o.Position).Take(max).ToListAsync();
-            return [.. entries.Select(ToClientChange)];
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
+        var entries = await db.Outbox.OrderBy(o => o.Position).Take(max).ToListAsync();
+        return [.. entries.Select(ToClientChange)];
+    });
 
     public Task ApplyPushResultsAsync(IReadOnlyList<ChangeResult> results) => TransactAsync(async db =>
     {
@@ -126,48 +116,32 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
             var entry = await db.Outbox.SingleOrDefaultAsync(o => o.ChangeId == result.ChangeId);
             if (entry is null) continue; // a result for an unknown ChangeId changes nothing
 
-            if (result.Status == ChangeResultStatus.Rejected)
-            {
-                db.Outbox.Remove(entry);
-                await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
-                continue;
-            }
-
-            if (result.Seq is not { } seq) // accepted or merged without a Seq: the entry leaves, the copy stays
-            {
-                db.Outbox.Remove(entry);
-                continue;
-            }
-
-            var copy = await FindCopyAsync(db, entry.EntityType, entry.EntityId);
-            if (entry.Operation == ChangeOperation.Delete)
-            {
-                if (copy is not null) db.ServerCopies.Remove(copy);
-                db.Outbox.Remove(entry);
-                await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
-                continue;
-            }
-
-            var entity = BuildEntity(entry.EntityType, entry.EntityId, copy, [entry]);
-            if (entity is null) // nothing to confirm (an update without a copy): the entry leaves, the copy stays
-            {
-                db.Outbox.Remove(entry);
-                await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
-                continue;
-            }
-            entity.Seq = seq;
-            var json = entity switch
-            {
-                TodoList list => JsonSerializer.Serialize(list, JsonOptions),
-                TodoItem item => JsonSerializer.Serialize(item, JsonOptions),
-                _ => throw new NotSupportedException($"Unsupported entity type: {entry.EntityType}"),
-            };
-            if (copy is null) db.ServerCopies.Add(new ServerCopy { EntityType = entry.EntityType, EntityId = entry.EntityId, Seq = seq, Json = json });
-            else { copy.Seq = seq; copy.Json = json; }
             db.Outbox.Remove(entry);
+            if (result.Status != ChangeResultStatus.Rejected)
+            {
+                if (result.Seq is not { } seq) continue; // accepted or merged without a Seq: the copy and the row stay
+                await ConfirmAsync(db, entry, seq);
+            }
             await SaveAndRebuildAsync(db, entry.EntityType, entry.EntityId);
         }
     });
+
+    /// <summary>Moves a confirmed entry into the server copy: the copy with the entry applied, at the server's Seq. A
+    /// confirmed delete removes the copy; an update without a copy has nothing to confirm.</summary>
+    private static async Task ConfirmAsync(LocalDbContext db, PendingChange entry, long seq)
+    {
+        var copy = await FindCopyAsync(db, entry.EntityType, entry.EntityId);
+        if (entry.Operation == ChangeOperation.Delete)
+        {
+            if (copy is not null) db.ServerCopies.Remove(copy);
+            return;
+        }
+
+        var entity = BuildEntity(entry.EntityType, entry.EntityId, copy, [entry]);
+        if (entity is null) return;
+        entity.Seq = seq;
+        WriteCopy(db, copy, entry.EntityType, entry.EntityId, seq, JsonSerializer.Serialize(entity, entity.GetType(), JsonOptions));
+    }
 
     public Task ApplyPullAsync(PullResponse page) => TransactAsync(async db =>
     {
@@ -191,8 +165,7 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
             var existing = await FindCopyAsync(db, change.EntityType, change.EntityId);
             if (existing is not null && change.Seq < existing.Seq) continue; // an older state arrives late
 
-            if (existing is null) db.ServerCopies.Add(new ServerCopy { EntityType = change.EntityType, EntityId = change.EntityId, Seq = change.Seq, Json = json });
-            else { existing.Seq = change.Seq; existing.Json = json; }
+            WriteCopy(db, existing, change.EntityType, change.EntityId, change.Seq, json);
             await SaveAndRebuildAsync(db, change.EntityType, change.EntityId);
         }
 
@@ -201,20 +174,7 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
         else state.LastPulledSeq = Math.Max(state.LastPulledSeq, page.Cursor);
     });
 
-    public async Task<long> GetCursorAsync()
-    {
-        await _gate.WaitAsync();
-        try
-        {
-            await using var db = dbFactory();
-            await EnsureCreatedAsync(db);
-            return await db.SyncState.Select(s => s.LastPulledSeq).FirstOrDefaultAsync();
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
+    public Task<long> GetCursorAsync() => ReadAsync(db => db.SyncState.Select(s => s.LastPulledSeq).FirstOrDefaultAsync());
 
     private async Task<T> ReadAsync<T>(Func<LocalDbContext, Task<T>> read)
     {
@@ -283,6 +243,17 @@ public sealed class LocalStore(Func<LocalDbContext> dbFactory)
 
     private static Task<ServerCopy?> FindCopyAsync(LocalDbContext db, string entityType, Guid entityId) =>
         db.ServerCopies.SingleOrDefaultAsync(c => c.EntityType == entityType && c.EntityId == entityId);
+
+    private static void WriteCopy(LocalDbContext db, ServerCopy? copy, string entityType, Guid entityId, long seq, string json)
+    {
+        if (copy is null)
+        {
+            db.ServerCopies.Add(new ServerCopy { EntityType = entityType, EntityId = entityId, Seq = seq, Json = json });
+            return;
+        }
+        copy.Seq = seq;
+        copy.Json = json;
+    }
 
     private static ClientChange ToClientChange(PendingChange entry) => new(
         entry.ChangeId,

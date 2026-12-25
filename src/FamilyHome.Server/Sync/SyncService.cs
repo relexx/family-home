@@ -11,9 +11,6 @@ namespace FamilyHome.Server.Sync;
 
 public class SyncService(FamilyHomeDbContext db, IHubContext<SyncHub> hub, TimeProvider time, IOptions<JsonOptions> jsonOptions)
 {
-    public const int MaxPullLimit = SyncLimits.MaxPullLimit;
-    public const int MaxPushChanges = SyncLimits.MaxPushChanges;
-
     private static readonly IEntityChangeHandler[] Handlers = [new TodoListChangeHandler(), new TodoItemChangeHandler()];
     private static readonly IEntityPullReader[] PullReaders = [new TodoListPullReader(), new TodoItemPullReader()];
 
@@ -100,7 +97,7 @@ public class SyncService(FamilyHomeDbContext db, IHubContext<SyncHub> hub, TimeP
     /// </summary>
     public async Task<PullResponse> PullAsync(Actor actor, long since, int limit, CancellationToken ct)
     {
-        limit = Math.Clamp(limit, 1, MaxPullLimit);
+        limit = Math.Clamp(limit, 1, SyncLimits.MaxPullLimit);
 
         // limit + 1 entries: the extra one answers HasMore, only the first limit are examined
         var entries = await db.ChangeLog

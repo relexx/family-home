@@ -200,10 +200,10 @@ public sealed class SyncPullTests : IDisposable
     [Fact]
     public async Task LimitAboveTheMaximum_ExaminesAtMost500()
     {
-        // 501 entries in six pushes of at most SyncService.MaxPushChanges changes
+        // 501 entries in six pushes of at most SyncLimits.MaxPushChanges changes
         for (var push = 0; push < 6; push++)
         {
-            var count = push < 5 ? SyncService.MaxPushChanges : 1;
+            var count = push < 5 ? SyncLimits.MaxPushChanges : 1;
             var changes = Enumerable.Range(0, count)
                 .Select(i => CreateList(Guid.CreateVersion7(), $"List {push}-{i}"))
                 .ToArray();
