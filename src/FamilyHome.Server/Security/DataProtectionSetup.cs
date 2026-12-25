@@ -13,30 +13,34 @@ public static class DataProtectionSetup
     /// <summary>Part of every protected payload: changing it makes every payload unreadable.</summary>
     public const string ApplicationName = "FamilyHome";
 
-    /// <summary>Directory of the key ring. Required in production, where it is a volume of its own.</summary>
+    /// <summary>
+    /// Directory of the key ring, a fully qualified path. Required in production, where it is a volume of its own.
+    /// </summary>
     public const string KeysPathSetting = "Security:DataProtectionKeysPath";
 
     public static WebApplicationBuilder AddFamilyHomeDataProtection(this WebApplicationBuilder builder)
     {
         var path = builder.Configuration[KeysPathSetting];
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            if (builder.Environment.IsProduction())
-                throw new InvalidOperationException($"{KeysPathSetting} is missing: name the directory of the Data Protection key ring.");
-            path = DefaultKeysPath();
-        }
+        if (string.IsNullOrWhiteSpace(path) && builder.Environment.IsProduction())
+            throw new InvalidOperationException($"{KeysPathSetting} is missing: name the directory of the Data Protection key ring.");
 
         builder.Services.AddFamilyHomeDataProtection(path);
         return builder;
     }
 
-    /// <summary>Registers Data Protection with the pinned application name and the given key directory.</summary>
-    public static IDataProtectionBuilder AddFamilyHomeDataProtection(this IServiceCollection services, string keysPath) =>
-        services.AddDataProtection()
-            .SetApplicationName(ApplicationName)
-            .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+    /// <summary>
+    /// Registers Data Protection with the pinned application name. Without a key directory the platform's default
+    /// repository stays in use (on Linux <c>~/.aspnet/DataProtection-Keys</c>, which the dev container keeps in a volume;
+    /// on Windows encrypted with DPAPI).
+    /// </summary>
+    public static IDataProtectionBuilder AddFamilyHomeDataProtection(this IServiceCollection services, string? keysPath)
+    {
+        var dataProtection = services.AddDataProtection().SetApplicationName(ApplicationName);
+        if (string.IsNullOrWhiteSpace(keysPath)) return dataProtection;
 
-    /// <summary>The directory ASP.NET Core uses without configuration; the dev container keeps it in a volume.</summary>
-    private static string DefaultKeysPath() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aspnet", "DataProtection-Keys");
+        // A relative path would depend on the working directory, which is what pinning is meant to rule out
+        if (!Path.IsPathFullyQualified(keysPath))
+            throw new InvalidOperationException($"{KeysPathSetting} must be a fully qualified path, not '{keysPath}'.");
+        return dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+    }
 }

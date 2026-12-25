@@ -3,6 +3,7 @@ using FamilyHome.Server.Data;
 using FamilyHome.Server.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -102,6 +103,29 @@ public sealed class DataProtectionSetupTests : IDisposable
         var protector = services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose);
         Assert.Equal("secret", protector.Unprotect(protector.Protect("secret")));
         Assert.NotEmpty(_keys.GetFiles("key-*.xml"));
+    }
+
+    [Theory]
+    [InlineData("keys")]
+    [InlineData("./keys")]
+    [InlineData("../keys")]
+    public void RelativeKeysPath_IsRefused(string path)
+    {
+        var e = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddFamilyHomeDataProtection(path));
+        Assert.Contains(DataProtectionSetup.KeysPathSetting, e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Development_WithoutKeysPath_KeepsThePlatformDefault()
+    {
+        var builder = Builder(Environments.Development);
+
+        builder.AddFamilyHomeDataProtection();
+
+        using var services = builder.Services.BuildServiceProvider();
+        var options = services.GetRequiredService<IOptions<KeyManagementOptions>>().Value;
+        Assert.Null(options.XmlRepository); // no repository of ours: ASP.NET Core picks its default
+        Assert.Equal(DataProtectionSetup.ApplicationName, services.GetRequiredService<IOptions<DataProtectionOptions>>().Value.ApplicationDiscriminator);
     }
 
     private void Pinned(IServiceCollection services) => services.AddFamilyHomeDataProtection(_keys.FullName);
