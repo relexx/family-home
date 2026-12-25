@@ -37,7 +37,7 @@ builder.AddDeviceAuthentication();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<FamilyHomeDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("FamilyHome")));
-builder.Services.AddDataProtection();
+builder.AddFamilyHomeDataProtection();
 builder.Services.AddSingleton<CertificateAuthorityProvider>();
 builder.Services.AddSignalR();
 

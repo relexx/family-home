@@ -67,6 +67,8 @@ Must be done before real family data is on a real server.
 - Operation
   - 74a8edc6 Initial EF Core migration; migrations from then on
   - 1dea44df Encrypted off-site backups with a tested restore
+  - 82c9f74c Data Protection key ring: encrypt it at rest (certificate or Docker secret) and include its volume in the
+    backup; losing it loses the family CA, and every device has to enroll again
   - 1d87ccc8 Test server on Hetzner: cloud-init and installation guide
   - eb633273 Version negotiation between app and server
 
