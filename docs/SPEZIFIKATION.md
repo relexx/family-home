@@ -135,9 +135,10 @@ Ein durchsuchbares Verzeichnis, in dem steht, wo sich was im Haus befindet (z. B
 │  FamilyHome.Client (Avalonia, MVVM)                                   │
 │   Views ─ ViewModels ─ Services ─┬─ LocalStore (SQLite/EF Core)       │
 │                                  ├─ SyncEngine (Outbox, Pull, SignalR)│
-│                                  └─ IPlatformServices (Interface)     │
-│  FamilyHome.Client.Android: Alarme, Notifications, Widgets, WorkManager,│
-│                         Dynamic Color, Intents, Boot-Receiver         │
+│                                  └─ Platform/: one interface per      │
+│                                     feature (planned, 3.2)            │
+│  FamilyHome.Client.Android: one implementation per feature, added     │
+│                         with the feature (planned, 3.2)               │
 └───────────────────────────────┬───────────────────────────────────────┘
                                 │ mTLS mit Gerätezertifikat (REST + SignalR)
                           ┌─────▼─────┐
@@ -509,7 +510,7 @@ Untere Navigationsleiste (Material 3 Navigation Bar):
 
 Prinzipien: einhändig bedienbar, schnelles Erfassen (Einkaufseintrag in einer Zeile mit Autovervollständigung, Termin-Schnellerfassung „Morgen 15 Uhr Fußball Max“ in Phase 2), große Touch-Ziele, Dark Mode.
 
-**Theme:** Avalonia FluentTheme als Basis mit eigenen Material-3-Styles (Ressourcen-Tokens `md.sys.color.*`). Unter Android liefert `IThemeSource` die Systempalette (`android.R.color.system_accent1_*` usw.), auf dem Desktop gibt es eine feste Fallback-Palette.
+**Theme:** Avalonia FluentTheme as the base with our own Material 3 styles (resource tokens `md.sys.color.*`). Planned (3.2): on Android a theme source will supply the system palette (`android.R.color.system_accent1_*` and so on), and the desktop will use a fixed fallback palette; until then every head uses the fixed palette.
 
 ---
 
