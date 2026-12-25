@@ -28,7 +28,7 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
                 violations.Add(route);
         }
 
-        Assert.True(violations.Count == 0, "Endpunkte ohne Autorisierung, die nicht auf der Allowlist stehen: " + string.Join(", ", violations));
+        Assert.True(violations.Count == 0, "Endpoints without authorization that are not on the allowlist: " + string.Join(", ", violations));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
     [Fact]
     public async Task ForgedCertificateHeader_FromUntrustedAddress_IsIgnored()
     {
-        // Ein von der Familien-CA korrekt ausgestelltes Zertifikat – aber der Header kommt nicht vom Proxy.
+        // A certificate correctly issued by the family CA, but the header does not come from the proxy.
         using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
         var csr = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=x", key, System.Security.Cryptography.HashAlgorithmName.SHA256).CreateSigningRequestPem();
         using var cert = factory.Ca.IssueDeviceCertificate(csr, Guid.CreateVersion7());
@@ -89,7 +89,7 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
     [Fact]
     public async Task ValidDeviceCertificate_WithForwardedClientIp_IsStillAccepted()
     {
-        // Regressionstest: UseForwardedHeaders ersetzt die Remote-Adresse – der Header-Filter muss vorher laufen.
+        // Regression test: UseForwardedHeaders replaces the remote address, so the header filter must run before it.
         using var cert = factory.CreateRegisteredDevice().Certificate;
 
         var context = await factory.SendViaProxyAsync("/api/v1/info", cert, remoteAddress: TestServerFactory.ProxyAddress, forwardedFor: "203.0.113.9");
@@ -132,7 +132,7 @@ public sealed class EndpointSecurityTests(TestServerFactory factory) : IClassFix
         Assert.Contains(context.Response.StatusCode, new[] { 401, 403 });
     }
 
-    // Der Zertifikat-Handler antwortet bei fehlendem/ungültigem Zertifikat mit 403 (Challenge = Forbid).
+    // The certificate handler answers a missing or invalid certificate with 403 (challenge = forbid).
     private static void AssertRejected(HttpResponseMessage response) =>
         Assert.Contains(response.StatusCode, new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden });
 }

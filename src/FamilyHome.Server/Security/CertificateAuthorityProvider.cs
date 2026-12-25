@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace FamilyHome.Server.Security;
 
 /// <summary>
-/// Lädt beim Start die Familien-CA aus der DB oder legt sie bei der Ersteinrichtung an.
-/// Der private Schlüssel ist mit Data Protection verschlüsselt; das öffentliche Zertifikat wird für Caddy exportiert.
+/// Loads the family CA from the database at startup, or creates it on first start.
+/// The private key is encrypted with Data Protection; the public certificate is exported for Caddy.
 /// </summary>
 public sealed class CertificateAuthorityProvider(
     IServiceScopeFactory scopes,
@@ -20,9 +20,9 @@ public sealed class CertificateAuthorityProvider(
     private FamilyCertificateAuthority? _current;
 
     public FamilyCertificateAuthority Current =>
-        _current ?? throw new InvalidOperationException("Familien-CA ist noch nicht initialisiert.");
+        _current ?? throw new InvalidOperationException("The family CA is not initialized yet.");
 
-    /// <summary>Nur für Tests: eine vorhandene CA verwenden, ohne Datenbank.</summary>
+    /// <summary>Tests only: use an existing CA, without a database.</summary>
     public void Use(FamilyCertificateAuthority authority) => _current = authority;
 
     public async Task InitializeAsync(CancellationToken ct = default)
@@ -66,19 +66,19 @@ public sealed class SecurityOptions
     public const string Section = "Security";
 
     /// <summary>
-    /// Netze (CIDR), aus denen der Zertifikat-Header des Reverse Proxys akzeptiert wird.
-    /// Leer = Header wird immer verworfen (außer Loopback in der Entwicklung).
+    /// Networks (CIDR) from which the reverse proxy's certificate header is accepted.
+    /// Empty: the header is always dropped (except loopback in development).
     /// </summary>
     public string[] TrustedProxyNetworks { get; set; } = [];
 
-    /// <summary>Pfad, an den das öffentliche CA-Zertifikat für Caddy geschrieben wird (geteiltes Volume).</summary>
+    /// <summary>Path the public CA certificate is written to for Caddy (shared volume).</summary>
     public string? CaExportPath { get; set; }
 
-    /// <summary>SHA-256-Fingerabdrücke der offiziellen App-Signaturzertifikate (für assetlinks.json / Passkeys).</summary>
+    /// <summary>SHA-256 fingerprints of the official app signing certificates (for assetlinks.json and passkeys).</summary>
     public string[] AppSigningCertFingerprints { get; set; } = [];
 
     public string AppPackageName { get; set; } = "app.familyhome";
 
-    /// <summary>Ältere Apps erhalten 426 und müssen aktualisieren.</summary>
+    /// <summary>Older apps get 426 and must update.</summary>
     public string MinAppVersion { get; set; } = "0.1.0";
 }

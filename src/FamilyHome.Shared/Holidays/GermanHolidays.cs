@@ -7,9 +7,9 @@ namespace FamilyHome.Shared.Holidays;
 public sealed record Holiday(DateOnly Date, string Key);
 
 /// <summary>
-/// Gesetzliche Feiertage in Deutschland pro Bundesland, lokal berechnet (keine externe Abhängigkeit).
-/// Feiertage, die nur in Teilen eines Landes gelten (Fronleichnam in Teilen von SN/TH,
-/// Mariä Himmelfahrt in Teilen von BY, Augsburger Friedensfest), sind bewusst nicht enthalten.
+/// Public holidays in Germany per federal state, computed locally (no external dependency).
+/// Holidays that apply only in parts of a state (Corpus Christi in parts of SN/TH,
+/// Assumption Day in parts of BY, the Augsburg Peace Festival) are left out on purpose.
 /// </summary>
 public static class GermanHolidays
 {
@@ -65,7 +65,7 @@ public static class GermanHolidays
         return list;
     }
 
-    /// <summary>Ostersonntag nach der anonymen gregorianischen Osterformel (Meeus/Jones/Butcher).</summary>
+    /// <summary>Easter Sunday by the anonymous Gregorian algorithm (Meeus/Jones/Butcher).</summary>
     public static DateOnly EasterSunday(int year)
     {
         int a = year % 19, b = year / 100, c = year % 100;
@@ -79,7 +79,7 @@ public static class GermanHolidays
         return new DateOnly(year, month, day);
     }
 
-    /// <summary>Mittwoch vor dem 23. November.</summary>
+    /// <summary>The Wednesday before 23 November.</summary>
     private static DateOnly RepentanceDay(int year)
     {
         var date = new DateOnly(year, 11, 22);
