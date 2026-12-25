@@ -1,7 +1,8 @@
-# Reverse Proxy für einen FamilyHome-Server (docs/SICHERHEIT.md Kap. 3.1)
-# - Let's Encrypt-Zertifikat für die eigene Domain
-# - mutual TLS: Geräte weisen sich mit einem Zertifikat der Familien-CA aus
-# - ohne Gerätezertifikat sind nur assetlinks.json, Setup und Join erreichbar; alles andere wird abgebrochen
+# Reverse proxy for a FamilyHome server (docs/SICHERHEIT.md chapter 3.1)
+# - Let's Encrypt certificate for our own domain
+# - mutual TLS: devices identify themselves with a certificate of the family CA
+# - without a device certificate only assetlinks.json is reachable; everything else is aborted. Setup and join come
+#   back here with enrollment (docs/BACKLOG.md), together with their server routes.
 {
 	admin off
 	email {$ACME_EMAIL}
@@ -21,20 +22,20 @@
 		-Server
 	}
 
-	# Öffentlich (ohne Gerätezertifikat). Ein mitgeschickter Zertifikat-Header wird immer entfernt.
-	@public path /.well-known/assetlinks.json /api/v1/setup /api/v1/join
+	# Public (without a device certificate). A client certificate header sent along is always removed.
+	@public path /.well-known/assetlinks.json
 	handle @public {
 		reverse_proxy server:8080 {
 			header_up -X-Client-Cert
 		}
 	}
 
-	# Alles andere nur mit gültigem Gerätezertifikat. Caddy setzt den Header selbst (überschreibt Client-Werte);
-	# der Server prüft das Zertifikat erneut gegen die Familien-CA und die Gerätetabelle.
-	# Caddy setzt X-Forwarded-Proto/-For automatisch; der Server braucht beides (Zertifikat-Auth nur bei HTTPS, echte Client-IP).
-	# Greift nur, wenn der TLS-Handshake ein (von client_auth geprüftes) Client-Zertifikat enthielt: dessen DER-Kodierung
-	# muss nicht-leeres Base64 sein. Kein Vergleich mit "": ohne Zertifikat füllt Caddy (caddyserver/caddy#7530) die client.*-
-	# Platzhalter aus einem leeren Dummy-Zertifikat, der Fingerprint ist dann der SHA-256 von nichts und nie leer.
+	# Everything else only with a valid device certificate. Caddy sets the header itself (overwriting client values);
+	# the server checks the certificate again against the family CA and the device table.
+	# Caddy sets X-Forwarded-Proto/-For itself; the server needs both (certificate auth only over HTTPS, real client IP).
+	# Matches only when the TLS handshake carried a client certificate (verified by client_auth): its DER encoding must
+	# be non-empty base64. Not a comparison with "": without a certificate Caddy (caddyserver/caddy#7530) fills the client.*
+	# placeholders from an empty dummy certificate, so the fingerprint is the SHA-256 of nothing and never empty.
 	@device vars_regexp {http.request.tls.client.certificate_der_base64} ^[A-Za-z0-9+/]+=*$
 	handle @device {
 		reverse_proxy server:8080 {
