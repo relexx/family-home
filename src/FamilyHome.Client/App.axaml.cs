@@ -7,7 +7,6 @@ using FamilyHome.Client.Features.Calendar;
 using FamilyHome.Client.Features.Lists;
 using FamilyHome.Client.Features.More;
 using FamilyHome.Client.Features.Today;
-using FamilyHome.Client.Platform;
 using FamilyHome.Client.Resources;
 using FamilyHome.Client.Sync;
 using FamilyHome.Client.ViewModels;
@@ -18,12 +17,6 @@ namespace FamilyHome.Client;
 
 public partial class App : Application
 {
-    /// <summary>
-    /// Set by the head project before start-up to register platform services (Android: AlarmManager,
-    /// notifications …). Without a registration the desktop fallbacks are used.
-    /// </summary>
-    public static Action<IServiceCollection>? ConfigurePlatformServices { get; set; }
-
     public static IServiceProvider Services { get; private set; } = null!;
 
     public override void Initialize()
@@ -67,9 +60,6 @@ public partial class App : Application
     private static ServiceProvider BuildServices()
     {
         var services = new ServiceCollection();
-
-        services.AddSingleton<IPlatformServices, DesktopPlatformServices>();
-        ConfigurePlatformServices?.Invoke(services); // a later registration replaces the fallback
 
         services.AddDbContext<LocalDbContext>(ServiceLifetime.Transient);
         services.AddSingleton<Func<LocalDbContext>>(sp => () => sp.GetRequiredService<LocalDbContext>());

@@ -21,8 +21,8 @@ Read before you start:
 | Path | Purpose |
 |---|---|
 | `src/FamilyHome.Shared` | Entities, sync contracts, permissions (`PermissionRules`), holidays – no UI or server dependencies |
-| `src/FamilyHome.Server` | API (`/api/v1`), device auth by certificate (`Auth/`), family CA (`Security/`), `SyncService`, `SyncHub`, `DavSyncWorker` |
-| `src/FamilyHome.Client` | Avalonia UI, view models, local SQLite DB, `SyncEngine`, `IPlatformServices` |
+| `src/FamilyHome.Server` | API (`/api/v1`), device auth by certificate (`Auth/`), family CA (`Security/`), `SyncService`, `SyncHub` |
+| `src/FamilyHome.Client` | Avalonia UI, view models, local SQLite DB, `SyncEngine`; platform interfaces in `Platform/` once a feature needs one |
 | `src/FamilyHome.Client.Android` | Android head, namespace `FamilyHome.Client.Droid` (not `.Android`, which collides with the `Android.*` namespace) |
 | `src/FamilyHome.Client.Desktop` | Desktop head, only for fast UI iteration |
 
