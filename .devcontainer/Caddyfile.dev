@@ -23,7 +23,7 @@ localhost:8443 {
 	}
 
 	# Public (without a device certificate). A client certificate header sent along is always removed.
-	@public path /.well-known/assetlinks.json /api/v1/setup /api/v1/join
+	@public path /.well-known/assetlinks.json
 	handle @public {
 		reverse_proxy localhost:5080 {
 			header_up -X-Client-Cert

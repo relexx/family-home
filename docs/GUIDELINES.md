@@ -47,7 +47,7 @@ Existing code moves into this layout when a change touches it anyway; there is n
 - **One public type per file**, file named after the type. Soft limits: a file ≤ 300 lines, a method ≤ 40 lines.
   Crossing them is a signal to split, not a hard error.
 - **Abstractions need a reason.** An interface exists only if there are two implementations today or it is a
-  platform or test boundary (`IPlatformServices`). No generic repositories over EF Core (the `DbContext` is the unit of
+  platform or test boundary (an interface in `FamilyHome.Client/Platform` with one implementation per head). No generic repositories over EF Core (the `DbContext` is the unit of
   work), no mediator or CQRS libraries, no base classes for a single subclass.
 - **Fail loudly.** Unfinished code throws `NotSupportedException` (the analyzers reject `NotImplementedException`)
   or returns an explicit error; it never reports success for work it did not do. Catch only exceptions you can handle; `catch (Exception)` is allowed only at a
