@@ -69,6 +69,8 @@ Must be done before real family data is on a real server.
   - 1dea44df Encrypted off-site backups with a tested restore
   - 1d87ccc8 Test server on Hetzner: cloud-init and installation guide
   - eb633273 Version negotiation between app and server
+  - 6da79dce Start the server image once in CI with the compose volumes and a throwaway database, until `/health`
+    answers: a missing mount point or wrong file owner fails the build instead of the first deployment (as in #150)
 
 ## Later or when needed (security tier T3)
 
