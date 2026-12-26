@@ -250,8 +250,10 @@ public sealed class LocalStoreTests : IDisposable
         Assert.True((await GetItemAsync(itemId))!.IsDone);
     }
 
-    [Fact]
-    public async Task TickAcceptedWithoutSeq_EntryLeaves_CopyStays()
+    [Theory]
+    [InlineData(ChangeResultStatus.Accepted)]
+    [InlineData(ChangeResultStatus.Merged)]
+    public async Task TickConfirmedWithoutSeq_EntryLeaves_CopyStays(ChangeResultStatus status)
     {
         var listId = await _store.AddListAsync("Groceries", TodoListKind.Shopping);
         var itemId = await _store.AddItemAsync(listId, "Milk");
@@ -260,7 +262,7 @@ public sealed class LocalStoreTests : IDisposable
         await _store.SetItemDoneAsync(itemId, isDone: true);
         var tick = Assert.Single(await _store.GetPendingAsync(10), c => c.EntityId == itemId);
 
-        await _store.ApplyPushResultsAsync([new ChangeResult(tick.ChangeId, ChangeResultStatus.Merged, null, null)]);
+        await _store.ApplyPushResultsAsync([new ChangeResult(tick.ChangeId, status, null, null)]);
 
         Assert.Empty(await GetOutboxAsync(itemId));
         var copy = await GetCopyAsync(EntityTypes.TodoItem, itemId);
