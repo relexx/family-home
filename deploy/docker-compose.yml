@@ -41,13 +41,15 @@ services:
     image: ${FAMILYHOME_IMAGE:?FAMILYHOME_IMAGE fehlt - update.sh ausführen}
     environment:
       ConnectionStrings__FamilyHome: "Host=db;Port=5432;Database=familyhome;Username=familyhome_app;Password=${POSTGRES_APP_PASSWORD}"
-      # Nur Caddy darf den Zertifikat-Header setzen
+      # Only Caddy may set the certificate header
       Security__TrustedProxyNetworks__0: "172.30.10.2/32"
       Security__CaExportPath: /ca/family-ca.crt
+      # The key ring that encrypts the family CA's private key; the volume below
+      Security__DataProtectionKeysPath: /home/app/.aspnet/DataProtection-Keys
       # Host filtering: only the own domain; localhost for the container health check
       AllowedHosts: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN fehlt};localhost"
     volumes:
-      # Data-Protection-Schlüssel (verschlüsseln CA-Schlüssel und DAV-Passwörter) müssen Neustarts überleben
+      # Data Protection key ring: must survive restarts and belongs in the backup (without it the family CA is lost)
       - dataprotection:/home/app/.aspnet/DataProtection-Keys
       - ca-export:/ca
     networks: [proxy, backend]
