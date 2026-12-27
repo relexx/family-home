@@ -17,7 +17,7 @@ public class GermanHolidaysTests
     [Fact]
     public void Bavaria2026_HasTwelveHolidays()
     {
-        // Ohne Mariä Himmelfahrt (gilt in BY nur in Gemeinden mit überwiegend katholischer Bevölkerung)
+        // Without Assumption Day (in BY it applies only in municipalities with a mostly Catholic population)
         var holidays = GermanHolidays.For(2026, FederalState.BY);
         Assert.Equal(12, holidays.Count);
         Assert.Contains(holidays, h => string.Equals(h.Key, "corpus-christi", StringComparison.Ordinal) && h.Date == new DateOnly(2026, 6, 4));

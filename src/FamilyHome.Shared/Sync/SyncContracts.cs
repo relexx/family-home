@@ -2,18 +2,18 @@ using System.Text.Json;
 
 namespace FamilyHome.Shared.Sync;
 
-// Sync-Protokoll, siehe Spezifikation Kap. 4.
+// Sync protocol, see the specification chapter 4.
 
 public enum ChangeOperation
 {
-    /// <summary>Anlegen oder feldweises Aktualisieren (Patch enthält nur geänderte Felder).</summary>
+    /// <summary>Create or update field by field (the patch holds only the changed fields).</summary>
     Upsert = 0,
     Delete = 1,
-    /// <summary>Additive Änderung eines Zahlenfelds (z. B. Menge beim Zusammenführen von Duplikaten).</summary>
+    /// <summary>Additive change of a number field (for example the quantity when merging duplicates).</summary>
     Increment = 2,
 }
 
-/// <summary>Eine lokale Änderung, wie sie aus der Outbox an den Server geht.</summary>
+/// <summary>A local change as it goes from the outbox to the server.</summary>
 public sealed record ClientChange(
     Guid ChangeId,
     string EntityType,
@@ -28,7 +28,7 @@ public sealed record PushRequest(Guid DeviceId, IReadOnlyList<ClientChange> Chan
 public enum ChangeResultStatus
 {
     Accepted = 0,
-    /// <summary>Angenommen, aber mit anderen Änderungen zusammengeführt – Client soll pullen.</summary>
+    /// <summary>Accepted, but merged with other changes: the client should pull.</summary>
     Merged = 1,
     Rejected = 2,
 }
@@ -60,7 +60,7 @@ public static class SyncLimits
 public static class SyncHubMethods
 {
     public const string HubPath = "/hubs/sync";
-    /// <summary>Server → Client: neue Änderungen bis einschließlich <c>long seq</c> verfügbar.</summary>
+    /// <summary>Server to client: new changes are available up to and including <c>long seq</c>.</summary>
     public const string ChangesAvailable = nameof(ChangesAvailable);
     public const string SourceSyncStatus = nameof(SourceSyncStatus);
 }

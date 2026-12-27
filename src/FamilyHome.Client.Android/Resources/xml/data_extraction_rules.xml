@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-  <!-- Keine App-Daten in Cloud-Backups oder bei der Geräteübertragung: Daten kommen nach Neuinstallation vom Server -->
+  <!-- No app data in cloud backups or device transfers: after a reinstall the data comes from the server -->
   <cloud-backup>
     <exclude domain="root" />
     <exclude domain="file" />

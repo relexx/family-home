@@ -2,7 +2,7 @@ using FamilyHome.Shared.Model;
 
 namespace FamilyHome.Shared.Security;
 
-/// <summary>Who is signed in: enough context to evaluate the permissions of docs/SPEZIFIKATION.md Kap. 5.2.</summary>
+/// <summary>Who is signed in: enough context to evaluate the permissions of docs/SPEZIFIKATION.md chapter 5.2.</summary>
 /// <param name="PersonId">The actor's person; <c>null</c> for admin-only accounts.</param>
 public sealed record Actor(Guid AccountId, Guid? PersonId, Role Role, bool IsAdmin)
 {
@@ -17,7 +17,7 @@ public sealed record Actor(Guid AccountId, Guid? PersonId, Role Role, bool IsAdm
 }
 
 /// <summary>
-/// Rechte-Regeln, gemeinsam genutzt von Server (Durchsetzung) und App (UI ein-/ausblenden).
+/// Permission rules, shared by the server (enforcement) and the app (showing or hiding UI).
 /// </summary>
 public static class PermissionRules
 {

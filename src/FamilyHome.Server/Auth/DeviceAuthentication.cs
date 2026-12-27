@@ -34,13 +34,13 @@ public static class ClaimsPrincipalExtensions
 }
 
 /// <summary>
-/// Geräte-Authentifizierung per Client-Zertifikat (docs/SICHERHEIT.md Kap. 2.1 und 3.1):
-/// Caddy prüft mTLS und reicht das Zertifikat im Header weiter; der Server prüft es erneut
-/// (Familien-CA, Gültigkeit, Verwendungszweck) und gleicht es mit der Gerätetabelle ab.
+/// Device authentication by client certificate (docs/SICHERHEIT.md chapters 2.1 and 3.1):
+/// Caddy checks mTLS and passes the certificate on in a header; the server checks it again
+/// (family CA, validity, key usage) and matches it against the device table.
 /// </summary>
 public static class DeviceAuthentication
 {
-    /// <summary>Von Caddy gesetzt: DER-Zertifikat Base64-kodiert (<c>{http.request.tls.client.certificate_der_base64}</c>).</summary>
+    /// <summary>Set by Caddy: the DER certificate, base64 encoded (<c>{http.request.tls.client.certificate_der_base64}</c>).</summary>
     public const string ClientCertificateHeader = "X-Client-Cert";
 
     public static WebApplicationBuilder AddDeviceAuthentication(this WebApplicationBuilder builder)
@@ -57,20 +57,20 @@ public static class DeviceAuthentication
             {
                 o.AllowedCertificateTypes = CertificateTypes.Chained;
                 o.ChainTrustValidationMode = X509ChainTrustMode.CustomRootTrust;
-                o.RevocationMode = X509RevocationMode.NoCheck; // Sperrung über die Gerätetabelle
+                o.RevocationMode = X509RevocationMode.NoCheck; // revocation through the device table
                 o.ValidateCertificateUse = true;
                 o.ValidateValidityPeriod = true;
                 o.Events = new CertificateAuthenticationEvents { OnCertificateValidated = OnCertificateValidatedAsync };
             });
 
-        // CA erst nach CertificateAuthorityProvider.InitializeAsync verfügbar → Optionen spät setzen
+        // The CA is only available after CertificateAuthorityProvider.InitializeAsync, so the options are set late
         builder.Services.AddSingleton<IPostConfigureOptions<CertificateAuthenticationOptions>, TrustStoreConfigurator>();
         builder.Services.AddAuthorization();
         return builder;
     }
 
     /// <summary>
-    /// Muss als ERSTE Middleware laufen – vor UseForwardedHeaders, das die Remote-Adresse durch die Client-IP ersetzt.
+    /// Must run as the FIRST middleware, before UseForwardedHeaders, which replaces the remote address with the client IP.
     /// </summary>
     public static WebApplication UseTrustedProxyCertificateHeaderFilter(this WebApplication app)
     {
@@ -92,7 +92,7 @@ public static class DeviceAuthentication
         var ca = services.GetRequiredService<CertificateAuthorityProvider>().Current;
         if (!ca.Validate(ctx.ClientCertificate))
         {
-            ctx.Fail("Zertifikat stammt nicht von der Familien-CA.");
+            ctx.Fail("The certificate was not issued by the family CA.");
             return;
         }
 
@@ -105,7 +105,7 @@ public static class DeviceAuthentication
 
         if (device is null)
         {
-            ctx.Fail("Gerät unbekannt oder gesperrt.");
+            ctx.Fail("Unknown or blocked device.");
             return;
         }
 
@@ -132,8 +132,8 @@ public static class DeviceAuthentication
 }
 
 /// <summary>
-/// Verwirft den Zertifikat-Header, wenn die Anfrage nicht aus einem vertrauenswürdigen Proxy-Netz kommt.
-/// Verhindert, dass jemand mit direktem Zugriff auf den Server-Port ein Zertifikat „behauptet“.
+/// Drops the certificate header when the request does not come from a trusted proxy network.
+/// Keeps anyone with direct access to the server port from "claiming" a certificate.
 /// </summary>
 public sealed class UntrustedCertificateHeaderFilter(RequestDelegate next, IOptions<SecurityOptions> options, IHostEnvironment env, ILogger<UntrustedCertificateHeaderFilter> logger)
 {
@@ -143,7 +143,7 @@ public sealed class UntrustedCertificateHeaderFilter(RequestDelegate next, IOpti
     {
         if (context.Request.Headers.ContainsKey(DeviceAuthentication.ClientCertificateHeader) && !IsTrusted(context.Connection.RemoteIpAddress))
         {
-            logger.LogWarning("Zertifikat-Header von nicht vertrauenswürdiger Adresse {Remote} verworfen", context.Connection.RemoteIpAddress);
+            logger.LogWarning("Dropped the certificate header from untrusted address {Remote}", context.Connection.RemoteIpAddress);
             context.Request.Headers.Remove(DeviceAuthentication.ClientCertificateHeader);
         }
 

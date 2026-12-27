@@ -1,7 +1,7 @@
 namespace FamilyHome.Shared.Api;
 
 /// <summary>
-/// Versions- und Fähigkeitsaushandlung zwischen App und selbst gehostetem Server (docs/SICHERHEIT.md Kap. 5.1).
+/// Version and capability negotiation between the app and the self-hosted server (docs/SICHERHEIT.md chapter 5.1).
 /// </summary>
 public sealed record ServerInfo(string ServerVersion, int ApiVersion, string MinAppVersion, IReadOnlyList<string> Capabilities);
 

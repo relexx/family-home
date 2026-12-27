@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-  <!-- Nur TLS und nur System-CAs (keine vom Nutzer installierten CAs). Pinning erfolgt im Code beim Beitritt. -->
+  <!-- TLS only, and only system CAs (no CAs the user installed). Pinning happens in code when joining. -->
   <base-config cleartextTrafficPermitted="false">
     <trust-anchors>
       <certificates src="system" />

@@ -2,13 +2,13 @@
 <network-security-config>
   <!-- Used by debug builds only (see the csproj); apart from the localhost exception it must match
        Resources/xml/network_security_config.xml, which release builds use. -->
-  <!-- Nur TLS und nur System-CAs (keine vom Nutzer installierten CAs). Pinning erfolgt im Code beim Beitritt. -->
+  <!-- TLS only, and only system CAs (no CAs the user installed). Pinning happens in code when joining. -->
   <base-config cleartextTrafficPermitted="false">
     <trust-anchors>
       <certificates src="system" />
     </trust-anchors>
   </base-config>
-  <!-- Ausnahme nur für lokale Entwicklung (Emulator-Host bzw. adb reverse) -->
+  <!-- Exception for local development only (emulator host or adb reverse) -->
   <domain-config cleartextTrafficPermitted="true">
     <domain includeSubdomains="false">localhost</domain>
     <domain includeSubdomains="false">10.0.2.2</domain>
