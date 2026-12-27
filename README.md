@@ -252,19 +252,27 @@ VS Code forwards ports only to `localhost` on the host, never to the LAN. The ph
 - **Phone** (debug build installed, started once): copy both files into the app's private storage, in the container:
 
   ```bash
-  adb exec-in run-as app.familyhome sh -c 'mkdir -p files && cat > files/dev-device.p12' < ~/.familyhome/dev-devices/pixel.p12
-  adb exec-in run-as app.familyhome sh -c 'cat > files/caddy-root.crt' < ~/.familyhome/dev-devices/caddy-root.crt
-  adb shell run-as app.familyhome chmod 600 files/dev-device.p12 files/caddy-root.crt
+  adb exec-in "run-as app.familyhome sh -c 'mkdir -p files && cat > files/dev-device.p12'" < ~/.familyhome/dev-devices/pixel.p12
+  adb exec-in "run-as app.familyhome sh -c 'cat > files/caddy-root.crt'" < ~/.familyhome/dev-devices/caddy-root.crt
+  adb shell "run-as app.familyhome chmod 600 files/dev-device.p12 files/caddy-root.crt"
+  adb shell "run-as app.familyhome ls -l files"
   ```
 
-  The private key never lies in a shared folder of the phone, and `chmod 600` makes both files readable by the app only
-  (the shell creates them readable for everyone). Restart the app after copying.
+  Keep the outer double quotes: adb joins its arguments into one command line for the phone's shell, so without them
+  `sh -c` gets only `mkdir` and the files never reach the app. The private key never lies in a shared folder of the
+  phone, and `chmod 600` makes both files readable by the app only (the shell creates them readable for everyone).
+  Restart the app after copying; the "More" tab then shows the sync status ("Synced" when the connection works). If
+  it says "Not connected" after the app was reinstalled, check with the last command that both files are still there
+  and copy them again. Why a sync fails ("Server not reachable", "Sync failed") is in the log of debug builds:
+  `adb logcat -d | grep "FamilyHome:"`.
 
   If `adb devices` lists the phone twice with wireless debugging (once by IP, once by its mDNS name), add
-  `-s <ip>:<port>` to every `adb` command; `dotnet build -t:Install` can then fail with "Selected device is not running".
-  In that case build an APK with the assemblies inside and install it directly:
+  `-s <ip>:<port>` to every `adb` command. When `dotnet build -t:Install` fails ("Selected device is not running",
+  "No available device"), build an APK with the assemblies inside and install it directly; without
+  `-p:EmbedAssembliesIntoApk=true` the debug APK expects Fast Deployment and the app closes at once on start:
   `dotnet build src/FamilyHome.Client.Android -p:EmbedAssembliesIntoApk=true -o /tmp/apk`, then
-  `adb -s <ip>:<port> install -r /tmp/apk/app.familyhome-Signed.apk`.
+  `adb -s <ip>:<port> install -r --user 0 /tmp/apk/app.familyhome-Signed.apk` (`--user 0` installs into the
+  personal profile only, which matters on a phone with a work profile).
 
 **Shopping list across devices.** With the phone and the desktop connected as above (same `--account`): on the "Lists" tab, press "Create shopping list" ("Einkaufsliste anlegen" in German) on one device (only once; the other device shows the same list after it syncs). Add an item on the phone; it appears on the desktop within a few seconds without pressing anything. Tick it off on the desktop and delete it on the phone; both changes show on the other device ([openspec/specs/shopping-list/spec.md](openspec/specs/shopping-list/spec.md)).
 
