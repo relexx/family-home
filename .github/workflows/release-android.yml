@@ -98,7 +98,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#v}"
-          # versionCode = MAJOR*10000 + MINOR*100 + PATCH  (strictly increasing, prevents downgrades)
+          # versionCode = MAJOR*10000 + MINOR*100 + PATCH: never lower for a higher version (MINOR and PATCH below 100),
+          # so Android refuses a downgrade. A suffix is dropped: v1.2.3-rc1 and v1.2.3 get the same code
           IFS=. read -r major minor patch <<< "${version%%-*}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "code=$((major*10000 + minor*100 + patch))" >> "$GITHUB_OUTPUT"
