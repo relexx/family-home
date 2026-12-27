@@ -1,6 +1,6 @@
 # Self-hosting a FamilyHome server (one family per server), docs/SECURITY-CONCEPT.md ch. 3 and 5.2.
-# Das Server-Image kommt signiert aus GHCR; deploy/update.sh prüft die cosign-Signatur, bevor es ausgerollt wird.
-# Start:  cp .env.example .env  &&  (Werte setzen)  &&  ./update.sh
+# The server image comes signed from GHCR; deploy/update.sh verifies the cosign signature before it rolls it out.
+# Start:  cp .env.example .env  &&  (set the values)  &&  ./update.sh
 # The one-shot service "migrate" creates the schema before the server starts and uses its own password (migrator role).
 name: familyhome
 
@@ -12,17 +12,17 @@ x-hardening: &hardening
   tmpfs: [/tmp]
 
 services:
-  # Einziger öffentlicher Eintrittspunkt: TLS 1.3 + Prüfung der Gerätezertifikate (mTLS)
+  # The only public entry point: TLS 1.3 and verification of the device certificates (mTLS)
   caddy:
     <<: *hardening
     image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     cap_add: [NET_BIND_SERVICE]
     ports:
       - "443:443"
-      - "80:80"        # nur für die ACME-HTTP-Challenge und die Weiterleitung auf HTTPS
+      - "80:80"        # only for the ACME HTTP challenge and the redirect to HTTPS
     environment:
-      FAMILYHOME_DOMAIN: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN fehlt}"
-      ACME_EMAIL: "${ACME_EMAIL:?ACME_EMAIL fehlt}"
+      FAMILYHOME_DOMAIN: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN is missing}"
+      ACME_EMAIL: "${ACME_EMAIL:?ACME_EMAIL is missing}"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ca-export:/ca:ro
@@ -37,8 +37,8 @@ services:
 
   server:
     <<: *hardening
-    # Wird von update.sh auf den verifizierten Digest gesetzt (FAMILYHOME_IMAGE in .env)
-    image: ${FAMILYHOME_IMAGE:?FAMILYHOME_IMAGE fehlt - update.sh ausführen}
+    # Set by update.sh to the verified digest (FAMILYHOME_IMAGE in .env)
+    image: ${FAMILYHOME_IMAGE:?FAMILYHOME_IMAGE is missing, run update.sh}
     environment:
       ConnectionStrings__FamilyHome: "Host=db;Port=5432;Database=familyhome;Username=familyhome_app;Password=${POSTGRES_APP_PASSWORD}"
       # Only Caddy may set the certificate header
@@ -47,13 +47,13 @@ services:
       # The key ring that encrypts the family CA's private key; the volume below
       Security__DataProtectionKeysPath: /home/app/.aspnet/DataProtection-Keys
       # Host filtering: only the own domain; localhost for the container health check
-      AllowedHosts: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN fehlt};localhost"
+      AllowedHosts: "${FAMILYHOME_DOMAIN:?FAMILYHOME_DOMAIN is missing};localhost"
     volumes:
       # Data Protection key ring: must survive restarts and belongs in the backup (without it the family CA is lost)
       - dataprotection:/home/app/.aspnet/DataProtection-Keys
       - ca-export:/ca
     networks: [proxy, backend]
-    # Kein eigener Port: nur über Caddy erreichbar.
+    # No port of its own: reachable only through Caddy.
     healthcheck:
       test: ["CMD", "dotnet", "FamilyHome.Server.dll", "--healthcheck"]
       interval: 30s
@@ -68,11 +68,11 @@ services:
   # One-shot: creates the schema as familyhome_migrator, the only role with DDL rights (docs/SECURITY-CONCEPT.md ch. 2.3)
   migrate:
     <<: *hardening
-    image: ${FAMILYHOME_IMAGE:?FAMILYHOME_IMAGE fehlt - update.sh ausführen}
+    image: ${FAMILYHOME_IMAGE:?FAMILYHOME_IMAGE is missing, run update.sh}
     command: ["migrate"]
     restart: "no"
     environment:
-      ConnectionStrings__FamilyHomeMigrator: "Host=db;Port=5432;Database=familyhome;Username=familyhome_migrator;Password=${POSTGRES_MIGRATOR_PASSWORD:?POSTGRES_MIGRATOR_PASSWORD fehlt}"
+      ConnectionStrings__FamilyHomeMigrator: "Host=db;Port=5432;Database=familyhome;Username=familyhome_migrator;Password=${POSTGRES_MIGRATOR_PASSWORD:?POSTGRES_MIGRATOR_PASSWORD is missing}"
     networks: [backend]
     depends_on:
       db:
@@ -88,12 +88,12 @@ services:
       POSTGRES_USER: familyhome_owner
       POSTGRES_PASSWORD: "${POSTGRES_OWNER_PASSWORD}"
       # Read by db-init/20-role-passwords.sh (only on an empty data volume)
-      POSTGRES_MIGRATOR_PASSWORD: "${POSTGRES_MIGRATOR_PASSWORD:?POSTGRES_MIGRATOR_PASSWORD fehlt}"
-      POSTGRES_APP_PASSWORD: "${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD fehlt}"
+      POSTGRES_MIGRATOR_PASSWORD: "${POSTGRES_MIGRATOR_PASSWORD:?POSTGRES_MIGRATOR_PASSWORD is missing}"
+      POSTGRES_APP_PASSWORD: "${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is missing}"
     volumes:
       # Roles familyhome_migrator (DDL) and familyhome_app (DML only); runs only on an empty data volume
       - ./db-init:/docker-entrypoint-initdb.d:ro
-      # PostgreSQL 18+: Volume auf /var/lib/postgresql (Daten in <major>/docker, erleichtert pg_upgrade)
+      # PostgreSQL 18+: volume on /var/lib/postgresql (data in <major>/docker, eases pg_upgrade)
       - pg-data:/var/lib/postgresql
     networks: [backend]
     healthcheck:
@@ -107,7 +107,7 @@ networks:
     ipam:
       config:
         - subnet: 172.30.10.0/24
-  # Datenbank-Netz ohne Internetzugang
+  # Database network without internet access
   backend:
     internal: true
 
