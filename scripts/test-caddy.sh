@@ -115,7 +115,7 @@ device=(--cert "$tmp/device.crt" --key "$tmp/device.key")
 stranger=(--cert "$tmp/stranger.crt" --key "$tmp/stranger.key")
 forged=(-H "X-Client-Cert: FORGED")
 for file in deploy/Caddyfile .devcontainer/Caddyfile.dev; do
-  row "$file" "API without a client certificate is aborted" "200 cert=[]" /api/v1/info
+  row "$file" "API without a client certificate is aborted" "000" /api/v1/info
   row "$file" "health without a client certificate is aborted" "000" /health
   row "$file" "forged X-Client-Cert without a client certificate is aborted" "000" /api/v1/info "${forged[@]}"
   row "$file" "public path drops a forged X-Client-Cert" "200 cert=[]" /.well-known/assetlinks.json "${forged[@]}"
