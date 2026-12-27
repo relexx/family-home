@@ -10,10 +10,10 @@ T:System.Security.Cryptography.DES;Weak encryption: use AesGcm
 T:System.Security.Cryptography.TripleDES;Weak encryption: use AesGcm
 T:System.Security.Cryptography.RC2;Weak encryption: use AesGcm
 T:System.Random;Not cryptographic: use RandomNumberGenerator
-M:Microsoft.EntityFrameworkCore.RelationalQueryableExtensions.FromSqlRaw``1(Microsoft.EntityFrameworkCore.DbSet{``0},System.String,System.Object[]);SQL-Injection-Gefahr – FromSql/FromSqlInterpolated verwenden
-M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);SQL-Injection-Gefahr – ExecuteSql verwenden
-M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);SQL-Injection-Gefahr – ExecuteSqlAsync verwenden
-M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Threading.CancellationToken);SQL-Injection-Gefahr – ExecuteSqlAsync verwenden
+M:Microsoft.EntityFrameworkCore.RelationalQueryableExtensions.FromSqlRaw``1(Microsoft.EntityFrameworkCore.DbSet{``0},System.String,System.Object[]);SQL injection risk: use FromSql or FromSqlInterpolated
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);SQL injection risk: use ExecuteSql
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);SQL injection risk: use ExecuteSqlAsync
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Threading.CancellationToken);SQL injection risk: use ExecuteSqlAsync
 P:System.Net.Http.HttpClientHandler.ServerCertificateCustomValidationCallback;Do not bypass certificate validation: pinning only through the central implementation
 P:System.Net.Http.HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;Do not bypass certificate validation
 P:System.Net.Security.SslClientAuthenticationOptions.RemoteCertificateValidationCallback;Do not bypass certificate validation: pinning only through the central implementation
