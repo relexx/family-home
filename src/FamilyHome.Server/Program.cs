@@ -1,7 +1,6 @@
 using FamilyHome.Server.Api;
 using FamilyHome.Server.Auth;
 using FamilyHome.Server.Data;
-using FamilyHome.Server.Dav;
 using FamilyHome.Server.Dev;
 using FamilyHome.Server.Security;
 using FamilyHome.Server.Sync;
@@ -42,7 +41,6 @@ builder.Services.AddSingleton<CertificateAuthorityProvider>();
 builder.Services.AddSignalR();
 
 builder.Services.AddScoped<SyncService>();
-builder.Services.AddHostedService<DavSyncWorker>();
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

@@ -312,6 +312,9 @@ public sealed class SyncEngineTests : IAsyncDisposable
     {
         var engine = Engine();
         await engine.StartAsync();
+        // The client pings right after the handshake. A ping that fails because the server is already down starts
+        // the automatic reconnect, on real-time delays, instead of the close this test is about
+        await WaitUntilAsync(() => Task.FromResult(_server.HubPings == 1));
         _server.Unreachable = true;
 
         await _server.CloseHubAsync();
@@ -420,6 +423,9 @@ public sealed class SyncEngineTests : IAsyncDisposable
         /// <summary>Attempts to connect to the hub, failed ones included.</summary>
         public int HubAttempts { get; private set; }
 
+        /// <summary>Pings the client sent over the hub.</summary>
+        public int HubPings { get; private set; }
+
         /// <summary>Connections the hub accepted (negotiations).</summary>
         public int HubStarts { get; private set; }
 
@@ -461,6 +467,7 @@ public sealed class SyncEngineTests : IAsyncDisposable
 
             var message = await request.Content!.ReadAsStringAsync(cancellationToken);
             if (message.Contains("\"protocol\"", StringComparison.Ordinal)) await SendEventAsync(events, "{}");
+            if (message.Contains("\"type\":6", StringComparison.Ordinal)) HubPings++;
             return new HttpResponseMessage(HttpStatusCode.OK);
         }
 
