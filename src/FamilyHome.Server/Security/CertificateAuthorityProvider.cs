@@ -43,7 +43,7 @@ public sealed class CertificateAuthorityProvider(
                 PrivateKeyProtected = protector.Protect(_current.ExportPrivateKeyPem()),
             });
             await db.SaveChangesAsync(ct);
-            logger.LogInformation("Neue Familien-CA angelegt.");
+            logger.LogInformation("Created a new family CA.");
         }
         else
         {
