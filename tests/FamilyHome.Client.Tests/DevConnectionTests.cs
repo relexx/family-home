@@ -1,4 +1,6 @@
 using System.IO.Pipelines;
+using System.Net;
+using System.Net.Sockets;
 using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography;
@@ -83,7 +85,7 @@ public sealed class DevConnectionTests : IDisposable
     public void Handler_GivesTheRuntimeTheRootOnlyChainPolicy()
     {
         using var device = SelfSigned($"CN={Guid.CreateVersion7():D}");
-        using var handler = Assert.IsType<SocketsHttpHandler>(ServerTrust.CreateHandler(_root, "localhost", device));
+        using var handler = ServerTrust.CreateHandler(_root, "localhost", device);
 
         var policy = Assert.IsType<X509ChainPolicy>(handler.SslOptions.CertificateChainPolicy);
         Assert.Equal(X509ChainTrustMode.CustomRootTrust, policy.TrustMode);
@@ -109,6 +111,35 @@ public sealed class DevConnectionTests : IDisposable
         await Assert.ThrowsAsync<AuthenticationException>(() => HandshakeAsync(server, intermediate));
     }
 
+#if DEBUG // the development connection exists only in debug builds
+    [Fact]
+    public async Task LoopbackConnect_ReachesTheLoopbackPortWithoutResolvingTheName()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var accepted = listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
+
+        // ".invalid" never resolves (RFC 6761): a name lookup would fail the connect
+        await using var stream = await DevSyncConnection.ConnectToLoopbackAsync(new DnsEndPoint("host.invalid", port), TestContext.Current.CancellationToken);
+        using var server = await accepted;
+
+        Assert.Equal(IPAddress.Loopback, ((IPEndPoint)server.Client.RemoteEndPoint!).Address);
+    }
+
+    [Fact]
+    public async Task LoopbackConnect_NothingListening_Fails()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+
+        await Assert.ThrowsAnyAsync<SocketException>(async () =>
+            await DevSyncConnection.ConnectToLoopbackAsync(new DnsEndPoint("localhost", port), TestContext.Current.CancellationToken));
+    }
+
+#endif
     [Fact]
     public void DeviceCertificateWithKeyAndDeviceIdAsCn_GivesTheId()
     {
@@ -187,7 +218,7 @@ public sealed class DevConnectionTests : IDisposable
         var toClient = new Pipe();
         var toServer = new Pipe();
         using var device = SelfSigned($"CN={Guid.CreateVersion7():D}");
-        using var handler = (SocketsHttpHandler)ServerTrust.CreateHandler(_root, "localhost", device);
+        using var handler = ServerTrust.CreateHandler(_root, "localhost", device);
         var serverSide = ServeOneHandshakeAsync(
             new DuplexStream(toServer.Reader.AsStream(), toClient.Writer.AsStream()),
             SslStreamCertificateContext.Create(server, [intermediate], offline: true));
