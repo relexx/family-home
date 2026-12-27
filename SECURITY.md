@@ -42,4 +42,4 @@ Nicht im Geltungsbereich:
 
 ## Sicherheitskonzept
 
-Siehe [docs/SICHERHEIT.md](docs/SICHERHEIT.md) und das Bedrohungsmodell in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+Siehe [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) und das Bedrohungsmodell in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).

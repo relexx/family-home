@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace FamilyHome.Server.Security;
 
-/// <summary>Server hardening, see docs/SICHERHEIT.md chapters 2 and 3.</summary>
+/// <summary>Server hardening, see docs/SECURITY-CONCEPT.md chapters 2 and 3.</summary>
 public static class SecurityExtensions
 {
     public const string AuthRateLimitPolicy = "auth";

@@ -48,7 +48,7 @@ public class FamilyHomeDbContext(DbContextOptions<FamilyHomeDbContext> options) 
     }
 }
 
-/// <summary>A device with its current device certificate (docs/SICHERHEIT.md ch. 2.1).</summary>
+/// <summary>A device with its current device certificate (docs/SECURITY-CONCEPT.md ch. 2.1).</summary>
 public class Device
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -83,7 +83,7 @@ public class SequenceCounter
     public long LastSeq { get; set; }
 }
 
-/// <summary>Security-relevant events, append only (docs/SICHERHEIT.md ch. 2.3).</summary>
+/// <summary>Security-relevant events, append only (docs/SECURITY-CONCEPT.md ch. 2.3).</summary>
 public class AuditLogEntry
 {
     public long Id { get; set; }

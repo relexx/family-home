@@ -3,7 +3,7 @@ using FamilyHome.Shared.Model;
 namespace FamilyHome.Shared.Security;
 
 /// <summary>
-/// Valid combinations of family role, admin privilege and person (docs/SPEZIFIKATION.md Kap. 5.1), for accounts and
+/// Valid combinations of family role, admin privilege and person (docs/SPECIFICATION.md ch. 5.1), for accounts and
 /// invitations. The server enforces the same rules as database check constraints (FamilyHomeDbContext).
 /// </summary>
 public static class AccountInvariants

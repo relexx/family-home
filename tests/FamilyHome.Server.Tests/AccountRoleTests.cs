@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FamilyHome.Server.Tests;
 
-/// <summary>Admin privilege and family role on the server (docs/SPEZIFIKATION.md Kap. 5.1).</summary>
+/// <summary>Admin privilege and family role on the server (docs/SPECIFICATION.md ch. 5.1).</summary>
 public sealed class AccountRoleTests(TestServerFactory factory) : IClassFixture<TestServerFactory>
 {
     private const string PushBody = """{"deviceId":"00000000-0000-0000-0000-000000000000","changes":[]}""";

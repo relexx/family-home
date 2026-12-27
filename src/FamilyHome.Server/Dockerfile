@@ -1,5 +1,5 @@
 # Build context: repository root  →  docker build -f src/FamilyHome.Server/Dockerfile .
-# Runtime: "chiseled" Ubuntu image (no shell or package manager), non-root (docs/SICHERHEIT.md ch. 5.2)
+# Runtime: "chiseled" Ubuntu image (no shell or package manager), non-root (docs/SECURITY-CONCEPT.md ch. 5.2)
 FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 COPY global.json nuget.config Directory.Build.props Directory.Packages.props BannedSymbols.txt .editorconfig ./

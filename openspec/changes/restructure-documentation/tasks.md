@@ -16,10 +16,10 @@
 ## 2. Hosting guide and index
 
 - [ ] 2.1 Create `docs/hosting/self-hosting.md` from "Selbst hosten (Entwurf)", translated to English, keeping the
-  draft marker, the tips, the command block and the link to `docs/SICHERHEIT.md`. Check: the command block is byte for
+  draft marker, the tips, the command block and the link to `docs/SECURITY-CONCEPT.md`. Check: the command block is byte for
   byte the old one.
 - [ ] 2.2 Create `docs/README.md`: one line per document under `docs/` (audience and what it answers) for the three
-  new guides, `SPEZIFIKATION.md`, `SICHERHEIT.md`, `THREAT-MODEL.md`, `GUIDELINES.md`, `BACKLOG.md`, the folder `adr/`
+  new guides, `SPECIFICATION.md`, `SECURITY-CONCEPT.md`, `THREAT-MODEL.md`, `GUIDELINES.md`, `BACKLOG.md`, the folder `adr/`
   if it exists, a pointer to `openspec/specs/`, and `docs/user/` marked as planned. Check: the command
   `for f in $(find docs -name '*.md' ! -path 'docs/adr/*' ! -name README.md); do grep -q "${f#docs/}" docs/README.md || echo "missing: $f"; done`
   prints nothing.
@@ -32,8 +32,8 @@
   link `docs/hosting/self-hosting.md`. The family sections stay unchanged. Check: `wc -l README.md` is below 200.
 - [ ] 3.2 Repoint the references to moved README sections, translating only the comment lines you touch:
   `.devcontainer/Caddyfile.dev` (2), `.devcontainer/init-firewall.sh`, `src/FamilyHome.Client.Android/FamilyHome.Client.Android.csproj`,
-  `src/FamilyHome.Server/Program.cs`, `CONTRIBUTING.md` (step 4), `docs/SICHERHEIT.md` (ch. 8 stub). Leave the
-  donation-link mentions in `docs/SICHERHEIT.md` and `docs/SPEZIFIKATION.md`; that link stays in the README. Check:
+  `src/FamilyHome.Server/Program.cs`, `CONTRIBUTING.md` (step 4), `docs/SECURITY-CONCEPT.md` (ch. 8 stub). Leave the
+  donation-link mentions in `docs/SECURITY-CONCEPT.md` and `docs/SPECIFICATION.md`; that link stays in the README. Check:
   `git grep -n -E 'README[^.]|README\.md' -- ':!openspec/changes/archive' ':!README.md'` shows only the donation-link
   mentions, `docs/README.md` and links to the new guides.
 - [ ] 3.3 `docs/BACKLOG.md`: add one line for `move-user-guide`: move the family sections of the README to `docs/user/`,

@@ -8,7 +8,7 @@ Read before you start:
 - [openspec/config.yaml](openspec/config.yaml) and the change in `openspec/changes/<name>/` – if you plan or build a
   feature (section "Requirements and changes" below).
 - The requirements that match your change: [openspec/specs/](openspec/specs/), and for everything not moved there yet
-  [docs/SPEZIFIKATION.md](docs/SPEZIFIKATION.md) and [docs/SICHERHEIT.md](docs/SICHERHEIT.md). If a decision deviates
+  [docs/SPECIFICATION.md](docs/SPECIFICATION.md) and [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md). If a decision deviates
   from them, update them in the same PR.
 
 ## Stack
@@ -52,7 +52,7 @@ openspec validate --all --strict                           # check every change 
 ## Requirements and changes (OpenSpec)
 Requirements are managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec) (CLI installed in the DevContainer,
 skills in `.agents/skills/`, linked into `.claude/skills/`). It replaces the former work packages.
-- `openspec/specs/<capability>/spec.md` says how the system behaves today. `docs/SPEZIFIKATION.md` keeps what has not
+- `openspec/specs/<capability>/spec.md` says how the system behaves today. `docs/SPECIFICATION.md` keeps what has not
   moved yet; a change that touches a chapter moves the affected requirements into its spec delta and leaves a link.
 - Every new feature or change in behaviour starts as a change in `openspec/changes/<name>/` (proposal, spec deltas,
   design, tasks), created with the skill `openspec-propose`. Not needed for tooling, dependency updates, docs or bug fixes

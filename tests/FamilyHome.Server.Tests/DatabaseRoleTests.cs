@@ -5,7 +5,7 @@ using Npgsql;
 namespace FamilyHome.Server.Tests;
 
 /// <summary>
-/// Database roles against a real PostgreSQL (docs/SICHERHEIT.md Kap. 2.3): deploy/db-init/10-roles.sql and the migrate
+/// Database roles against a real PostgreSQL (docs/SECURITY-CONCEPT.md ch. 2.3): deploy/db-init/10-roles.sql and the migrate
 /// command, then what <c>familyhome_app</c> may and may not do. Needs <c>FAMILYHOME_TEST_POSTGRES</c> (a superuser
 /// connection string); skipped without it, unless <c>FAMILYHOME_TEST_POSTGRES_REQUIRED=1</c> (CI).
 /// </summary>

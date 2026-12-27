@@ -201,7 +201,7 @@ Every change SHALL pass these checks: .NET analyzers with warnings as errors (se
 - **THEN** the endpoint inventory test fails
 
 #### Scenario: Security test fails
-- **WHEN** a change breaks the permission matrix (`docs/SPEZIFIKATION.md` 5.2), the certificate validation (foreign CA, expired, revoked) or the protection against forged certificate headers
+- **WHEN** a change breaks the permission matrix (`docs/SPECIFICATION.md` 5.2), the certificate validation (foreign CA, expired, revoked) or the protection against forged certificate headers
 - **THEN** the security tests fail (`FamilyHome.Server.Tests`, `PermissionRulesTests` in `FamilyHome.Shared.Tests`)
 
 #### Scenario: Container image vulnerability

@@ -1,4 +1,4 @@
--- Database roles (docs/SICHERHEIT.md Kap. 2.3). Runs once as the image's superuser on an empty data volume
+-- Database roles (docs/SECURITY-CONCEPT.md ch. 2.3). Runs once as the image's superuser on an empty data volume
 -- (/docker-entrypoint-initdb.d) and is idempotent. Plain SQL without psql meta commands, so that the tests can run it
 -- with Npgsql (tests/FamilyHome.Server.Tests/DatabaseRoleTests.cs). Passwords are set by 20-role-passwords.sh.
 --   familyhome_migrator  owns the schema; the only role with DDL rights (one-shot "migrate" command)

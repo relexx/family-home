@@ -4,7 +4,7 @@ public enum Role
 {
     Parent = 0,
     Child = 1,
-    /// <summary>No family role: only valid together with the admin privilege (docs/SPEZIFIKATION.md Kap. 5.1).
+    /// <summary>No family role: only valid together with the admin privilege (docs/SPECIFICATION.md ch. 5.1).
     /// Such an account administers the server and never receives content.</summary>
     None = 2,
 }

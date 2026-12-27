@@ -9,7 +9,7 @@
   index. `openspec/specs/` holds the requirements that have moved already (`dev-environment`, `contribution-workflow`).
 - Six places reference README sections by name: `.devcontainer/Caddyfile.dev` (twice), `.devcontainer/init-firewall.sh`,
   `src/FamilyHome.Client.Android/FamilyHome.Client.Android.csproj`, `src/FamilyHome.Server/Program.cs`,
-  `CONTRIBUTING.md` and `docs/SICHERHEIT.md` (ch. 8 stub). `docs/SICHERHEIT.md` 176 and `docs/SPEZIFIKATION.md` 614
+  `CONTRIBUTING.md` and `docs/SECURITY-CONCEPT.md` (ch. 8 stub). `docs/SECURITY-CONCEPT.md` 176 and `docs/SPECIFICATION.md` 614
   mention "the README" as the place of the donation link, which stays in `README.md`.
 
 ## Goals / Non-Goals
