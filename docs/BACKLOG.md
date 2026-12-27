@@ -103,7 +103,7 @@ Must be done before real family data is on a real server.
 - 2be3b239 Security policy store; build it when the first package needs a policy value
 - 44921f73 SSRF guard for outbound HTTP; build it together with ICS or CalDAV
 - e25acec2 No AI attribution: shrink to one required check (size S)
-- Documentation in English (the rest of the translation series after #148, #153, #156 and the leftovers; skip what a
+- Documentation in English (the rest of the translation series after #148, #153, #156 and #158; skip what a
   change has done by then)
   - 79e2a99d Translate `docs/SECURITY-CONCEPT.md`; repoint the links to its German heading anchors (e.g. `#4-daten`)
   - bdf8abb7 Translate `docs/THREAT-MODEL.md`
