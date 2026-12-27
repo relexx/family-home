@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Verified server update with rollback (docs/SECURITY-CONCEPT.md ch. 5.2).
-# Gedacht für einen täglichen systemd-Timer auf dem Host. Benötigt: docker, cosign, curl.
+# Meant for a daily systemd timer on the host. Needs: docker, cosign, curl.
 #
-#  1. Neuesten Digest von :latest ermitteln
-#  2. cosign-Signatur prüfen: muss aus GENAU diesem Repo und dem Container-Workflow auf main stammen
-#  3. Backup der DB, Rollout, Healthcheck
-#  4. Bei Fehlschlag: zurück auf den vorherigen Digest
+#  1. Find the newest digest of :latest
+#  2. Verify the cosign signature: it must come from EXACTLY this repo and the container workflow on main
+#  3. Back up the database, roll out, health check
+#  4. On failure: back to the previous digest
 set -euo pipefail
 # The backups contain all family data unencrypted: everything this script creates is readable only by its owner (root)
 umask 077
@@ -23,13 +23,13 @@ docker pull --quiet "${FAMILYHOME_IMAGE_NAME}:latest" > /dev/null
 digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "${FAMILYHOME_IMAGE_NAME}:latest")
 
 if [[ "$digest" == "$previous" ]]; then
-  echo "Bereits aktuell: $digest"
+  echo "Already up to date: $digest"
   exit 0
 fi
 
-echo "Prüfe Signatur von $digest …"
+echo "Verifying the signature of $digest …"
 cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$digest" > /dev/null
-echo "Signatur gültig."
+echo "Signature valid."
 
 echo "Backup …"
 install -d -m 700 backups
@@ -52,17 +52,17 @@ set_image() { sed -i "s#^FAMILYHOME_IMAGE=.*#FAMILYHOME_IMAGE=$1#" .env; }
 set_image "$digest"
 docker compose up -d server
 
-echo "Warte auf Healthcheck …"
+echo "Waiting for the health check …"
 for _ in $(seq 1 30); do
   status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q server)" 2>/dev/null || echo starting)
   if [[ "$status" == "healthy" ]]; then
-    echo "Update erfolgreich: $digest"
+    echo "Update succeeded: $digest"
     exit 0
   fi
   sleep 5
 done
 
-echo "Healthcheck fehlgeschlagen – Rollback auf $previous" >&2
+echo "Health check failed, rolling back to $previous" >&2
 if [[ -n "$previous" ]]; then
   set_image "$previous"
   docker compose up -d server

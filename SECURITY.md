@@ -1,45 +1,51 @@
-# Sicherheitsrichtlinie
+# Security policy
 
-FamilyHome verwaltet Daten von Familien und Kindern. Sicherheitsmeldungen haben deshalb Vorrang.
+FamilyHome manages data of families and children, so security reports come first.
 
-## Schwachstellen melden
+## Reporting a vulnerability
 
-Bitte **keine öffentlichen Issues, Diskussionen oder Pull Requests** für Sicherheitsprobleme.
+Please **do not use public issues, discussions or pull requests** for security problems.
 
-**Melden:** <https://github.com/relexx/family-home/security/advisories/new>
-(GitHub → Reiter **Security** → **Report a vulnerability**, „Private Vulnerability Reporting“).
+**Report here:** <https://github.com/relexx/family-home/security/advisories/new>
+(GitHub → tab **Security** → **Report a vulnerability**, "Private vulnerability reporting").
 
-Hilfreich sind:
-- betroffene Komponente (App, Server, Deployment, Pipeline) und Version bzw. Commit;
-- Schritte zum Nachvollziehen bzw. ein Proof of Concept;
-- erwartete Auswirkung (z. B. welche Daten oder Rechte betroffen sind).
+Helpful details:
+- the affected component (app, server, deployment, pipeline) and the version or commit;
+- steps to reproduce, or a proof of concept;
+- the expected impact (for example which data or rights are affected).
 
-## Ablauf und Fristen
+## Process and timelines
 
-| Schritt | Ziel |
+| Step | Target |
 |---|---|
-| Eingangsbestätigung | innerhalb von **3 Werktagen** |
-| Erste Einschätzung (Schweregrad nach CVSS) | innerhalb von **7 Tagen** |
-| Fix für kritische/hohe Lücken | angestrebt innerhalb von **30 Tagen** |
-| Veröffentlichung | koordiniert, nach Bereitstellung des Fixes, als [GitHub Security Advisory](https://github.com/relexx/family-home/security/advisories) mit CVE, sofern sinnvoll |
+| Acknowledgement | within **3 working days** |
+| First assessment (severity by CVSS) | within **7 days** |
+| Fix for critical and high vulnerabilities | aimed for within **30 days** |
+| Disclosure | coordinated, after the fix is available, as a [GitHub Security Advisory](https://github.com/relexx/family-home/security/advisories) with a CVE where it makes sense |
 
-Wir nennen Meldende auf Wunsch im Advisory. Einen Bug-Bounty gibt es nicht.
+On request we credit reporters in the advisory. There is no bug bounty.
 
-## Unterstützte Versionen
+## Supported versions
 
-Unterstützt wird nur die jeweils **neueste Version** von App und Server.
-- Ältere Apps werden über die vom Server erzwungene Mindestversion aktualisiert.
-- Selbst-Hoster erhalten Sicherheitsupdates des Server-Images automatisch über `deploy/update.sh` und werden zusätzlich in der App informiert.
+Only the **latest version** of each is supported: the latest app and the latest server image.
+- Older apps are updated through the minimum version that the server enforces.
+- Self-hosters get security updates of the server image automatically through `deploy/update.sh` and are also told in
+  the app.
 
-## Geltungsbereich
+## Scope
 
-Im Geltungsbereich: der Code in diesem Repository, die offiziellen Releases (APK, Play-Store-App) und das offizielle Image `ghcr.io/relexx/familyhome-server`.
+In scope: the code in this repository, the official releases (APK, Play Store app) and the official image
+`ghcr.io/relexx/familyhome-server`.
 
-Nicht im Geltungsbereich:
-- Fehlkonfigurationen einzelner Selbst-Hoster;
-- Zugriff auf ein entsperrtes Gerät **innerhalb einer bereits entsperrten App-Sitzung desselben Kontos**. Wer dagegen mit dem Gerät eines anderen (z. B. Partner, Kind) die App-Sperre, den Step-up, die Wiederherstellungs-Wartefrist oder die Sichtbarkeit privater Daten umgehen kann, hat eine Schwachstelle gefunden: In Familien ist geteilter Gerätezugriff der Normalfall;
-- Social Engineering.
+Out of scope:
+- misconfigurations of individual self-hosters;
+- access to an unlocked device **within an app session of the same account that is already unlocked**. But whoever can
+  use someone else's device (for example a partner's or a child's) to get around the app lock, the step-up, the
+  recovery waiting period or the visibility of private data has found a vulnerability: in families, shared access to
+  devices is the normal case;
+- social engineering.
 
-## Sicherheitskonzept
+## Security concept
 
-Siehe [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) und das Bedrohungsmodell in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+See [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) and the threat model in
+[docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).

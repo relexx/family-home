@@ -54,10 +54,10 @@ services:
       POSTGRES_USER: familyhome
       POSTGRES_PASSWORD: familyhome
     volumes:
-      # PostgreSQL 18+: Volume auf /var/lib/postgresql (Daten in <major>/docker, erleichtert pg_upgrade)
+      # PostgreSQL 18+: volume on /var/lib/postgresql (data in <major>/docker, eases pg_upgrade)
       - pg-data:/var/lib/postgresql
 
-  # CalDAV/CardDAV-Testserver für die DAV-Sync-Entwicklung (http://radicale:5232, Login beliebig)
+  # CalDAV/CardDAV test server for developing the DAV sync (http://radicale:5232, any login)
   radicale:
     image: tomsquest/docker-radicale:3.9.4.0@sha256:561e42aa1fd9b5c1b96f8f8066aacb717a24ae4743142e5d24627f2506d8c5c5
     restart: unless-stopped

@@ -453,7 +453,7 @@ $RECYCLE.BIN/
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# FamilyHome: Geheimnisse und lokale Deploy-Daten nie committen
+# FamilyHome: never commit secrets and local deploy data
 deploy/.env
 deploy/backups/
 *.keystore
