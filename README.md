@@ -9,7 +9,7 @@
 [![CI](https://github.com/relexx/family-home/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/relexx/family-home/actions/workflows/ci.yml)
 [![Security Lint](https://github.com/relexx/family-home/actions/workflows/security-lint.yml/badge.svg?branch=main)](https://github.com/relexx/family-home/actions/workflows/security-lint.yml)
 [![CodeQL](https://github.com/relexx/family-home/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/relexx/family-home/actions/workflows/codeql.yml)
-[![Server-Container](https://github.com/relexx/family-home/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/relexx/family-home/actions/workflows/container.yml)
+[![Server container](https://github.com/relexx/family-home/actions/workflows/container.yml/badge.svg?branch=main)](https://github.com/relexx/family-home/actions/workflows/container.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/relexx/family-home/badge)](https://securityscorecards.dev/viewer/?uri=github.com/relexx/family-home)
 [![Release](https://img.shields.io/github/v/release/relexx/family-home?include_prereleases&label=Release)](https://github.com/relexx/family-home/releases)
 
@@ -274,14 +274,14 @@ Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `re
 
 **Aktiv unter Settings → Code security:** Dependabot Alerts und Security Updates, Secret Scanning mit Push Protection, Private Vulnerability Reporting.
 
-**Ruleset „main schützen“** (Settings → Rules):
+**Ruleset „Protect main“** (Settings → Rules):
 - Änderungen nur per **Pull Request**; Löschen und Force-Push sind verboten, der Verlauf bleibt linear.
 - **Signierte Commits** auf `main`. Erlaubt ist nur **Squash-Merge**; den Squash-Commit signiert GitHub selbst, sodass auch PRs mit unsignierten Einzelcommits gemergt werden können.
 - **No required review:** FamilyHome currently has a single maintainer, so the controls are the required checks and the owner's merge. Comment threads must be resolved, and reviews are dismissed on new pushes. As soon as there is a second maintainer, a CODEOWNER review becomes required.
 - Repo admins may bypass the ruleset **only through a PR**. Direct pushes to `main` stay blocked, also for admins.
 - **Pflicht-Checks**, und der PR muss auf dem aktuellen Stand von `main` sein:
-  - Build (Analyzer = Fehler), Format, Audit, Test und Android-APK;
-  - Secrets (gitleaks), Semgrep, Workflows (zizmor, actionlint), Dockerfiles & Skripte (hadolint, ShellCheck);
+  - Build (analyzers as errors), format, audit, test und Android APK (debug);
+  - Secrets (gitleaks), Semgrep, Workflows (zizmor, actionlint), Dockerfiles and scripts (hadolint, ShellCheck);
   - CodeQL (C# und Actions), Dependency Review;
   - **DCO**: Jeder Commit braucht `Signed-off-by` mit der Autor-E-Mail (`git commit -s`). Bots wie Dependabot sind ausgenommen.
 - **Auto-Merge** ist erlaubt. Dependabot patch updates are merged automatically **as soon as all required checks are green**; minor and major updates are merged by hand.
@@ -289,8 +289,8 @@ Repository: <https://github.com/relexx/family-home> (öffentlich). Der Owner `re
 **Environment `release`** (Settings → Environments): the owner is the required reviewer (self-review allowed, otherwise a single maintainer could never release), admins cannot bypass the approval, and deployments are allowed only from tags `v*`.
 
 **Tag rulesets for `v*`** (Settings → Rules), split in two because a bypass always applies to a whole ruleset:
-- „Release-Tags unveränderlich“: release tags cannot be deleted or moved, without exception. A wrong tag stays; the fix is a new version.
-- „Release-Tags nur durch Admins“: only repo admins can create release tags.
+- „Immutable release tags“: release tags cannot be deleted or moved, without exception. A wrong tag stays; the fix is a new version.
+- „Release tags by admins only“: only repo admins can create release tags.
 
 **Still to do: secrets in the environment `release`** (only by the owner, never through the DevContainer):
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASS`;

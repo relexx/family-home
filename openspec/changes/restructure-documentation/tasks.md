@@ -8,7 +8,7 @@
   `docs/development/`) and add a short list of the sections at the top. Check: every sentence of those README sections
   is in the new file (compare with `git show main:README.md`).
 - [ ] 1.2 Create `docs/development/repository-settings.md` from "GitHub-Repository und Regeln", translated to English.
-  Replace the bullets of the ruleset "main schützen" (pull request only, signatures, squash, reviews, bypass, required
+  Replace the bullets of the ruleset "Protect main" (pull request only, signatures, squash, reviews, bypass, required
   checks, auto-merge) with one paragraph that links `openspec/specs/contribution-workflow/spec.md`; keep "Code
   security", environment `release`, the two tag rulesets and the release secrets as they are. Check: every fact of the
   old section is either in the new file or in the contribution-workflow spec.

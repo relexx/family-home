@@ -1,6 +1,6 @@
 name: DevContainer
 
-# Baut das DevContainer-Image bei Änderungen (und wöchentlich), damit die Entwicklungsumgebung nicht unbemerkt bricht.
+# Builds the DevContainer image on changes (and weekly), so that the development environment does not break unnoticed.
 on:
   pull_request:
     paths: [".devcontainer/**", ".github/workflows/devcontainer.yml", ".github/workflows/security-lint.yml", "global.json"]
@@ -15,7 +15,7 @@ permissions: {}
 
 jobs:
   build:
-    name: DevContainer-Image bauen
+    name: Build the DevContainer image
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -30,14 +30,14 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Image bauen
+      - name: Build the image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .devcontainer
           load: true
           tags: familyhome-devcontainer:ci
 
-      - name: Werkzeuge im Image prüfen
+      - name: Check the tools in the image
         run: |
           docker run --rm familyhome-devcontainer:ci bash -lc '
             set -e
@@ -87,7 +87,7 @@ jobs:
           fi
 
       # Processes started as root (entrypoint, firewall) must not find commands in user-writable directories
-      - name: Root-PATH nicht vom Benutzer beschreibbar
+      - name: Root PATH not writable by the user
         run: |
           root_path=$(grep -oE '^ +PATH: [^ ]+' .devcontainer/docker-compose.yml | awk '{print $2}')
           test -n "$root_path"
@@ -101,7 +101,7 @@ jobs:
 
       # Dependabot updates the FROM lines in the Dockerfile, but not the docker run lines in security-lint.yml
       # Compares tags only ([^@ ]+), so that digests appended to the images in security-lint.yml do not break the check
-      - name: Scanner-Versionen wie in security-lint.yml
+      - name: Scanner versions as in security-lint.yml
         run: |
           set -e
           for image in zricethezav/gitleaks hadolint/hadolint rhysd/actionlint koalaman/shellcheck; do

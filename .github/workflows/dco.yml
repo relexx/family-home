@@ -1,7 +1,7 @@
 name: DCO
 
-# Prüft, dass jeder Commit eines PRs einen Developer-Certificate-of-Origin-Sign-off trägt (CONTRIBUTING.md)
-# und dass der Sign-off zur Autor-E-Mail passt. Pflicht-Check im Ruleset für main.
+# Checks that every commit of a PR carries a Developer Certificate of Origin sign-off (CONTRIBUTING.md)
+# and that the sign-off matches the author email. Required check in the ruleset for main.
 on:
   pull_request:
 
@@ -20,7 +20,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
 
-      - name: Sign-off jedes Commits prüfen
+      - name: Check the sign-off of every commit
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
