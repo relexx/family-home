@@ -27,7 +27,7 @@ On request we credit reporters in the advisory. There is no bug bounty.
 
 ## Supported versions
 
-Only the **latest version** of the app and the server is supported.
+Only the **latest version** of each is supported: the latest app and the latest server image.
 - Older apps are updated through the minimum version that the server enforces.
 - Self-hosters get security updates of the server image automatically through `deploy/update.sh` and are also told in
   the app.
