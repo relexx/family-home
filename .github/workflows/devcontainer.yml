@@ -75,7 +75,7 @@ jobs:
             echo "volume mount points ok"
             echo "$TARGETS"'
 
-      # The Android lock file contains Microsoft.NET.ILLink.Tasks in the runtime version of the SDK (docs/SICHERHEIT.md 6.3)
+      # The Android lock file contains Microsoft.NET.ILLink.Tasks in the runtime version of the SDK (docs/SECURITY-CONCEPT.md 6.3)
       - name: SDK version matches global.json
         run: |
           expected=$(jq -r .sdk.version global.json)

@@ -1,7 +1,7 @@
 name: Dependabot Auto-Merge (Patch)
 
 # Patch-Updates von Abhängigkeiten werden nach grünen Pflicht-Checks automatisch gemergt.
-# Minor/Major brauchen eine manuelle Freigabe (docs/SICHERHEIT.md Kap. 5.2).
+# Minor and major updates need a manual approval (docs/SECURITY-CONCEPT.md ch. 5.2).
 on:
   pull_request:
 
