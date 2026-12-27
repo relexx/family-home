@@ -47,7 +47,7 @@ public sealed class CertificateAuthorityProvider(
         }
         else
         {
-            _current = FamilyCertificateAuthority.Load(record.CertificatePem, protector.Unprotect(record.PrivateKeyProtected), time);
+            _current = FamilyCertificateAuthority.Load(record.CertificatePem, UnprotectKey(protector, record.PrivateKeyProtected), time);
         }
 
         var exportPath = options.Value.CaExportPath;
@@ -55,6 +55,23 @@ public sealed class CertificateAuthorityProvider(
         {
             Directory.CreateDirectory(Path.GetDirectoryName(exportPath)!);
             await File.WriteAllTextAsync(exportPath, _current.CertificatePem, ct);
+        }
+    }
+
+    /// <summary>Decrypts the CA key; without the key ring that encrypted it, the server stops with a clear message.</summary>
+    internal static string UnprotectKey(IDataProtector protector, string protectedKey)
+    {
+        try
+        {
+            return protector.Unprotect(protectedKey);
+        }
+        catch (System.Security.Cryptography.CryptographicException e)
+        {
+            throw new InvalidOperationException(
+                "The family CA's private key cannot be decrypted: the Data Protection key ring that encrypted it is missing, "
+                + "or the key was encrypted with another key ring or application name. Check "
+                + $"{DataProtectionSetup.KeysPathSetting} and restore the key ring from the backup; without it every device "
+                + "has to enroll again.", e);
         }
     }
 
