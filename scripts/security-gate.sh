@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Security Gate (openspec/specs/contribution-workflow/spec.md) – must be green before every PR. The CI runs the same checks.
 #
-#   scripts/security-gate.sh          alle Prüfungen
-#   scripts/security-gate.sh --quick  nur .NET (Build mit Analyzern, Format, Tests, Audit) – ohne Scanner
+#   scripts/security-gate.sh          all checks
+#   scripts/security-gate.sh --quick  .NET only (build with analyzers, format, tests, audit), no scanners
 #
 # The scanners are installed in the DevContainer image (.devcontainer/Dockerfile, versions pinned there and synced with
 # .github/workflows/security-lint.yml). Outside the DevContainer, only --quick works; the full gate refuses to run.
@@ -78,23 +78,23 @@ npm_vulnerable() {
   done < <(git ls-files '*package-lock.json')
 }
 
-run ".NET-Build mit Analyzern (Warnungen = Fehler)" dotnet_build
-run "Formatierung"                                 dotnet_format
-run "Tests inkl. Sicherheitstests"                 dotnet_tests
-run "Verwundbare Pakete (inkl. transitiv)"         dotnet_vulnerable
+run ".NET build with analyzers (warnings as errors)" dotnet_build
+run "Formatting"                                   dotnet_format
+run "Tests incl. security tests"                   dotnet_tests
+run "Vulnerable packages (incl. transitive)"       dotnet_vulnerable
 
 if [[ "${1:-}" != "--quick" ]]; then
-  run "Secrets (gitleaks: Verlauf + Arbeitskopie)"  gitleaks_scan
-  run "Semgrep (C#, Secrets, Docker, Actions)"     semgrep_scan
+  run "Secrets (gitleaks: history and working copy)" gitleaks_scan
+  run "Semgrep (C#, secrets, Docker, Actions)"     semgrep_scan
   run "Workflows (actionlint)"                     actionlint_scan
   run "Workflows (zizmor)"                         zizmor_scan
   run "Dockerfiles (hadolint)"                     hadolint_scan
-  run "Shell-Skripte (ShellCheck)"                 shellcheck_scan
-  run "npm packages (npm audit)"                    npm_vulnerable
+  run "Shell scripts (ShellCheck)"                 shellcheck_scan
+  run "npm packages (npm audit)"                   npm_vulnerable
 fi
 
 echo
 if ((${#failed[@]})); then
-  printf '\033[31mSecurity Gate NICHT bestanden:\033[0m\n'; printf '  - %s\n' "${failed[@]}"; exit 1
+  printf '\033[31mSecurity Gate failed:\033[0m\n'; printf '  - %s\n' "${failed[@]}"; exit 1
 fi
-printf '\033[32mSecurity Gate bestanden.\033[0m\n'
+printf '\033[32mSecurity Gate passed.\033[0m\n'

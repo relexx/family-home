@@ -13,7 +13,7 @@
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>moderate</NuGetAuditLevel>
-    <!-- Bekannte Schwachstellen ab "moderate" (NU1902–NU1904) brechen den Build ab -->
+    <!-- Known vulnerabilities from "moderate" up (NU1902–NU1904) fail the build -->
     <WarningsAsErrors>$(WarningsAsErrors);NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 
@@ -30,7 +30,7 @@
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>
 
-  <!-- In der CI muss exakt das restauriert werden, was in packages.lock.json steht -->
+  <!-- In CI, exactly what packages.lock.json says must be restored -->
   <PropertyGroup Condition="'$(CI)' == 'true' And Exists('$(MSBuildProjectDirectory)/packages.lock.json')">
     <RestoreLockedMode>true</RestoreLockedMode>
   </PropertyGroup>

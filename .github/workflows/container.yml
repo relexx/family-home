@@ -1,7 +1,7 @@
-name: Server-Container
+name: Server container
 
-# Baut das Server-Image, scannt es, und (nur auf main) pusht, signiert und attestiert es.
-# Der wöchentliche Lauf zieht Patches des Basis-Images nach, auch ohne Code-Änderung.
+# Builds the server image, scans it and (on main only) pushes, signs and attests it.
+# The weekly run picks up patches of the base image, even without a code change.
 on:
   pull_request:
     paths: ["src/FamilyHome.Server/**", "src/FamilyHome.Shared/**", "Directory.*.props", "global.json", ".github/workflows/container.yml"]
@@ -21,11 +21,11 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      packages: write          # Push nach GHCR
-      id-token: write          # keyless cosign + Attestierungen
+      packages: write          # push to GHCR
+      id-token: write          # keyless cosign and attestations
       attestations: write
-      security-events: write   # SARIF-Upload
-      actions: read            # codeql-action liest den Workflow-Lauf
+      security-events: write   # SARIF upload
+      actions: read            # codeql-action reads the workflow run
     steps:
       - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
@@ -35,7 +35,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Multi-Arch (amd64 + arm64 für NAS/Raspberry Pi bei Selbst-Hostern)
+      # Multi-arch (amd64 and arm64 for self-hosters on a NAS or Raspberry Pi)
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -48,7 +48,7 @@ jobs:
             type=sha,format=long
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build (lokal laden für den Scan)
+      - name: Build (load locally for the scan)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -57,7 +57,7 @@ jobs:
           tags: familyhome-server:scan
           pull: true
 
-      - name: Schwachstellen-Scan (bricht bei High/Critical ab)
+      - name: Vulnerability scan (fails on high or critical)
         id: scan
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
@@ -67,7 +67,7 @@ jobs:
           only-fixed: true
           output-format: sarif
 
-      - name: Scan-Ergebnis ins Security-Tab
+      - name: Scan result to the Security tab
         if: always() && steps.scan.outputs.sarif != ''
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
@@ -99,13 +99,13 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         if: github.event_name != 'pull_request'
 
-      - name: Signieren (keyless, an diesen Workflow gebunden)
+      - name: Sign (keyless, bound to this workflow)
         if: github.event_name != 'pull_request'
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: cosign sign --yes "${IMAGE}@${DIGEST}"
 
-      - name: SBOM erzeugen
+      - name: Generate the SBOM
         if: github.event_name != 'pull_request'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -114,7 +114,7 @@ jobs:
           output-file: sbom.spdx.json
           upload-artifact: false
 
-      - name: SBOM attestieren
+      - name: Attest the SBOM
         if: github.event_name != 'pull_request'
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
@@ -123,7 +123,7 @@ jobs:
           sbom-path: sbom.spdx.json
           push-to-registry: true
 
-      - name: Build-Provenance attestieren
+      - name: Attest the build provenance
         if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

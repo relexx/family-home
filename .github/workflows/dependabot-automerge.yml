@@ -1,6 +1,6 @@
 name: Dependabot Auto-Merge (Patch)
 
-# Patch-Updates von Abhängigkeiten werden nach grünen Pflicht-Checks automatisch gemergt.
+# Patch updates of dependencies are merged automatically once the required checks are green.
 # Minor and major updates need a manual approval (docs/SECURITY-CONCEPT.md ch. 5.2).
 on:
   pull_request:

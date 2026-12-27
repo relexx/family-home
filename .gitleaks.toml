@@ -1,9 +1,9 @@
-# gitleaks-Konfiguration (Security Gate): Standardregeln plus Ausnahmen für Build-Ausgaben
+# gitleaks configuration (Security Gate): the default rules plus exceptions for build output
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Build-Ausgaben und Lock-Dateien"
+description = "Build output and lock files"
 paths = [
   '''(^|/)(bin|obj)/''',
   '''packages\.lock\.json$''',
