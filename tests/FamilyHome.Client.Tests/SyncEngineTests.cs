@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using FamilyHome.Client.Data;
+using FamilyHome.Client.Features.More;
+using FamilyHome.Client.Resources;
 using FamilyHome.Client.Sync;
 using FamilyHome.Shared.Model;
 using FamilyHome.Shared.Sync;
@@ -136,6 +138,40 @@ public sealed class SyncEngineTests : IAsyncDisposable
         Assert.False(await _engine.SyncNowAsync());
 
         Assert.Equal(SyncStatus.NotConnected, _engine.Status);
+    }
+
+    [Fact]
+    public async Task MoreTab_ShowsTheResultOfASyncItDidNotStart()
+    {
+        var engine = Engine();
+        var more = new MoreViewModel(engine);
+        Assert.Equal(Strings.SyncNotConnected, more.SyncStatus);
+
+        Assert.True(await engine.SyncNowAsync());
+
+        Assert.Equal(Strings.SyncSucceeded, more.SyncStatus);
+    }
+
+    [Fact]
+    public async Task MoreTab_ServerUnreachable_ShowsOffline()
+    {
+        _server.Unreachable = true;
+        var more = new MoreViewModel(Engine());
+
+        await more.SyncNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(Strings.SyncOffline, more.SyncStatus);
+    }
+
+    [Fact]
+    public async Task MoreTab_CertificateNotAccepted_ShowsFailed()
+    {
+        _server.Status = HttpStatusCode.Unauthorized;
+        var more = new MoreViewModel(Engine());
+
+        await more.SyncNowCommand.ExecuteAsync(null);
+
+        Assert.Equal(Strings.SyncFailed, more.SyncStatus);
     }
 
     [Fact]
