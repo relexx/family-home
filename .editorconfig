@@ -18,15 +18,15 @@ dotnet_style_prefer_collection_expression = true:suggestion
 
 # --- Security Gate (openspec/specs/contribution-workflow/spec.md) ---
 [*.cs]
-# Alle Sicherheitsregeln der .NET-Analyzer sind Fehler
+# All security rules of the .NET analyzers are errors
 dotnet_analyzer_diagnostic.category-Security.severity = error
-# Verbotene APIs (BannedSymbols.txt)
+# Banned APIs (BannedSymbols.txt)
 dotnet_diagnostic.RS0030.severity = error
-# Meziantou: Regeln, die hier nicht passen
-dotnet_diagnostic.MA0004.severity = none   # ConfigureAwait – ASP.NET Core/Avalonia brauchen es nicht
-dotnet_diagnostic.MA0048.severity = none   # Dateiname = Typname – mehrere kleine Typen pro Datei sind hier erlaubt
-dotnet_diagnostic.MA0026.severity = none   # TODO-Kommentare sind unser Marker für offene Arbeit ("TODO Phase N")
+# Meziantou: rules that do not fit here
+dotnet_diagnostic.MA0004.severity = none   # ConfigureAwait: ASP.NET Core and Avalonia do not need it
+dotnet_diagnostic.MA0048.severity = none   # file name = type name: several small types per file are allowed here
+dotnet_diagnostic.MA0026.severity = none   # TODO comments are our marker for open work ("TODO Phase N")
 
-# EF-Core-Entitäten brauchen konkrete Collection-Typen
+# EF Core entities need concrete collection types
 [src/FamilyHome.Shared/Model/*.cs]
 dotnet_diagnostic.MA0016.severity = none

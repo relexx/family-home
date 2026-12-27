@@ -4,8 +4,8 @@ rules:
     languages: [csharp]
     severity: WARNING
     message: >-
-      Öffentlicher Endpunkt (AllowAnonymous). Nur zulässig, wenn die Route in DeviceEndpoints.PublicRoutes steht
-      und im PR begründet ist. Das Endpunkt-Inventar-Test erzwingt die Liste.
+      Public endpoint (AllowAnonymous). Allowed only if the route is in DeviceEndpoints.PublicRoutes and the PR
+      gives the reason. The endpoint inventory test enforces the list.
     pattern: $X.AllowAnonymous()
     paths:
       exclude: [src/FamilyHome.Server/Api/DeviceEndpoints.cs]
@@ -13,7 +13,7 @@ rules:
   - id: familyhome-no-logging-of-certificates-or-secrets
     languages: [csharp]
     severity: ERROR
-    message: Zertifikate, Schlüssel, Codes oder Passkey-Daten dürfen nicht geloggt werden.
+    message: Certificates, keys, codes and passkey data must not be logged.
     patterns:
       - pattern-either:
           - pattern: $LOG.$METHOD(..., $ARG, ...)
@@ -27,6 +27,6 @@ rules:
   - id: familyhome-no-cleartext-http-url
     languages: [csharp]
     severity: ERROR
-    message: Klartext-HTTP ist nur für localhost erlaubt.
+    message: Cleartext HTTP is allowed only for localhost.
     patterns:
       - pattern-regex: '"http://(?!localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|\+:)[^"]+"'

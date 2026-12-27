@@ -1,4 +1,4 @@
-# FamilyHome DevContainer: .NET 10 + Android-Workload + JDK 17 + Android SDK
+# FamilyHome DevContainer: .NET 10, Android workload, JDK 17, Android SDK
 
 # Scanners of the Security Gate (scripts/security-gate.sh): the same images and versions as .github/workflows/security-lint.yml
 # (.github/workflows/devcontainer.yml checks that they match). The container has no Docker, so the binaries are copied.
@@ -28,7 +28,7 @@ ENV PATH=${PATH}:${DOTNET_ROOT}:/home/vscode/.dotnet/tools:${ANDROID_HOME}/cmdli
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Dev-Image: Pakete bewusst nicht versionsgepinnt (folgen den Ubuntu-Sicherheitsupdates beim Rebuild)
+# Dev image: packages deliberately not pinned (they follow the Ubuntu security updates on a rebuild)
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -53,7 +53,7 @@ RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
     && unzip -q /tmp/clt.zip -d ${ANDROID_HOME}/cmdline-tools \
     && mv ${ANDROID_HOME}/cmdline-tools/cmdline-tools ${ANDROID_HOME}/cmdline-tools/latest \
     && rm /tmp/clt.zip \
-    # "yes" endet mit SIGPIPE, sobald sdkmanager fertig ist – mit pipefail sonst Exit 141
+    # "yes" ends with SIGPIPE once sdkmanager is done; with pipefail that would be exit 141
     && (yes || true) | sdkmanager --licenses > /dev/null \
     && sdkmanager "platform-tools" "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" \
     && chown -R vscode:vscode ${ANDROID_HOME}

@@ -1,4 +1,4 @@
-# Änderungen an Pipeline, Deployment und Sicherheitscode brauchen immer ein Review des Owners.
+# Changes to the pipeline, the deployment and the security code always need a review by the owner.
 /.github/                    @relexx
 /deploy/                     @relexx
 /.devcontainer/              @relexx

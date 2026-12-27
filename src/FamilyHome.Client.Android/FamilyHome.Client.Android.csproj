@@ -13,7 +13,7 @@
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
   </PropertyGroup>
 
-  <!-- Release-Signierung: Keystore liegt NICHT im Repo; Werte per Umgebungsvariablen (siehe README) -->
+  <!-- Release signing: the keystore is NOT in the repo; the values come from environment variables (see README) -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(FAMILYHOME_KEYSTORE)' != ''">
     <AndroidKeyStore>true</AndroidKeyStore>
     <AndroidSigningKeyStore>$(FAMILYHOME_KEYSTORE)</AndroidSigningKeyStore>

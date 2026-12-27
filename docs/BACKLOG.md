@@ -98,9 +98,18 @@ Must be done before real family data is on a real server.
   - 26e5d124 Staged rollout of server images
   - 60993fe4 Signed update manifest v2 and server relay (needed for the GitHub variant)
   - c287d9ed Self-updater for the GitHub variant
+  - f666c2d8 Android version code: a prerelease tag gets the code of its release (`v1.2.3-rc1` and `v1.2.3`), and MINOR
+    and PATCH must stay below 100 (`release-android.yml`); decide before the first release tag
 - 2be3b239 Security policy store; build it when the first package needs a policy value
 - 44921f73 SSRF guard for outbound HTTP; build it together with ICS or CalDAV
 - e25acec2 No AI attribution: shrink to one required check (size S)
+- Documentation in English (the rest of the translation series after #148, #153, #156 and #158; skip what a
+  change has done by then)
+  - 79e2a99d Translate `docs/SECURITY-CONCEPT.md`; repoint the links to its German heading anchors (e.g. `#4-daten`)
+  - bdf8abb7 Translate `docs/THREAT-MODEL.md`
+  - 7673fe10 `docs/SPECIFICATION.md`: translate the chapters that are still German, unless a change has moved them into
+    `openspec/specs/` by then
+  - The README follows with `restructure-documentation` and its follow-up `move-user-guide`
 
 ## Later: features
 

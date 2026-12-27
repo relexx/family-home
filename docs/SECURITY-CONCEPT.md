@@ -206,7 +206,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 
 ### 6.1 Repository-Einstellungen
 - **Öffentliches Repo** (Apache-2.0). Beiträge mit **DCO** (`Signed-off-by`) statt CLA.
-- **Ruleset „main schützen“** (branch protection for `main`): the required checks, the merge rules and who merges are specified in [openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md).
+- **Ruleset „Protect main“** (branch protection for `main`): the required checks, the merge rules and who merges are specified in [openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md).
 - **Secret Scanning + Push Protection**, **Dependabot Alerts + Security Updates**, **Private Vulnerability Reporting** (`SECURITY.md`), **OpenSSF Scorecard** öffentlich.
 - **Actions-Härtung:**
   - Actions auf Commit-SHA gepinnt;

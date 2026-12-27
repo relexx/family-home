@@ -27,7 +27,7 @@ env:
 
 jobs:
   build-test:
-    name: Build (Analyzer = Fehler), Format, Audit, Test
+    name: Build (analyzers as errors), format, audit, test
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -62,11 +62,11 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Locked Mode + NuGetAudit (Fehler ab "moderate") sind in Directory.Build.props für CI=true aktiv
+      # Locked mode and NuGetAudit (an error from "moderate" up) are active in Directory.Build.props when CI=true
       - name: Restore
         run: for p in $PROJECTS; do dotnet restore "$p" --locked-mode; done
 
-      - name: Format prüfen
+      - name: Check formatting
         run: for p in $PROJECTS; do dotnet format "$p" --verify-no-changes --no-restore; done
 
       - name: Build
@@ -78,7 +78,7 @@ jobs:
           dotnet test --project tests/FamilyHome.Server.Tests -c Release --no-build
           dotnet test --project tests/FamilyHome.Client.Tests -c Release --no-build
 
-      - name: Verwundbare Pakete (inkl. transitiv)
+      - name: Vulnerable packages (incl. transitive)
         run: |
           for p in $PROJECTS; do
             out=$(dotnet list "$p" package --vulnerable --include-transitive)
@@ -88,7 +88,7 @@ jobs:
           done
 
   android:
-    name: Android-APK (Debug)
+    name: Android APK (debug)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -130,7 +130,7 @@ jobs:
             exit 1
           fi
 
-      - name: Android-Workload
+      - name: Android workload
         run: dotnet workload install android
 
       # A lock file mismatch fails here with a clear error, not somewhere in the build

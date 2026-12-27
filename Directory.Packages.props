@@ -1,5 +1,5 @@
 <Project>
-  <!-- Central Package Management: Versionen nur hier pflegen -->
+  <!-- Central Package Management: keep versions only here -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>

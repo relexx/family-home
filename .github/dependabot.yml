@@ -73,7 +73,7 @@ updates:
       prefix: build
       include: scope
     ignore:
-      # Architektur-Tags "386.x.y.z" sind keine Versionen
+      # Architecture tags "386.x.y.z" are not versions
       - dependency-name: tomsquest/docker-radicale
         versions: [">= 100"]
       # PostgreSQL major updates only on purpose, with an upgrade script (docs/SECURITY-CONCEPT.md 5.2)

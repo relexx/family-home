@@ -56,7 +56,7 @@ Every commit of a pull request SHALL carry a `Signed-off-by` trailer with the au
 - **THEN** GitHub rejects the push
 
 ### Requirement: Required checks before merging
-A pull request SHALL be mergeable only when its branch is up to date with `main` and these checks are green: "Build (Analyzer = Fehler), Format, Audit, Test", "Android-APK (Debug)", "Secrets (gitleaks)", "Semgrep", "Workflows (zizmor, actionlint)", "Dockerfiles & Skripte (hadolint, ShellCheck)", "Analyse (csharp)", "Analyse (actions)", "review" (dependency review), "DCO" and "Conventional Commits". Review threads SHALL be resolved.
+A pull request SHALL be mergeable only when its branch is up to date with `main` and these checks are green: "Build (analyzers as errors), format, audit, test", "Android APK (debug)", "Secrets (gitleaks)", "Semgrep", "Workflows (zizmor, actionlint)", "Dockerfiles and scripts (hadolint, ShellCheck)", "Analyze (csharp)", "Analyze (actions)", "review" (dependency review), "DCO" and "Conventional Commits". Review threads SHALL be resolved.
 
 #### Scenario: All checks green
 - **WHEN** every required check is green and the branch is up to date

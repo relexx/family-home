@@ -1,6 +1,6 @@
-M:System.Net.Http.HttpClient.#ctor;Im Server IHttpClientFactory verwenden (Timeouts, Handler-Lebensdauer, zentrale Härtung)
-M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Im Server IHttpClientFactory verwenden
-M:System.Diagnostics.Process.Start(System.String);Keine Prozesse aus dem Server starten
-M:System.Diagnostics.Process.Start(System.Diagnostics.ProcessStartInfo);Keine Prozesse aus dem Server starten
-P:System.DateTimeOffset.UtcNow;Im Server TimeProvider verwenden (testbar, konsistent)
-P:System.DateTime.UtcNow;Im Server TimeProvider verwenden (testbar, konsistent)
+M:System.Net.Http.HttpClient.#ctor;Use IHttpClientFactory in the server (timeouts, handler lifetime, central hardening)
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Use IHttpClientFactory in the server
+M:System.Diagnostics.Process.Start(System.String);Do not start processes from the server
+M:System.Diagnostics.Process.Start(System.Diagnostics.ProcessStartInfo);Do not start processes from the server
+P:System.DateTimeOffset.UtcNow;Use TimeProvider in the server (testable, consistent)
+P:System.DateTime.UtcNow;Use TimeProvider in the server (testable, consistent)
