@@ -3,7 +3,7 @@
 /deploy/                     @relexx
 /.devcontainer/              @relexx
 /.githooks/                  @relexx
-/docs/SICHERHEIT.md          @relexx
+/docs/SECURITY-CONCEPT.md          @relexx
 /src/**/Security/            @relexx
 /src/FamilyHome.Server/Auth/ @relexx
 /Directory.Packages.props    @relexx

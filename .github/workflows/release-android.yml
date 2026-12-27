@@ -1,6 +1,6 @@
 name: Android-Release
 
-# Signierte Release-APK + Ed25519-signiertes Update-Manifest (docs/SICHERHEIT.md Kap. 5.1).
+# Signed release APK and an Ed25519-signed update manifest (docs/SECURITY-CONCEPT.md ch. 5.1).
 # Secrets liegen ausschließlich im Environment "release" (mit Pflicht-Freigabe, nur Tags v*).
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
       - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
-          # Adding a host needs the owner's review (docs/SICHERHEIT.md Kap. 6.1).
+          # Adding a host needs the owner's review (docs/SECURITY-CONCEPT.md ch. 6.1).
           allowed-endpoints: >
             github.com:443
             api.github.com:443
@@ -70,7 +70,7 @@ jobs:
         run: echo "version=$(jq -r .sdk.version global.json)" >> "$GITHUB_OUTPUT"
 
       # Exactly the SDK of global.json, in a directory of its own: the Android lock file contains
-      # Microsoft.NET.ILLink.Tasks in the runtime version of the SDK (docs/SICHERHEIT.md 6.3), and a newer SDK
+      # Microsoft.NET.ILLink.Tasks in the runtime version of the SDK (docs/SECURITY-CONCEPT.md 6.3), and a newer SDK
       # preinstalled on the runner would otherwise win through roll-forward.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         env:

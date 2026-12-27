@@ -56,6 +56,6 @@ commit on `main`.
 
 ## Ground rules
 
-- [docs/SPEZIFIKATION.md](docs/SPEZIFIKATION.md) and [docs/SICHERHEIT.md](docs/SICHERHEIT.md) are authoritative.
+- [docs/SPECIFICATION.md](docs/SPECIFICATION.md) and [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) are authoritative.
 - No tracking, advertising or analytics SDKs.
 - New dependencies need a reason and an Apache-2.0-compatible license.

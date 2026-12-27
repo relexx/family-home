@@ -22,7 +22,7 @@ FamilyHome ist eine Familien-App für Android mit eigenem Server und Live-Sync. 
 | Sprache | **Deutsch + Englisch** von Anfang an (resx) |
 | Betriebsmodell | **Open Source, Apache-2.0** (Server, Shared und App im öffentlichen Repo `relexx/family-home`). **Eine Familie pro Server**, selbst gehostet aus dem offiziellen, signierten Docker-Image. Zentrales Hosting ist für Version 1 nicht geplant |
 | Verteilung | **Kostenlos**: Google Play und GitHub Releases (später ggf. F-Droid). Unterstützung freiwillig per **Patreon-Link** |
-| Sicherheit | **Zero Trust**: Gerätezertifikate (Schlüssel im Android Keystore) und **mTLS** statt Tokens, **Passkeys** für Eltern und Kinder (für Kinder durch die Eltern abschaltbar), Server-Pinning, Security Gate bei jeder Änderung; Details in [SICHERHEIT.md](SICHERHEIT.md) |
+| Sicherheit | **Zero Trust**: Gerätezertifikate (Schlüssel im Android Keystore) und **mTLS** statt Tokens, **Passkeys** für Eltern und Kinder (für Kinder durch die Eltern abschaltbar), Server-Pinning, Security Gate bei jeder Änderung; Details in [SECURITY-CONCEPT.md](SECURITY-CONCEPT.md) |
 | Aktualität | Play-Variante über Play-Updates, GitHub-Variante mit eigenem Selbst-Updater (signiertes Manifest). Server-Images werden signiert, wöchentlich neu gebaut und bei Selbst-Hostern mit Prüfung ausgerollt; Dependabot + GitHub-Prüfroutinen |
 | Deployment | `docker-compose` mit **Caddy** (Let's Encrypt + Prüfung der Gerätezertifikate). Öffentlich erreichbar **ohne VPN**; nur Geräte mit gültigem Zertifikat erreichen den Server. VPN bleibt optional |
 | MVP | **Kalender + Erinnerungen**, **Todos + Einkaufsliste** |
@@ -236,7 +236,7 @@ services planned so far:
   - Rollen sind `Parent` (Eltern), `Child` (Kind) und `None` (keine Familienrolle).
   - **Admin** ist ein Zusatzrecht. Es erlaubt Mitglieder einladen, Rollen und Admin-Recht ändern, Konten zurücksetzen (Kap. 5.4), Geräte entsperren, die Sicherheitsrichtlinie ändern (Kap. 5.5) und das Audit-Log lesen. **Jede Admin-Aktion verlangt ein frisches Step-up mit Passkey** (wie `sudo`). So nützen Admin-Rechte auf einem gestohlenen, entsperrten Handy nichts.
   - Ein Elternteil kann Admin sein. Kinder sind **nie** Admin.
-  - **Reine Admin-Konten** (Rolle `None` + Admin) sind für Personen gedacht, die den Server betreuen, aber nicht zur Familie gehören. Sie erhalten über die API **keine Inhalte** (Termine, Listen, Personen, Notfallkarte usw.), sondern nur Konten, Geräte, Richtlinie und Audit-Log. Sie können deshalb auch keine Datenflüsse einrichten (Quellen, Export). Wer Zugriff auf den Host hat, sieht trotzdem die Datenbank (SICHERHEIT.md Kap. 1, Restrisiko „Betreiber“).
+  - **Reine Admin-Konten** (Rolle `None` + Admin) sind für Personen gedacht, die den Server betreuen, aber nicht zur Familie gehören. Sie erhalten über die API **keine Inhalte** (Termine, Listen, Personen, Notfallkarte usw.), sondern nur Konten, Geräte, Richtlinie und Audit-Log. Sie können deshalb auch keine Datenflüsse einrichten (Quellen, Export). Wer Zugriff auf den Host hat, sieht trotzdem die Datenbank (SECURITY-CONCEPT.md Kap. 1, Restrisiko „Betreiber“).
   - Wichtig: Wer Konten zurücksetzen darf, kann ein Konto übernehmen und dann dessen Inhalte sehen. Das lässt sich nicht verhindern, nur erschweren und sichtbar machen (Kap. 5.4: Stufen, R1–R4, Alarm an alle Admins, Audit-Log, Banner).
   - Ein Admin kann sich nicht selbst zurücksetzen (dafür Kap. 5.4, Stufe 3). **Der letzte aktive Admin** kann das Admin-Recht nie verlieren, nicht zum Kind herabgestuft und nicht deaktiviert werden; der Server verweigert das. Empfohlen sind mindestens **zwei Admins**; mit nur einem zeigt die App dauerhaft den Hinweis „Zweiten Admin einrichten“, erzwingt ihn aber nicht.
 - **Ersteinrichtung:**
@@ -256,7 +256,7 @@ services planned so far:
   - Reine Admin-Konten sehen beim Einladen eine Personenliste mit nur ID, Anzeigename, Erstellungsdatum, Rolle und Status (`GET /api/v1/invitations/people`), keine weiteren Inhalte.
 - **Geräte-Identität:**
   - Jedes Gerät erhält beim Beitritt ein **kurzlebiges Zertifikat** der Familien-CA (7 Tage, automatisch erneuert). Der private Schlüssel liegt im Android Keystore.
-  - Jede Verbindung ist **mutual TLS**; es gibt keine Access- oder Refresh-Tokens. Details in [SICHERHEIT.md](SICHERHEIT.md), Kap. 2.1.
+  - Jede Verbindung ist **mutual TLS**; es gibt keine Access- oder Refresh-Tokens. Details in [SECURITY-CONCEPT.md](SECURITY-CONCEPT.md), Kap. 2.1.
 - **Anmeldung:**
   - **Eltern und Kinder** melden sich mit **Passkey** an. Für Kinder können die Eltern den Passkey **deaktivieren**; dann bindet allein die von den Eltern bestätigte Einladung das Gerät.
   - Kritische Aktionen verlangen eine erneute Passkey-Bestätigung (Step-up). Jeder Beitritt wird bestätigt: ein neues Konto durch einen Admin (Kinder auch durch ein Elternteil), ein weiteres Gerät eines bestehenden Kontos nach Kap. 5.4, Stufe 0.
@@ -319,7 +319,7 @@ services planned so far:
 Die Rechte werden **auf dem Server** durchgesetzt; die UI blendet nur aus. Die Regeln liegen in `FamilyHome.Shared` (`PermissionRules`), damit Client und Server dieselbe Logik nutzen.
 
 ### 5.3 Sicherheit & Datenschutz
-Das vollständige Sicherheitskonzept steht in **[SICHERHEIT.md](SICHERHEIT.md)**: Bedrohungsmodell, Zero Trust, Transport, Datenverschlüsselung, Self-Updates, GitHub-Prüfroutinen und DevContainer. Die Kurzfassung:
+Das vollständige Sicherheitskonzept steht in **[SECURITY-CONCEPT.md](SECURITY-CONCEPT.md)**: Bedrohungsmodell, Zero Trust, Transport, Datenverschlüsselung, Self-Updates, GitHub-Prüfroutinen und DevContainer. Die Kurzfassung:
 - Öffentlich erreichbar ohne VPN, aber nur Geräte mit gültigem Zertifikat der Familien-CA erreichen den Server (mTLS am Proxy); Pinning des Server-Schlüssels beim Beitritt
 - Rechte pro Objekt auf dem Server (deny by default, automatisch per Endpunkt-Inventar getestet), getrennte DB-Rollen, Audit-Log
 - Jede Änderung durchläuft das **Security Gate** (Analyzer, Banned APIs, CodeQL, Semgrep, gitleaks, Linter für Container und Pipelines, Sicherheitstests)
@@ -363,7 +363,7 @@ Kinder ohne Passkey brauchen keine Wiederherstellung: Ein Elternteil oder Admin 
 - **R6 – Benachrichtigung ehrlich:**
   - Ohne Push-Dienst erreichen Hinweise ein Gerät nur, wenn es synchronisiert; die App sagt das so.
   - Ab Phase 2 lässt sich ein zweiter Kanal einrichten: E-Mail über einen eigenen SMTP-Server oder selbst gehostetes Push (ntfy/UnifiedPush). Er dient **nur der Benachrichtigung**, nie als Weg zur Wiederherstellung.
-- **R7 – Grenzen pro Konto:** höchstens eine offene Anfrage und drei pro Woche, zusätzlich zu den Rate Limits pro IP und global (SICHERHEIT.md Kap. 3.1).
+- **R7 – Grenzen pro Konto:** höchstens eine offene Anfrage und drei pro Woche, zusätzlich zu den Rate Limits pro IP und global (SECURITY-CONCEPT.md Kap. 3.1).
 
 **Einspruch der Admins (Stufe 2b):** Ein Einspruch bricht die Anfrage ab. Gegen eine neue Anfrage für dasselbe Konto kann derselbe Admin innerhalb von 30 Tagen nicht erneut Einspruch erheben; das kann dann nur ein anderer Admin. Ein einzelner Admin kann eine Wiederherstellung also nicht dauerhaft blockieren. Gibt es keinen anderen Admin, bleibt die Host-Konsole.
 
@@ -531,7 +531,7 @@ Prinzipien: einhändig bedienbar, schnelles Erfassen (Einkaufseintrag in einer Z
 | Deep-Links | Intent-Filter `familyhome://` (Termin öffnen; `join` nur als Hinweis auf den In-App-Scanner, ohne Code). Alle Parameter gelten als feindlich und werden auf Länge und Format geprüft |
 | Externe Apps | `PackageManager.GetLaunchIntentForPackage`; `<queries>` im Manifest für Paket-Sichtbarkeit. Keine freien Intent-URIs (Kap. 2.4) |
 | App-Sperre | `BiometricPrompt`; für private Inhalte und Notfallkarte wahlweise nur `BIOMETRIC_STRONG` (Kap. 5.1) |
-| Varianten | Ein Code, zwei Builds über `-p:Distribution=Play\|Direct`. **Play:** Updates über Play (In-App-Updates-API für Pflicht-Updates), kein `REQUEST_INSTALL_PACKAGES`. **Direct** (GitHub Releases): eigener Selbst-Updater mit Ed25519-signiertem Manifest, Installation per `PackageInstaller`-Session, nach dem ersten Update still (SICHERHEIT.md, Kap. 5.1) |
+| Varianten | Ein Code, zwei Builds über `-p:Distribution=Play\|Direct`. **Play:** Updates über Play (In-App-Updates-API für Pflicht-Updates), kein `REQUEST_INSTALL_PACKAGES`. **Direct** (GitHub Releases): eigener Selbst-Updater mit Ed25519-signiertem Manifest, Installation per `PackageInstaller`-Session, nach dem ersten Update still (SECURITY-CONCEPT.md, Kap. 5.1) |
 | Passkeys | AndroidX Credential Manager (`Xamarin.AndroidX.Credentials`) **ohne** `credentials-play-services-auth`, also ohne Google-SDK. Der Nutzer wählt den Passkey-Anbieter selbst (Google Passwortmanager, Bitwarden, 1Password …) oder einen Hardware-Sicherheitsschlüssel. Hat ein Gerät keinen Anbieter, sagt die App das klar und nennt diese Alternativen; eine Anmeldung ohne Passkey gibt es für Erwachsene nicht. Die Relying-Party-ID ist die Domain des Familien-Servers, der `/.well-known/assetlinks.json` automatisch ausliefert |
 | Gerätezertifikat | Schlüssel im Android Keystore (StrongBox, falls vorhanden), CSR beim Beitritt, mTLS über `AndroidMessageHandler` mit eigenem `KeyManager`; SignalR über Server-Sent Events (Spike in Phase 0) |
 | Play-Richtlinien | `USE_EXACT_ALARM` als Kalender-Kernfunktion deklarieren. Zielgruppe „Eltern“ (Familien-Richtlinie prüfen, da Kinder die App mitnutzen). Datensicherheits-Formular: keine Datenweitergabe, kein Tracking |
@@ -608,7 +608,7 @@ intern   GET  /health                 nur im Container-Netz (Docker-Healthcheck)
 
 | Phase | Inhalt | Ergebnis |
 |---|---|---|
-| **0 – Fundament** | DevContainer (mit Egress-Firewall), Solution, **Security Gate** und GitHub-Prüfroutinen (SICHERHEIT.md Kap. 6–7), Familien-CA, Gerätezertifikate + mTLS über Caddy (inkl. Spike unter .NET Android), Passkeys, Audit-Log, Ersteinrichtung, Sync-Kern (Push/Pull/SignalR) mit Tests inkl. Prüfung der Patch-Felder, Step-up, Admin-Zusatzrecht und reine Admin-Konten, Wiederherstellung nach Stufenmodell 0–3 mit R1–R4 und R7 (Richtlinie fest „Ausgewogen“), Vergleichscode beim Beitritt, App-Shell mit Navigation, Login/Join, lokale DB, Theme, DE/EN | Gerät kann sich verbinden, Daten fließen |
+| **0 – Fundament** | DevContainer (mit Egress-Firewall), Solution, **Security Gate** und GitHub-Prüfroutinen (SECURITY-CONCEPT.md Kap. 6–7), Familien-CA, Gerätezertifikate + mTLS über Caddy (inkl. Spike unter .NET Android), Passkeys, Audit-Log, Ersteinrichtung, Sync-Kern (Push/Pull/SignalR) mit Tests inkl. Prüfung der Patch-Felder, Step-up, Admin-Zusatzrecht und reine Admin-Konten, Wiederherstellung nach Stufenmodell 0–3 mit R1–R4 und R7 (Richtlinie fest „Ausgewogen“), Vergleichscode beim Beitritt, App-Shell mit Navigation, Login/Join, lokale DB, Theme, DE/EN | Gerät kann sich verbinden, Daten fließen |
 | **1 – MVP** | Kalender (alle Ansichten, Kategorien, Personen, Wiederholungen, Erinnerungen, Feiertage), Todos & Einkauf (Listen, Kategorien, Vorlagen, Vorschläge, Kalender-Verknüpfung, Sichtbarkeit inkl. privater Listen, Detailansicht, Suche über Todos und Termine, automatisches Aufräumen, Export, Papierkorb, Sync-Anzeige), Sichtbarkeit für Termine, App-Sperre, gleichberechtigte Eltern, Mitglieder verlassen die Familie, Härtung von Benachrichtigungen und Eingabefeldern, lokale Löschung gesperrter Geräte, CalDAV bidirektional (ohne private Daten, mit SSRF-Schutz), Schulferien-ICS, Notifications, Hintergrund-Sync, SQLCipher, Updates (Play bzw. Selbst-Updater), Versions-Aushandlung App↔Server, signiertes Server-Deployment mit Rollback, Backups | Familie nutzt die App täglich |
 | **2** | People-Graph inkl. CardDAV, Geburtstage aus dem Graph, Fahrdienst, Linkliste, Dashboard, Widgets, Schnellerfassung, gemeinsame Geräte, Sicherheitsrichtlinie mit Voreinstellungen und Oberfläche (Kap. 5.5), Ampel „Wiederherstellbarkeit“, Benachrichtigung per E-Mail (eigener SMTP) bzw. ntfy/UnifiedPush; Todos: Wiederholungen, Prioritäten, Unteraufgaben, automatische Listenzuordnung (offline), Vorschläge aus dem Verlauf | |
 | **3** | Essensplan, Notfallkarte, Geschenkideen, Anhänge, „Wo ist was?“ (Memorizer mit Fotos und Auto-Keywords), ortsbasierte Erinnerungen (nur auf dem Gerät) | |
@@ -624,7 +624,7 @@ intern   GET  /health                 nur im Container-Netz (Docker-Healthcheck)
 - Gibt es bereits einen CalDAV-Server (Nextcloud o. ä.) für erste Integrationstests? Im DevContainer läuft zum Testen ein **Radicale**.
 - Welche Familienmitglieder bekommen Geräte bzw. Accounts (für Seed-/Testdaten)
 - ML-Laufzeit, gemeinsam für „Wo ist was?“ (Bilderkennung) und die automatische Listenzuordnung (Textklassifikation, muss offline auf dem Gerät laufen): ONNX Runtime on-device, ML Kit (Google-SDK, Spannung zu „keine Drittanbieter-SDKs“) oder für den Memorizer serverseitig (ONNX)? Modellgröße gegen APK-Größe abwägen
-- Ende-zu-Ende-Verschlüsselung privater Listen und Termine (Schutz auch vor dem Server-Betreiber) – nötig oder akzeptiertes Restrisiko? Bis zur Entscheidung gilt SICHERHEIT.md Kap. 1 (Restrisiko, dokumentiert)
+- Ende-zu-Ende-Verschlüsselung privater Listen und Termine (Schutz auch vor dem Server-Betreiber) – nötig oder akzeptiertes Restrisiko? Bis zur Entscheidung gilt SECURITY-CONCEPT.md Kap. 1 (Restrisiko, dokumentiert)
 - Gastrolle für Großeltern, Babysitter und Betreuer (eingeschränkte, zeitlich begrenzte Sicht), damit niemand ein Elternkonto teilt
 - Patchwork-Familien (ein Kind in zwei Haushalten mit zwei Servern): für Version 1 ausgeschlossen, Konzept für später
 - Wiederherstellung per E-Mail (nach Phase 2): Ob und mit welchen Einstellungen E-Mail mehr sein darf als ein Benachrichtigungskanal, z. B. als zusätzliches Signal, das eine Frist verkürzt oder mit „Das war ich nicht“ abbricht. E-Mail allein darf nie zur Wiederherstellung reichen, weil ein übernommenes oder gemeinsam genutztes Postfach sonst das Konto übernimmt

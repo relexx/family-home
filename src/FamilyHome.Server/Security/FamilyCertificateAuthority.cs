@@ -4,7 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace FamilyHome.Server.Security;
 
 /// <summary>
-/// The family server's own certificate authority for device certificates (docs/SICHERHEIT.md chapter 2.1).
+/// The family server's own certificate authority for device certificates (docs/SECURITY-CONCEPT.md chapter 2.1).
 /// Issues and checks only end-entity certificates for TLS client authentication.
 /// </summary>
 public sealed class FamilyCertificateAuthority : IDisposable

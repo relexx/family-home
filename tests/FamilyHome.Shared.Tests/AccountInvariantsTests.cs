@@ -5,7 +5,7 @@ namespace FamilyHome.Shared.Tests;
 
 public class AccountInvariantsTests
 {
-    /// <summary>All 12 combinations of role × admin × person; exactly four are valid (docs/SPEZIFIKATION.md Kap. 5.1).</summary>
+    /// <summary>All 12 combinations of role × admin × person; exactly four are valid (docs/SPECIFICATION.md ch. 5.1).</summary>
     public static TheoryData<Role, bool, bool, bool> AllCombinations()
     {
         var data = new TheoryData<Role, bool, bool, bool>();

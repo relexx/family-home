@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sets the passwords of the roles from 10-roles.sql (docs/SICHERHEIT.md Kap. 2.3). Runs once as the image's superuser
+# Sets the passwords of the roles from 10-roles.sql (docs/SECURITY-CONCEPT.md ch. 2.3). Runs once as the image's superuser
 # on an empty data volume (/docker-entrypoint-initdb.d). Never prints a password: psql gets them as variables and
 # quotes them itself (:'name').
 set -eu

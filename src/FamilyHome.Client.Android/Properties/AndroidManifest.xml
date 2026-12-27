@@ -4,7 +4,7 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <!-- Only what the app uses today; reminders, links and updates add theirs when they are built (GUIDELINES: YAGNI) -->
 
-  <!-- Hardening: no cleartext HTTP, no cloud or device backups of the app data (docs/SICHERHEIT.md ch. 3.2, 4) -->
+  <!-- Hardening: no cleartext HTTP, no cloud or device backups of the app data (docs/SECURITY-CONCEPT.md ch. 3.2, 4) -->
   <application android:label="FamilyHome"
                android:icon="@drawable/Icon"
                android:allowBackup="false"

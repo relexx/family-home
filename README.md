@@ -1,10 +1,10 @@
 # FamilyHome
 
 [![Lizenz: Apache 2.0](https://img.shields.io/badge/Lizenz-Apache_2.0-blue.svg)](LICENSE)
-[![Status: in Entwicklung](https://img.shields.io/badge/Status-in_Entwicklung-orange.svg)](docs/SPEZIFIKATION.md#10-phasenplan)
+[![Status: in Entwicklung](https://img.shields.io/badge/Status-in_Entwicklung-orange.svg)](docs/SPECIFICATION.md#10-phasenplan)
 [![Plattform: Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84.svg?logo=android&logoColor=white)](#2-die-app-installieren)
 [![.NET 10](https://img.shields.io/badge/.NET-10_LTS-512BD4.svg?logo=dotnet&logoColor=white)](global.json)
-[![Kein Tracking](https://img.shields.io/badge/Tracking-keins-success.svg)](docs/SICHERHEIT.md#4-daten)
+[![Kein Tracking](https://img.shields.io/badge/Tracking-keins-success.svg)](docs/SECURITY-CONCEPT.md#4-daten)
 
 [![CI](https://github.com/relexx/family-home/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/relexx/family-home/actions/workflows/ci.yml)
 [![Security Lint](https://github.com/relexx/family-home/actions/workflows/security-lint.yml/badge.svg?branch=main)](https://github.com/relexx/family-home/actions/workflows/security-lint.yml)
@@ -157,8 +157,8 @@ Fragt jemanden im Bekanntenkreis, der eine NAS oder einen Raspberry Pi betreibt:
 - **Open Source** unter der [Apache License 2.0](LICENSE).
 - **Selbst gehostet:** Jede Familie betreibt ihren eigenen Server aus dem offiziellen, signierten Docker-Image (eine Familie pro Server).
 - **Verteilung:** Google Play und GitHub Releases.
-- Spezifikation und Phasenplan: [docs/SPEZIFIKATION.md](docs/SPEZIFIKATION.md)
-- Sicherheit, Updates und GitHub-Prüfroutinen: [docs/SICHERHEIT.md](docs/SICHERHEIT.md), Meldungen: [SECURITY.md](SECURITY.md)
+- Spezifikation und Phasenplan: [docs/SPECIFICATION.md](docs/SPECIFICATION.md)
+- Sicherheit, Updates und GitHub-Prüfroutinen: [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md), Meldungen: [SECURITY.md](SECURITY.md)
 - Instructions for coding agents (Claude Code, Cline, Kilo Code): [AGENTS.md](AGENTS.md); requirements and planned changes: [openspec/](openspec/)
 - Engineering guidelines (structure, code rules, Definition of Done): [docs/GUIDELINES.md](docs/GUIDELINES.md)
 
@@ -314,4 +314,4 @@ Ein VPN ist **nicht** nötig. Caddy holt automatisch ein Let's-Encrypt-Zertifika
 cd deploy && cp .env.example .env && ./update.sh
 ```
 
-`update.sh` rollt das Server-Image nur aus, wenn die cosign-Signatur aus genau diesem Repository stammt. Nach dem Rollout prüft es den Healthcheck und rollt bei einem Fehlschlag automatisch zurück. Richtet es als täglichen systemd-Timer ein. Details stehen in [docs/SICHERHEIT.md](docs/SICHERHEIT.md), Kap. 3 und 5.2.
+`update.sh` rollt das Server-Image nur aus, wenn die cosign-Signatur aus genau diesem Repository stammt. Nach dem Rollout prüft es den Healthcheck und rollt bei einem Fehlschlag automatisch zurück. Richtet es als täglichen systemd-Timer ein. Details stehen in [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md), Kap. 3 und 5.2.

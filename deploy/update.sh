@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verifiziertes Server-Update mit Rollback (docs/SICHERHEIT.md Kap. 5.2).
+# Verified server update with rollback (docs/SECURITY-CONCEPT.md ch. 5.2).
 # Gedacht für einen täglichen systemd-Timer auf dem Host. Benötigt: docker, cosign, curl.
 #
 #  1. Neuesten Digest von :latest ermitteln

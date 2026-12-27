@@ -25,7 +25,7 @@ documentation stays in the repository instead).
   - "Selbst hosten (Entwurf)" → `docs/hosting/self-hosting.md`, translated to English.
 - `README.md` keeps the sections for families for now; its section "Für Entwickler & Technikinteressierte" becomes a
   short list of links, and step 1 of "So kommt FamilyHome zu euch" links the hosting guide.
-- References to the moved README sections are repointed (code comments, `CONTRIBUTING.md`, `docs/SICHERHEIT.md`).
+- References to the moved README sections are repointed (code comments, `CONTRIBUTING.md`, `docs/SECURITY-CONCEPT.md`).
 
 ## Capabilities
 
@@ -44,7 +44,7 @@ relies on it and does not change it.
   follow-up change `move-user-guide` (one line in `docs/BACKLOG.md`), because both together exceed the size limit of
   one pull request.
 - A published documentation site (GitHub Pages) and an automatic link check in the CI (design.md, decisions 1 and 4).
-- `docs/SPEZIFIKATION.md`, `docs/SICHERHEIT.md`, `docs/THREAT-MODEL.md`, `docs/GUIDELINES.md`, `docs/BACKLOG.md`: they
+- `docs/SPECIFICATION.md`, `docs/SECURITY-CONCEPT.md`, `docs/THREAT-MODEL.md`, `docs/GUIDELINES.md`, `docs/BACKLOG.md`: they
   stay where they are and are only listed in the index; their content does not change apart from one link.
 - Translating German text outside the moved sections.
 
@@ -54,7 +54,7 @@ relies on it and does not change it.
   - `README.md`
   - `docs/README.md`, `docs/hosting/self-hosting.md`, `docs/development/devcontainer.md`,
     `docs/development/repository-settings.md` (new)
-  - `docs/SICHERHEIT.md` (one link in the ch. 8 stub), `docs/BACKLOG.md` (one line for `move-user-guide`)
+  - `docs/SECURITY-CONCEPT.md` (one link in the ch. 8 stub), `docs/BACKLOG.md` (one line for `move-user-guide`)
   - `CONTRIBUTING.md` (one link)
   - `.devcontainer/Caddyfile.dev`, `.devcontainer/init-firewall.sh`,
     `src/FamilyHome.Client.Android/FamilyHome.Client.Android.csproj`, `src/FamilyHome.Server/Program.cs`

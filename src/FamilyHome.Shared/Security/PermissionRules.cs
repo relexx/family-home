@@ -2,7 +2,7 @@ using FamilyHome.Shared.Model;
 
 namespace FamilyHome.Shared.Security;
 
-/// <summary>Who is signed in: enough context to evaluate the permissions of docs/SPEZIFIKATION.md chapter 5.2.</summary>
+/// <summary>Who is signed in: enough context to evaluate the permissions of docs/SPECIFICATION.md chapter 5.2.</summary>
 /// <param name="PersonId">The actor's person; <c>null</c> for admin-only accounts.</param>
 public sealed record Actor(Guid AccountId, Guid? PersonId, Role Role, bool IsAdmin)
 {

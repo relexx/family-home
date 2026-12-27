@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FamilyHome.Client.Data;
 
-/// <summary>Local offline copy of the family data, the server copies and the outbox (docs/SPEZIFIKATION.md 4.2).</summary>
+/// <summary>Local offline copy of the family data, the server copies and the outbox (docs/SPECIFICATION.md 4.2).</summary>
 public class LocalDbContext : DbContext
 {
     public static string DatabasePath { get; set; } = DefaultDatabasePath();

@@ -7,7 +7,7 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
 
-  <!-- Supply Chain (docs/SICHERHEIT.md Kap. 6.3) -->
+  <!-- Supply Chain (docs/SECURITY-CONCEPT.md ch. 6.3) -->
   <PropertyGroup>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NuGetAudit>true</NuGetAudit>

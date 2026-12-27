@@ -80,7 +80,7 @@ public sealed class SyncEngine : IAsyncDisposable
         _ = SyncNowAsync();
         var connection = _connection;
         var hub = new HubConnectionBuilder()
-            // Server-sent events only: the transport that runs through the certificate handler (docs/SICHERHEIT.md 2.1)
+            // Server-sent events only: the transport that runs through the certificate handler (docs/SECURITY-CONCEPT.md 2.1)
             .WithUrl(new Uri(connection.ServerAddress, SyncHubMethods.HubPath), HttpTransportType.ServerSentEvents,
                 options => options.HttpMessageHandlerFactory = _ => connection.CreateHandler())
             .WithAutomaticReconnect()

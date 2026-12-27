@@ -1,7 +1,7 @@
 namespace FamilyHome.Shared.Model;
 
 /// <summary>
-/// Base of every synchronized entity (docs/SPEZIFIKATION.md ch. 4 and 6). The client creates the ids as UUIDv7, so that
+/// Base of every synchronized entity (docs/SPECIFICATION.md ch. 4 and 6). The client creates the ids as UUIDv7, so that
 /// objects can be created and linked offline.
 /// </summary>
 public abstract class EntityBase

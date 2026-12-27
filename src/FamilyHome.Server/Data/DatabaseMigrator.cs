@@ -5,7 +5,7 @@ using Npgsql;
 namespace FamilyHome.Server.Data;
 
 /// <summary>
-/// One-shot command <c>dotnet FamilyHome.Server.dll migrate</c> (docs/SICHERHEIT.md Kap. 2.3): creates the schema with
+/// One-shot command <c>dotnet FamilyHome.Server.dll migrate</c> (docs/SECURITY-CONCEPT.md ch. 2.3): creates the schema with
 /// the migrator role, which owns it and is the only role with DDL rights. The server itself connects as
 /// <c>familyhome_app</c> (DML only) and never sees the migrator password.
 /// </summary>

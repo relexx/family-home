@@ -1,4 +1,4 @@
-# Selbst-Hosting eines FamilyHome-Servers (eine Familie pro Server), docs/SICHERHEIT.md Kap. 3 und 5.2.
+# Self-hosting a FamilyHome server (one family per server), docs/SECURITY-CONCEPT.md ch. 3 and 5.2.
 # Das Server-Image kommt signiert aus GHCR; deploy/update.sh prüft die cosign-Signatur, bevor es ausgerollt wird.
 # Start:  cp .env.example .env  &&  (Werte setzen)  &&  ./update.sh
 # The one-shot service "migrate" creates the schema before the server starts and uses its own password (migrator role).
@@ -65,7 +65,7 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # One-shot: creates the schema as familyhome_migrator, the only role with DDL rights (docs/SICHERHEIT.md Kap. 2.3)
+  # One-shot: creates the schema as familyhome_migrator, the only role with DDL rights (docs/SECURITY-CONCEPT.md ch. 2.3)
   migrate:
     <<: *hardening
     image: ${FAMILYHOME_IMAGE:?FAMILYHOME_IMAGE fehlt - update.sh ausführen}

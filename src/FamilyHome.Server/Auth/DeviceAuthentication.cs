@@ -34,7 +34,7 @@ public static class ClaimsPrincipalExtensions
 }
 
 /// <summary>
-/// Device authentication by client certificate (docs/SICHERHEIT.md chapters 2.1 and 3.1):
+/// Device authentication by client certificate (docs/SECURITY-CONCEPT.md chapters 2.1 and 3.1):
 /// Caddy checks mTLS and passes the certificate on in a header; the server checks it again
 /// (family CA, validity, key usage) and matches it against the device table.
 /// </summary>

@@ -21,7 +21,7 @@ updates:
         patterns: ["Xamarin.*"]
     ignore:
       # Packages versioned with .NET stay on the current LTS (.NET 10); the switch to the next LTS is a deliberate
-      # change (docs/SICHERHEIT.md ch. 5.3), not a Dependabot update. Minor and patch updates continue.
+      # change (docs/SECURITY-CONCEPT.md ch. 5.3), not a Dependabot update. Minor and patch updates continue.
       - dependency-name: "Microsoft.AspNetCore*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.EntityFrameworkCore*"
@@ -32,7 +32,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   # Bumps the exact SDK in global.json. Update the DevContainer version (DOTNET_SDK_VERSION) and the Android lock file in
-  # the same PR (docs/SICHERHEIT.md 6.3); until then the Android check is red, so auto-merge cannot merge it.
+  # the same PR (docs/SECURITY-CONCEPT.md 6.3); until then the Android check is red, so auto-merge cannot merge it.
   - package-ecosystem: dotnet-sdk
     directory: /
     schedule:
@@ -76,7 +76,7 @@ updates:
       # Architektur-Tags "386.x.y.z" sind keine Versionen
       - dependency-name: tomsquest/docker-radicale
         versions: [">= 100"]
-      # PostgreSQL-Major-Updates nur bewusst mit Upgrade-Skript (docs/SICHERHEIT.md 5.2)
+      # PostgreSQL major updates only on purpose, with an upgrade script (docs/SECURITY-CONCEPT.md 5.2)
       - dependency-name: postgres
         update-types: ["version-update:semver-major"]
 

@@ -1,6 +1,6 @@
 # FamilyHome – Sicherheit, Aktualität & Prüfroutinen
 
-Stand: 2026-12-03 · Status: **Entwurf zur Review** · ergänzt [SPEZIFIKATION.md](SPEZIFIKATION.md) (Kap. 5)
+Stand: 2026-12-03 · Status: **Entwurf zur Review** · ergänzt [SPECIFICATION.md](SPECIFICATION.md) (Kap. 5)
 
 Leitlinie: **Zero Trust.** Kein Netz, kein Gerät und keine Komponente gilt als vertrauenswürdig, nur weil sie „drinnen“ ist. Jede Anfrage wird mit Gerät, Person und Recht geprüft. Alles wird automatisch aktuell gehalten, und jede Änderung durchläuft das **Security Gate** ([openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)), bevor sie auf Server oder Geräte gelangt.
 
@@ -20,7 +20,7 @@ Das hat zwei Folgen für die Sicherheit:
 | Integrität von App und Server-Image | Gefälschte APKs oder Images, gekaperter Build, manipulierte Update-Quelle |
 | Verfügbarkeit / Daten | Ausfall, Ransomware, versehentliches Löschen |
 
-**Bewusst nicht im Scope:** Ende-zu-Ende-Verschlüsselung gegenüber dem eigenen Server. Der Server muss die Daten lesen können, um mit CalDAV zu synchronisieren. Er gehört der Familie selbst. Besonders sensible Felder werden zusätzlich auf Feldebene verschlüsselt (Kap. 4). **Restrisiken:** Wer den Server betreibt (meist ein Elternteil, ggf. eine Person mit reinem Admin-Konto), kann technisch auch private Listen und Termine anderer lesen. Ein Admin kann ein Konto über das Zurücksetzen übernehmen. Das lässt sich nicht verhindern, sondern nur erschweren und sichtbar machen (Kap. 2.2). Wer das entsperrte Handy und die Display-PIN einer Person hat, ist für das System diese Person, solange keine starke Biometrie verlangt wird. Ob private Inhalte Ende-zu-Ende verschlüsselt werden, ist ein offener Punkt (SPEZIFIKATION.md Kap. 11).
+**Bewusst nicht im Scope:** Ende-zu-Ende-Verschlüsselung gegenüber dem eigenen Server. Der Server muss die Daten lesen können, um mit CalDAV zu synchronisieren. Er gehört der Familie selbst. Besonders sensible Felder werden zusätzlich auf Feldebene verschlüsselt (Kap. 4). **Restrisiken:** Wer den Server betreibt (meist ein Elternteil, ggf. eine Person mit reinem Admin-Konto), kann technisch auch private Listen und Termine anderer lesen. Ein Admin kann ein Konto über das Zurücksetzen übernehmen. Das lässt sich nicht verhindern, sondern nur erschweren und sichtbar machen (Kap. 2.2). Wer das entsperrte Handy und die Display-PIN einer Person hat, ist für das System diese Person, solange keine starke Biometrie verlangt wird. Ob private Inhalte Ende-zu-Ende verschlüsselt werden, ist ein offener Punkt (SPECIFICATION.md Kap. 11).
 
 Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (STRIDE-Tabelle in `docs/THREAT-MODEL.md`; [openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)).
 
@@ -56,11 +56,11 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
   - Der Passkey-Dialog des Systems zeigt nur die Domain. Deshalb zeigt die App **vorher** einen eigenen Bestätigungsdialog mit dem, was freigegeben wird („Einladung anlegen“, „Gerät bestätigen“ …). Der Text stammt aus einer **lokalen Liste** bekannter Aktionen, nie vom Server; eine unbekannte Aktion bricht ab. Der Dialog nutzt `filterTouchesWhenObscured`.
 - **User Handle:** Der Passkey kennt das Konto nur über 32 Zufallsbytes, nicht über die Konto-ID (die GUID v7 enthält den Erstellungszeitpunkt). Bei jedem Zurücksetzen wird ein neuer Wert erzeugt, alte Passkeys passen dann nicht mehr. Im Passwortmanager erscheint nur der Anzeigename, kein Familienname, weil synchronisierte Passkeys beim Cloud-Anbieter liegen.
 - **Passkeys bei Selbst-Hosting:** Die Relying-Party-ID ist die Domain des Familien-Servers. Der Server liefert dazu automatisch `/.well-known/assetlinks.json` mit den Signatur-Fingerabdrücken der offiziellen App-Builds (Play- und GitHub-Signatur).
-- **Admin ist ein Zusatzrecht, kein eigener Zugang** (SPEZIFIKATION.md Kap. 5.1):
+- **Admin ist ein Zusatzrecht, kein eigener Zugang** (SPECIFICATION.md Kap. 5.1):
   - Jede Admin-Aktion verlangt ein frisches Step-up mit Passkey. Admin-Rechte nützen auf einem gestohlenen, entsperrten Handy also nichts.
   - Kinder sind nie Admin. Reine Admin-Konten (ohne Familienrolle) erhalten keine Inhalte.
   - Grenze, ehrlich benannt: Wer Konten zurücksetzen darf, kann ein Konto übernehmen. Deshalb ist das Zurücksetzen an die Regeln der Wiederherstellung gebunden und immer für alle Admins sichtbar.
-- **Kein Passwort-Login. Wiederherstellung in Stufen** (SPEZIFIKATION.md Kap. 5.4). Eine einheitliche Wartefrist mit Benachrichtigung schützt nur, wenn das Opfer noch ein Gerät hat, das in der Frist online kommt. Ohne Push-Dienst ist das nicht garantiert, und bei echtem Totalverlust bekommt niemand die Nachricht. Deshalb:
+- **Kein Passwort-Login. Wiederherstellung in Stufen** (SPECIFICATION.md Kap. 5.4). Eine einheitliche Wartefrist mit Benachrichtigung schützt nur, wenn das Opfer noch ein Gerät hat, das in der Frist online kommt. Ohne Push-Dienst ist das nicht garantiert, und bei echtem Totalverlust bekommt niemand die Nachricht. Deshalb:
   - **Stufe 0:** neues Gerät mit vorhandenem (auch synchronisiertem) Passkey. Bestätigung per Vergleichscode am eigenen aktiven Gerät, sonst durch einen Admin.
   - **Stufe 1:** neuer Passkey auf einem eingeschriebenen Gerät, Step-up damit erst nach 24 h.
   - **Stufe 2a:** Admin-Zurücksetzen nur ohne aktive Geräte und nur als Präsenz-Zeremonie (QR + Vergleichscode, Person legt den Passkey selbst an).
@@ -79,7 +79,7 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
   - Ein Elternteil entfernen oder herabstufen oder einem Admin das Admin-Recht entziehen geht nur mit Bestätigung des Betroffenen oder nach 72 Stunden Wartefrist ohne Widerspruch.
   - Sperrt jemand ein Gerät eines anderen Erwachsenen, kann dieser es 7 Tage lang mit seinem Passkey wieder freischalten.
   - Damit lässt sich niemand, z. B. bei einer Trennung, still aussperren.
-- **Sicherheitsrichtlinie** (SPEZIFIKATION.md Kap. 5.5):
+- **Sicherheitsrichtlinie** (SPECIFICATION.md Kap. 5.5):
   - Voreinstellungen „Streng“, „Ausgewogen“ (Standard) und „Komfort“.
   - Verschärfen wirkt sofort, Lockern erst nach Frist mit Benachrichtigung und Widerspruchsrecht aller Admins.
   - Feste Untergrenzen sind in keiner Voreinstellung abschaltbar.
@@ -99,7 +99,7 @@ Das Bedrohungsmodell wird bei **jeder Architekturänderung** fortgeschrieben (ST
 - **Manipulationsschutz des Audit-Logs:** `familyhome_app` darf `AuditLog` nicht ändern, löschen oder leeren. Einträge schreibt nur der Dienst `AuditTrail`; er verkettet sie per HMAC-SHA256. Der Schlüssel liegt mit Data Protection verschlüsselt in der DB, sodass jemand mit reinem DB-Zugriff (Backup, Migrator, Owner) keine gültige Kette nachrechnen kann. `verify-audit` prüft die Kette. Grenze: Das Abschneiden der neuesten Einträge samt Zurücksetzen des Kopfes erkennt nur ein externer Anker (offen).
 - **Audit-Log** (nur anhängen): Beitritte, Geräte, Rollen, Rechteverweigerungen, Step-ups, Wiederherstellungen, Quellen-Änderungen, Exporte und das Öffnen der Notfallkarte. Es enthält nur IDs und die Aktion, **keine Inhalte** (keine Titel privater Listen). Alle Admins sehen es in der App und werden bei kritischen Ereignissen benachrichtigt; löschen kann es in der App niemand. Die Aufbewahrungsdauer legt die Sicherheitsrichtlinie fest.
 - **Sync:** The pull filters the change log by visibility, so a device never learns type, id or deletion status of objects it may not see; see [openspec/specs/sync/spec.md](../openspec/specs/sync/spec.md). The server takes the device id only from the certificate, never from the request body.
-- **Patches:** Besitz- und Metadaten (`CreatedBy`, `UpdatedBy`, `Seq` …) setzt der Server selbst. Felder, die Zugehörigkeit oder Sichtbarkeit bestimmen, ändert ein Patch nur, wenn das Recht auf dem alten und dem neuen Zustand besteht (SPEZIFIKATION.md Kap. 4.2).
+- **Patches:** Besitz- und Metadaten (`CreatedBy`, `UpdatedBy`, `Seq` …) setzt der Server selbst. Felder, die Zugehörigkeit oder Sichtbarkeit bestimmen, ändert ein Patch nur, wenn das Recht auf dem alten und dem neuen Zustand besteht (SPECIFICATION.md Kap. 4.2).
 
 ---
 
@@ -127,7 +127,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 - **Rate Limits:** pro IP-Adresse (IPv6 zusammengefasst je /64-Präfix, weil ein Anschluss meist ein ganzes /64 hat) und zusätzlich **global** pro Einladung, Setup-Code und Wiederherstellung, weil sich Grenzen pro IP über Botnetze umgehen lassen.
 - **Größenlimit:** Anfragen an die öffentlichen Endpunkte sind auf 64 KB begrenzt (Caddy und Server), damit vor jeder Authentisierung kein großer Body geparst wird.
 - **Auffindbarkeit:** Let's Encrypt trägt jeden Hostnamen in öffentliche Certificate-Transparency-Logs ein, und `assetlinks.json` verrät, dass dort ein FamilyHome-Server läuft. Die Installationsanleitung empfiehlt deshalb einen Hostnamen, der nichts über die Familie verrät (nicht „mueller-familie…“), und bietet optional ein Wildcard-Zertifikat per DNS-Challenge an. Gegen Massenausnutzung einer Lücke helfen nur schnelle Updates (Kap. 5.2).
-- **Ausgehende Verbindungen des Servers** (CalDAV, ICS, Attestation-Widerrufsliste) nur per `https`. Ziele in privaten, Loopback- und Link-Local-Netzen sowie Docker-Host und interne Docker-Netze sind gesperrt, außer ein Elternteil gibt ein Ziel im Heimnetz ausdrücklich mit Step-up frei (SSRF-Schutz, SPEZIFIKATION.md Kap. 4.5).
+- **Ausgehende Verbindungen des Servers** (CalDAV, ICS, Attestation-Widerrufsliste) nur per `https`. Ziele in privaten, Loopback- und Link-Local-Netzen sowie Docker-Host und interne Docker-Netze sind gesperrt, außer ein Elternteil gibt ein Ziel im Heimnetz ausdrücklich mit Step-up frei (SSRF-Schutz, SPECIFICATION.md Kap. 4.5).
 - **Header-Fälschung ausgeschlossen:** Der Server akzeptiert den Zertifikat-Header nur aus dem internen Proxy-Netz. Caddy überschreibt bzw. entfernt den Header bei jeder Anfrage.
 - **VPN bleibt optional** für besonders Vorsichtige (Tailscale/Headscale oder WireGuard vor dem Proxy).
 - **Selbst-Hosting-Anforderungen:** eine Domain bzw. DynDNS und Portfreigabe 443 (für ACME zusätzlich 80, oder DNS-Challenge). Wer keine Portfreigabe will, nutzt das VPN.
