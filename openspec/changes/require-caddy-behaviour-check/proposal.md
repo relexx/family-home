@@ -2,13 +2,15 @@
 
 ## Why
 
-PR #160 adds the CI job "Caddy mTLS behaviour" (`scripts/test-caddy.sh`). It runs both Caddyfiles with the pinned Caddy image against a request matrix: without a device certificate only the public path answers, a forged `X-Client-Cert` never reaches the server, and a certificate of another CA is refused. As long as the job is not a required check, a red run does not block a merge. Dependabot patch updates merge automatically once the *required* checks are green, so a Caddy patch that changes the mTLS boundary would reach `main` unnoticed. The Caddy update is exactly the case the test exists for.
+PR #160 added the CI job "Caddy mTLS behaviour" (`scripts/test-caddy.sh`). It runs both Caddyfiles with the pinned Caddy image against a request matrix: without a device certificate only the public path answers, a forged `X-Client-Cert` never reaches the upstream, and a certificate of another CA is refused. As long as the job is not a required check, a red run does not block a merge. Dependabot patch updates merge automatically once the *required* checks are green, so a Caddy patch that changes how the Caddyfiles behave would reach `main` unnoticed. The Caddy update is exactly the case the test exists for.
 
 ## What Changes
 
-- "Caddy mTLS behaviour" becomes a required check before merging: it is added to the list in `contribution-workflow` and to the ruleset that protects `main`. It runs on every pull request, with no path filter.
-- The list of required checks in `README.md` (section "GitHub-Repository und Regeln") gets the new check. The list is translated to English on the way, because it is touched.
-- Two comments still point at the old German README heading "Auf dem Handy testen", which is now "Testing on the phone": `.devcontainer/Caddyfile.dev` (line 1) and `.devcontainer/init-firewall.sh` (line 20). Both are corrected.
+- "Caddy mTLS behaviour" becomes a required check before merging: it is added to the list in `contribution-workflow` and to the ruleset "Protect main". It runs on every pull request, with no path filter.
+- The claim is narrow on purpose: the check guards the behaviour of the two Caddyfiles with the pinned image against the request matrix. It is not an end-to-end test of the mTLS boundary (Compose network, trusted proxy address, server-side checks); those stay covered by the server's security tests and are named as residual risk in design.md.
+- `.github/dependabot.yml`: the comment of the `caddy` group wrongly says that a security update would still come per directory. Dependabot has no security updates for `docker-compose`; Caddy image updates come only as version updates, which the group puts into one PR. The comment is corrected.
+- `docs/THREAT-MODEL.md` row 3 says that the Caddyfile test is a required check.
+- Two comments still point at the old German README heading "Auf dem Handy testen", which is now "Testing on the phone": `.devcontainer/Caddyfile.dev` (line 1) and `.devcontainer/init-firewall.sh` (line 20). Both are corrected now, as the owner asked; `restructure-documentation` repoints them again when it moves that README section.
 
 ## Capabilities
 
@@ -16,23 +18,26 @@ PR #160 adds the CI job "Caddy mTLS behaviour" (`scripts/test-caddy.sh`). It run
 None.
 
 ### Modified Capabilities
-- `contribution-workflow`: the requirement "Required checks before merging" lists "Caddy mTLS behaviour", with a scenario for a Caddy update that changes the behaviour.
+- `contribution-workflow`: the requirement "Required checks before merging" lists "Caddy mTLS behaviour", with scenarios for a Caddy update that breaks the request matrix and for one that keeps it.
 
 ## Out of scope
 
+- The README list of required checks. It already differs from the spec and the ruleset (it lacks "Conventional Commits" and uses descriptive labels instead of the exact check names). `restructure-documentation` replaces it with a link to the spec, which is the single source of truth; adding one line to a list that is about to go would not fix the drift.
+- An end-to-end test with Compose and the ASP.NET server (trusted proxy network, forwarded headers, expired or revoked certificates, port 80). That would be a new test, not a change of the merge rule; if wanted, it becomes a line in `docs/BACKLOG.md`.
 - Running `scripts/test-caddy.sh` in the Security Gate. The DevContainer has no Docker, so the test runs only in CI (and on a host by hand); see design.md.
-- Changes to `scripts/test-caddy.sh`, the CI job or the request matrix. They come with #160.
-- The rest of the README section "GitHub-Repository und Regeln", other than the list of required checks, and the ruleset's name. The ruleset is currently named "Protect main branch" on GitHub while the README says "Protect main"; that stays as it is unless the owner decides otherwise.
-- Other rulesets (the tag rulesets for `v*`).
+- Changes to `scripts/test-caddy.sh` or the CI job.
+- A required code-owner review for workflows and scripts. The spec requires no approving review while there is a single maintainer, and the owner cannot approve the PRs opened in their name.
+- Other rulesets (the tag rulesets for `v*`) and the ruleset's other settings.
 
 ## Impact
 
-- Preconditions: #160 is merged, so that `main` and every new pull request produce the check "Caddy mTLS behaviour". Until then the ruleset is not changed; otherwise every pull request would wait for a check that never runs.
+- Preconditions: #160 is merged and "Caddy mTLS behaviour" is green on `main` (both done: run 52339413990).
 - Allowed files:
   - `openspec/changes/require-caddy-behaviour-check/`
   - `openspec/specs/contribution-workflow/spec.md` (by archiving)
-  - `README.md` (list of required checks in "GitHub-Repository und Regeln")
+  - `.github/dependabot.yml` (comment of the `caddy` group only)
+  - `docs/THREAT-MODEL.md` (row 3)
   - `.devcontainer/Caddyfile.dev`, `.devcontainer/init-firewall.sh` (comment line only)
-- Outside the repository: the required status checks of the ruleset that protects `main` (GitHub API, `repos/relexx/family-home/rulesets`). Nothing else of the ruleset changes.
-- Touches the shared zone (`.devcontainer/`, `openspec/specs/` by archiving), so it runs alone.
-- Security-relevant: yes (pipeline: the protection of `main`; the mTLS boundary is guarded on every merge).
+- Outside the repository: the required status checks of the ruleset "Protect main" (id 25871884), through the GitHub API. Nothing else of the ruleset changes.
+- Touches the shared zone (`.github/`, `.devcontainer/`, `docs/`, `openspec/specs/` by archiving), so it runs alone. `restructure-documentation` and `devcontainer-firewall-address-grace` edit `.devcontainer/` too; they run before or after this change, never at the same time.
+- Security-relevant: yes (pipeline: the protection of `main`).

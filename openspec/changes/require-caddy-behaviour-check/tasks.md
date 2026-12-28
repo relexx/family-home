@@ -1,26 +1,24 @@
 # Tasks
 
-Precondition: #160 is merged into `main`, and the branch `ci/require-caddy-behaviour-check` starts from that `main`.
+Precondition (met): #160 is merged and "Caddy mTLS behaviour" is green on `main`. The branch `ci/require-caddy-behaviour-check` starts from the current `main`.
 
-## 1. Documentation and stale references
+## 1. Comments and threat model
 
-- [ ] 1.1 In `README.md`, section "GitHub-Repository und Regeln", add "Caddy mTLS behaviour" to the list of required checks, in the order of the spec, and translate the list to English. Verify: the list names the same twelve checks as the requirement "Required checks before merging" in the spec delta.
-- [ ] 1.2 Point the header comment of `.devcontainer/Caddyfile.dev` (line 1) and the comment in `.devcontainer/init-firewall.sh` (line 20) at the README section "Testing on the phone". Change nothing but the comment text. Verify: `git diff` shows only those two comment lines in `.devcontainer/`.
-- [ ] 1.3 Check: `grep -rn "Auf dem Handy testen" --exclude-dir=.git --exclude-dir=archive .` prints nothing, `grep -n "#### Testing on the phone" README.md` prints the heading, and `shellcheck .devcontainer/init-firewall.sh` is clean.
+- [ ] 1.1 Point the header comment of `.devcontainer/Caddyfile.dev` (line 1) and the comment in `.devcontainer/init-firewall.sh` (line 20) at the README section "Testing on the phone". Change nothing but the comment text. Verify: `git diff -- .devcontainer` shows only those two comment lines.
+- [ ] 1.2 Correct the comment of the `caddy` group in `.github/dependabot.yml`: Dependabot has no security updates for `docker-compose`, so every Caddy image update is a version update and comes as one PR for both directories. Verify: `git diff -- .github/dependabot.yml` shows only comment lines.
+- [ ] 1.3 In `docs/THREAT-MODEL.md` row 3, say that the Caddyfile test is a required check. Verify: `git diff -- docs/THREAT-MODEL.md` changes only row 3.
+- [ ] 1.4 Check: `grep -rn "Auf dem Handy testen" --exclude-dir=.git --exclude-dir=archive .` prints nothing (except inside `openspec/changes/`), `grep -n "#### Testing on the phone" README.md` prints the heading, and `shellcheck .devcontainer/init-firewall.sh` is clean.
 
-## 2. Ruleset
+## 2. Ruleset "Protect main"
 
 - [ ] 2.1 Open the PR and wait until its "Caddy mTLS behaviour" run is green. Verify: `gh pr checks <n>` shows "Caddy mTLS behaviour" as pass.
-- [ ] 2.2 Update the ruleset that protects `main` by read-modify-write: read it with `gh api repos/relexx/family-home/rulesets/<id>`, add `{"context": "Caddy mTLS behaviour", "integration_id": 15368}` to `required_status_checks`, keep every other field, show the resulting list and write it back only after confirmation. Verify: `gh api repos/relexx/family-home/rulesets/<id> --jq '.rules[] | select(.type=="required_status_checks") | .parameters.required_status_checks[] | "\(.context) \(.integration_id)"'` prints exactly the twelve checks of the spec, each with 15368, and `strict_required_status_checks_policy` is still true.
-- [ ] 2.3 Check: `gh pr checks <n> --required` lists "Caddy mTLS behaviour" for the apply PR.
+- [ ] 2.2 Build the payload for ruleset 25871884 from `gh api repos/relexx/family-home/rulesets/25871884` with only `name`, `target`, `enforcement`, `bypass_actors`, `conditions` and `rules`, and add exactly `{"context": "Caddy mTLS behaviour", "integration_id": 15368}` to `required_status_checks`. Show the diff of the complete `rules` before and after. Verify: the diff adds that one entry and nothing else.
+- [ ] 2.3 After the owner confirms the diff, write the payload with `gh api -X PUT repos/relexx/family-home/rulesets/25871884 --input <payload>`. Verify: `gh api repos/relexx/family-home/rules/branches/main --jq '.[] | select(.type=="required_status_checks") | .parameters.required_status_checks[] | "\(.context) \(.integration_id)"'` prints exactly the twelve checks of the spec, each with 15368, and `strict_required_status_checks_policy` is still true.
+- [ ] 2.4 Check: `gh pr checks <n> --required` lists "Caddy mTLS behaviour" for the apply PR.
 
 ## 3. Finish
 
 - [ ] 3.1 `scripts/security-gate.sh` green (full run in the DevContainer) and `openspec validate --all --strict` green. Verify: both exit 0.
-- [ ] 3.2 Documentation per `docs/GUIDELINES.md` section 5: spec delta, README list and comments are the only documentation this change needs (design.md, decision 6). Verify: no other file lists the required checks (`grep -rln "Android APK (debug)" --exclude-dir=.git --exclude-dir=archive .` names only the spec, the README and `ci.yml`).
-- [ ] 3.3 Write the PR section "Testing by the owner" with the verdict "optional": in Settings → Rules → the ruleset for `main`, "Caddy mTLS behaviour" is among the required checks, and the PR's checks show it as "Required". Verify: the PR body contains the section with exactly one verdict.
-
-## Workflow follow-up
-
-- Archive the change as the last commit of the implementation PR (`docs(openspec): archive require-caddy-behaviour-check`), once every task is done and the checks are green.
-- The owner merges the implementation PR; that is the acceptance.
+- [ ] 3.2 Documentation per `docs/GUIDELINES.md` section 5: the spec delta, the threat model row and the corrected comments are all this change needs; the README list is left to `restructure-documentation` (design.md, decision 6). Verify: the PR diff touches only the files named in the proposal's Impact.
+- [ ] 3.3 Write the PR section "Testing by the owner" with the verdict "needed": confirm the ruleset diff of task 2.2 before the PUT, then see "Caddy mTLS behaviour" among the required checks in Settings → Rules → "Protect main". Verify: the PR body contains the section with exactly one verdict.
+- [ ] 3.4 Archive the change as the last commit of the implementation PR (`docs(openspec): archive require-caddy-behaviour-check`). Verify: `openspec list` no longer shows the change and `openspec/specs/contribution-workflow/spec.md` lists "Caddy mTLS behaviour".

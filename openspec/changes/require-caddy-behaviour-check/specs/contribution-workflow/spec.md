@@ -17,10 +17,14 @@ A pull request SHALL be mergeable only when its branch is up to date with `main`
 - **WHEN** `main` has moved since the last check run
 - **THEN** the branch must be updated before merging
 
-#### Scenario: Caddy update changes the mTLS boundary
-- **WHEN** a pull request, including a Dependabot patch update of the Caddy image, makes either Caddyfile let a request without a device certificate reach a non-public path, pass a forged `X-Client-Cert` to the server, or accept a certificate of another CA
+#### Scenario: Caddy update breaks the request matrix
+- **WHEN** a pull request, including a Dependabot patch update of the Caddy image, makes either Caddyfile let a request without a device certificate reach a non-public path, pass a forged `X-Client-Cert` upstream, or accept a certificate of another CA
 - **THEN** "Caddy mTLS behaviour" fails and the pull request is neither merged automatically nor mergeable without an admin bypass
 
 #### Scenario: Caddy keeps its behaviour
-- **WHEN** a pull request leaves the behaviour of both Caddyfiles unchanged
+- **WHEN** a pull request leaves the behaviour of both Caddyfiles against the request matrix unchanged
 - **THEN** "Caddy mTLS behaviour" passes and does not stand in the way of the merge
+
+#### Scenario: Pull request changes the check itself
+- **WHEN** a pull request changes a workflow or a script that a required check runs
+- **THEN** the check runs the changed code, so its result alone does not guard that pull request; the owner's review before merging does, and Dependabot pull requests, which only change dependency versions, cannot make such a change

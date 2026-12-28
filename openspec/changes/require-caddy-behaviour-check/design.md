@@ -2,48 +2,53 @@
 
 ## Context
 
-- The job "Caddy mTLS behaviour" (`ci.yml`, job `caddy`, added by #160) runs on every pull request and every push to `main`, in parallel with the other jobs. It takes about one to two minutes, less than the Android build, so the time until a PR can be merged does not grow.
-- The ruleset that protects `main` lists its required status checks by name, each bound to the GitHub Actions app (`integration_id` 15368). It is changed through the GitHub API; the owner's token has the scope for it, and it was changed the same way when the checks were renamed to English.
-- `.github/workflows/dependabot-automerge.yml` merges Dependabot patch updates once the required checks are green. Since #160, Dependabot updates the Caddy image in `deploy/` and `.devcontainer/` in one PR.
+- The job "Caddy mTLS behaviour" (`ci.yml`, job `caddy`, since #160) runs on every pull request and every push to `main`, in parallel with the other jobs. It takes about one to two minutes, less than the Android build, so the time until a PR can be merged does not grow. It is green on `main` (run 52339413990).
+- The ruleset "Protect main" (id 25871884) lists 11 required status checks by name, each bound to the GitHub Actions app (`integration_id` 15368), with `strict_required_status_checks_policy` true. It is changed through the GitHub API; the owner's token has the scope for it.
+- `.github/workflows/dependabot-automerge.yml` merges Dependabot patch updates (author `dependabot[bot]`, update type `semver-patch`) once the required checks are green.
+- Dependabot has no security updates for the `docker` and `docker-compose` ecosystems, only version updates ([supported ecosystems](https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories)). The `caddy` group with `group-by: dependency-name` therefore puts every Caddy image update for `/deploy` and `/.devcontainer` into one PR. `scripts/test-caddy.sh` fails when the two images differ.
 - The DevContainer has no Docker; `scripts/test-caddy.sh` refuses to run there (exit 2).
 
 ## Goals / Non-Goals
 
 **Goals:**
 - No merge, manual or automatic, while either Caddyfile breaks the request matrix.
-- Spec, README and ruleset name the same required checks.
+- Spec and ruleset name the same required checks, with the exact check names.
 
 **Non-Goals:**
+- An end-to-end test of the mTLS boundary (see "Risks").
 - Running the Caddy test locally before a PR (Security Gate).
-- Changing anything else in the ruleset.
+- The README list of required checks (`restructure-documentation` replaces it with a link to the spec).
 
 ## Decisions
 
 1. **Required on every pull request, no path filter** (owner's decision). The behaviour can change without a Caddyfile being touched: through the image (Dependabot), `deploy/docker-compose.yml` or the script itself.
-   - Rejected: a `paths` filter on the job. A required check whose job is skipped by a path filter stays "pending" and blocks the PR.
-   - Rejected: a separate path-detection action that reports success when nothing relevant changed. It adds a third-party action to the pipeline to save one to two minutes of runner time.
+   - Rejected: a `paths` filter on the workflow. When it does not trigger, the required check is never reported and the pull request waits for it.
+   - Rejected: a job-level `if` fed by a path-detection step. A skipped job reports "Success" and does not block the merge even when it is required ([GitHub docs](https://raw.githubusercontent.com/github/docs/main/data/reusables/actions/workflows/skipped-job-status-checks-passing.md)). A wrong path list would then pass the check without running it, and the detection adds a third-party action to the pipeline, to save one to two minutes of runner time.
 2. **CI only, not in the Security Gate.** The test needs Docker to run the pinned image.
    - Rejected: a Docker socket in the DevContainer. It would give the container user root-equivalent access to the host and weaken the container isolation that the egress firewall relies on.
    - Rejected: a Caddy binary downloaded into the DevContainer. It would not be the pinned image, so it would not test what runs in production.
-   The Security Gate requirement ("the CI runs the same checks as required checks") is not affected: the gate stays a subset of the CI, like the Android build, which also runs only in CI.
-3. **The check is bound to GitHub Actions** (`integration_id` 15368), like every other required check. A commit status of the same name set by another app or by a token does not satisfy it.
-4. **Ruleset change by read-modify-write.** Read the ruleset, add the one check to `required_status_checks`, show the resulting list, and write it back only after confirmation. Every other field is kept as read.
-   - Rejected: editing the ruleset by hand in the GitHub UI. That is possible, but it is not reproducible and the result is not shown before it is saved.
-5. **Order:** first #160 is merged. Then the apply PR is opened, and once its own "Caddy mTLS behaviour" run is green, the ruleset is changed. The apply PR is then the first PR that has to pass the new required check, and it shows that the check is reported under exactly the name the ruleset expects.
-   - Rejected: changing the ruleset before #160 is merged. Every open PR would wait for a check that its branch does not run.
-6. **No ADR and no update of `docs/THREAT-MODEL.md`.** It is not an architecture or interface change. The threat model already names the test (row 3, since #160), and the list of required checks is kept in the spec.
+   The Security Gate stays a subset of the CI, like the Android build, which also runs only in CI.
+3. **Trust in the check: the owner's review, accepted as residual risk.** Like every required check, the job runs the code of the pull request: a pull request can change `scripts/test-caddy.sh` or `ci.yml` and keep the check name. The binding to GitHub Actions (`integration_id` 15368) only stops a status of the same name from another app or a token. The control for such a pull request is the owner's review before merging, the same as for every other check today. The case this change is for, the Dependabot patch update, cannot change workflows or scripts: Dependabot only changes the image reference in the two Compose files.
+   - Rejected: a required code-owner review for `.github/`, `scripts/`, `deploy/` and `.devcontainer/`. The spec requires no approving review while there is a single maintainer, and the owner cannot approve the pull requests opened in their name, so every such PR would be blocked.
+   - Rejected: a protected workflow that runs the test from `main` (for example `pull_request_target`). It would have to check out the pull request's Caddyfiles and Compose files anyway, and running pull-request content in a privileged trigger is the pattern zizmor warns about.
+4. **Ruleset change with an explicit payload.** The GET response carries read-only fields (`id`, `source`, `source_type`, `current_user_can_bypass`, `_links`, timestamps), so it is not written back as it is. The payload contains only `name`, `target`, `enforcement`, `bypass_actors`, `conditions` and `rules`, taken from the GET response, with exactly `{"context": "Caddy mTLS behaviour", "integration_id": 15368}` added to `required_status_checks`. Before the PUT, the complete `rules` before and after are shown as a diff, and the owner confirms. After it, `GET repos/relexx/family-home/rules/branches/main` must list the twelve checks.
+   - Rejected: editing the ruleset by hand in the GitHub UI. That is possible, but the result is not shown before it is saved and the step is not reproducible.
+5. **Order:** the apply PR is opened, and once its own "Caddy mTLS behaviour" run is green, the ruleset is changed (decision 4). The apply PR is then the first PR that has to pass the new required check, and it shows that the check is reported under exactly the name the ruleset expects.
+6. **Documentation.** The spec is the source of truth for the required checks. `docs/THREAT-MODEL.md` row 3 says the Caddyfile test is a required check. The wrong comment in `.github/dependabot.yml` is corrected. No ADR: the merge rule is recorded in the spec, and the change adds no architecture or interface.
 
 ## Risks / Trade-offs
 
+- [The test is not end-to-end: it runs both Caddyfiles with a stub upstream, not Compose and the ASP.NET server. It does not see a change of the trusted proxy address or the network in `deploy/docker-compose.yml`, of the server's header filter and forwarded-header handling, or of the server's certificate checks, and it has no rows for expired or revoked certificates, port 80, new routes or forged `X-Forwarded-*`] → The server side is covered by the required security tests (`EndpointSecurityTests`: a forged or valid certificate header from an untrusted address is ignored or rejected, a forwarded client IP does not break the proxy check, a revoked device and a certificate of a foreign CA are rejected). The Compose network is not tested automatically; that residual risk stays, and an end-to-end test would be a backlog line of its own.
+- [A pull request changes the test or the job] → It is not guarded by the check itself; the owner reviews it (decision 3).
+- [Dependabot opens one Caddy PR per directory after all, for example if the grouping changes] → Each PR fails the "same image" step, so neither merges by itself. The owner then lets one of them update both files (or closes them and Dependabot regroups). No mixed state reaches `main`.
 - [Docker Hub or the runner fails to pull the image, or harden-runner times out (as in the first run of #160)] → The PR is blocked until the job is re-run; a re-run is enough. In an emergency an admin can still bypass the ruleset, but only through a PR.
 - [A flaky row blocks merges] → The script already retries only the known TLS race (curl 55 on a refused certificate) and fails on anything else. A row that stays flaky is fixed in the script, not by making the check optional again.
-- [A check name changes in `ci.yml` without the ruleset] → Every PR would then wait for the old name. The job name is part of the spec, so renaming it is a change to the spec and to the ruleset in the same PR.
+- [A check name changes in `ci.yml` without the ruleset] → Every PR would wait for the old name. The job name is part of the spec, so renaming it is a change to the spec and to the ruleset in the same PR.
 
 ## Migration Plan
 
-1. #160 merged.
-2. Apply PR opened (README, two comments, archive). Its "Caddy mTLS behaviour" run is green.
-3. Ruleset updated; the new list is shown and checked against the spec.
-4. The owner merges the apply PR.
+1. Apply PR opened (comments, threat model, archive). Its "Caddy mTLS behaviour" run is green.
+2. Ruleset updated (decision 4) after the owner confirms the diff.
+3. The owner merges the apply PR.
 
-Rollback: remove "Caddy mTLS behaviour" from the ruleset in the same read-modify-write way and revert the spec line in a PR.
+Rollback: remove "Caddy mTLS behaviour" from the ruleset the same way (explicit payload, diff, confirmation) and revert the spec line in a PR.
