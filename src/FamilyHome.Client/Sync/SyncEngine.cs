@@ -269,13 +269,16 @@ public sealed class SyncEngine : IAsyncDisposable
     /// <summary>
     /// Writes why a sync or the live signal failed to the debug output (on Android in logcat, "FamilyHome:"). The status
     /// alone cannot tell a name that does not resolve from a refused handshake. Debug builds only: the calls are
-    /// compiled out of release builds. Type and message only; they name the address, never a certificate or a key.
+    /// compiled out of release builds, the formatting included. Type and message only; they name the address, never a
+    /// certificate or a key.
     /// </summary>
+    [Conditional("DEBUG")]
     private static void LogFailure(string what, Exception e) =>
         LogFailure(what, string.Create(CultureInfo.InvariantCulture,
             $"{e.GetType().Name}: {e.Message}{(e.InnerException is { } inner ? $" ({inner.GetType().Name}: {inner.Message})" : "")}"));
 
     /// <summary>Like the overload above, for a failure without an exception.</summary>
+    [Conditional("DEBUG")]
     private static void LogFailure(string what, string reason) => Debug.WriteLine("FamilyHome: " + what + " failed: " + reason);
 
     private void SetStatus(SyncStatus status)

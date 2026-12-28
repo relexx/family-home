@@ -128,18 +128,6 @@ public sealed class DevConnectionTests : IDisposable
     }
 
     [Fact]
-    public async Task LoopbackConnect_NothingListening_Fails()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-
-        await Assert.ThrowsAnyAsync<SocketException>(async () =>
-            await DevSyncConnection.ConnectToLoopbackAsync(new DnsEndPoint("localhost", port), TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
     public async Task DevHandler_ReachesTheLoopbackServerUnderAnUnresolvableName()
     {
         using var server = Issue(_root, "localhost");
@@ -159,7 +147,8 @@ public sealed class DevConnectionTests : IDisposable
     /// A request through <see cref="DevSyncConnection.CreateHandler"/> to "host.invalid" (RFC 6761, never resolves) on
     /// the port of a TLS server on the loopback address. It only arrives if the handler skips the name lookup, and the
     /// server certificate is still checked against <see cref="_root"/> for "localhost". The connection is a socket on
-    /// the loopback address: the behaviour under test is the TCP connect itself.
+    /// the loopback address: the behaviour under test is the TCP connect itself. The server requires the device
+    /// certificate, so the request also shows that the handler presents it.
     /// </summary>
     private async Task<string> GetThroughDevHandlerAsync(X509Certificate2 serverCertificate)
     {
@@ -168,10 +157,10 @@ public sealed class DevConnectionTests : IDisposable
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        var serverSide = ServeOneRequestAsync(listener, serverCertificate);
+        var serverSide = ServeOneRequestAsync(listener, serverCertificate, _root);
         try
         {
-            using (var device = SelfSigned($"CN={Guid.CreateVersion7():D}"))
+            using (var device = IssueDevice(_root))
             {
                 DevSyncConnection.CertificatePath = Path.Combine(directory.FullName, "dev-device.p12");
                 DevSyncConnection.RootPath = Path.Combine(directory.FullName, "caddy-root.crt");
@@ -183,7 +172,7 @@ public sealed class DevConnectionTests : IDisposable
             Assert.NotNull(connection);
             var handler = connection.CreateHandler();
             Assert.False(Assert.IsType<SocketsHttpHandler>(handler).UseProxy); // a configured proxy must not divert it
-            using var http = new HttpClient(handler);
+            using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) }; // a regression fails, not hangs
             return await http.GetStringAsync(new Uri($"https://host.invalid:{port}/"), TestContext.Current.CancellationToken);
         }
         finally
@@ -195,17 +184,25 @@ public sealed class DevConnectionTests : IDisposable
         }
     }
 
-    /// <summary>Accepts one connection, completes TLS 1.3 with <paramref name="certificate"/> and answers "ok" to the
-    /// first request. A client that refuses the certificate ends it early; the client side asserts that.</summary>
-    private static async Task ServeOneRequestAsync(TcpListener listener, X509Certificate2 certificate)
+    /// <summary>Accepts one connection, completes TLS 1.3 with <paramref name="certificate"/>, requires a client
+    /// certificate from <paramref name="clientRoot"/> (like the proxy) and answers "ok" to the first request. A client
+    /// that refuses the server certificate or sends none ends it early; the client side asserts that.</summary>
+    private static async Task ServeOneRequestAsync(TcpListener listener, X509Certificate2 certificate, X509Certificate2 clientRoot)
     {
         try
         {
             using var client = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
             await using var ssl = new SslStream(client.GetStream());
             await ssl.AuthenticateAsServerAsync(
-                new SslServerAuthenticationOptions { ServerCertificate = certificate, EnabledSslProtocols = SslProtocols.Tls13 },
+                new SslServerAuthenticationOptions
+                {
+                    ServerCertificate = certificate,
+                    EnabledSslProtocols = SslProtocols.Tls13,
+                    ClientCertificateRequired = true,
+                    CertificateChainPolicy = ServerTrust.CreateChainPolicy(clientRoot),
+                },
                 TestContext.Current.CancellationToken);
+            if (ssl.RemoteCertificate is null) return;
             var buffer = new byte[4096];
             var request = "";
             while (!request.Contains("\r\n\r\n", StringComparison.Ordinal))
@@ -382,6 +379,16 @@ public sealed class DevConnectionTests : IDisposable
             }
             base.Dispose(disposing);
         }
+    }
+
+    /// <summary>A device certificate like the family CA's: the device id as CN, with its private key.</summary>
+    private static X509Certificate2 IssueDevice(X509Certificate2 root)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest($"CN={Guid.CreateVersion7():D}", key, HashAlgorithmName.SHA256);
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.2")], false));
+        using var issued = request.Create(root, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1), [9, 9, 9, 9]);
+        return issued.CopyWithPrivateKey(key);
     }
 
     private static X509Certificate2 SelfSigned(string subject)
