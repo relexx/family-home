@@ -37,8 +37,9 @@ dotnet_build() {
 dotnet_format() { for p in "${PROJECTS[@]}"; do dotnet format "$p" --verify-no-changes --no-restore || return 1; done; }
 dotnet_tests() {
   for t in "${TESTS[@]}"; do dotnet test --project "$t" -c Release --no-build || return 1; done
-  # Debug as well: the development connection and its tests exist only in debug builds
-  dotnet test --project tests/FamilyHome.Client.Tests -c Debug --no-restore || return 1
+  # Debug as well: the development connection and its tests exist only in debug builds; analyzers as errors there too
+  dotnet build tests/FamilyHome.Client.Tests -c Debug --no-restore -warnaserror -nologo -clp:ErrorsOnly || return 1
+  dotnet test --project tests/FamilyHome.Client.Tests -c Debug --no-build || return 1
 }
 dotnet_vulnerable() {
   local out

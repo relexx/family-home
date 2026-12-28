@@ -77,8 +77,9 @@ jobs:
           dotnet test --project tests/FamilyHome.Shared.Tests -c Release --no-build
           dotnet test --project tests/FamilyHome.Server.Tests -c Release --no-build
           dotnet test --project tests/FamilyHome.Client.Tests -c Release --no-build
-          # Debug as well: the development connection and its tests exist only in debug builds
-          dotnet test --project tests/FamilyHome.Client.Tests -c Debug --no-restore
+          # Debug as well: the development connection and its tests exist only in debug builds; analyzers as errors there too
+          dotnet build tests/FamilyHome.Client.Tests -c Debug --no-restore -warnaserror
+          dotnet test --project tests/FamilyHome.Client.Tests -c Debug --no-build
 
       - name: Vulnerable packages (incl. transitive)
         run: |
