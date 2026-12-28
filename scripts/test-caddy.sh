@@ -77,32 +77,55 @@ declare -A base=(
 declare -A container=([deploy/Caddyfile]="$prod" [.devcontainer/Caddyfile.dev]="$dev")
 declare -A root=([deploy/Caddyfile]="$tmp/root-prod.crt" [.devcontainer/Caddyfile.dev]="$tmp/root-dev.crt")
 
-# Readiness (bounded): each Caddy has created its local CA, whose root the requests trust (no -k), and the public path
+# Readiness (at most 30 attempts of up to 5 s each): each Caddy has created its local CA, whose root the requests trust (no -k), and the public path
 # answers
 for file in "${!base[@]}"; do
   for _ in $(seq 1 30); do
     if docker exec "${container[$file]}" cat /data/caddy/pki/authorities/local/root.crt >"${root[$file]}" 2>/dev/null &&
-      [ "$(curl -s --cacert "${root[$file]}" -o /dev/null -w '%{http_code}' "${base[$file]}/.well-known/assetlinks.json" || true)" = 200 ]; then
+      [ "$(curl -s --cacert "${root[$file]}" -o /dev/null -w '%{http_code}' --max-time 5 "${base[$file]}/.well-known/assetlinks.json" || true)" = 200 ]; then
       continue 2
     fi
     sleep 1
   done
-  echo "Caddy with $file did not get ready in 30 s" >&2
+  echo "Caddy with $file did not get ready in 30 attempts" >&2
   for c in "$stub" "$prod" "$dev"; do echo "--- docker logs $c" >&2; docker logs "$c" >&2 || true; done
   exit 1
 done
 
-# One row: file, description, expected "code body" ("000" = aborted or handshake refused), then curl arguments
+# One row: file, description, expected outcome, path, then curl arguments. Outcomes: "<code> <body>" for an answer,
+# "aborted" when Caddy aborts the request (curl 92 with an HTTP/2 INTERNAL_ERROR, or 52 "empty reply"), "rejected"
+# when the TLS handshake refuses the client certificate (alert "unknown ca"). Any other curl error, a timeout or a
+# refused connection included, is a failure with curl's message.
 failed=0
-row() {
-  local file="$1" what="$2" expected="$3" path="$4"
-  shift 4
-  local code body
-  code="$(curl -s --cacert "${root[$file]}" -o "$tmp/body" -w '%{http_code}' --max-time 10 "$@" "${base[$file]}$path" || true)"
+attempt() {
+  local file="$1" path="$2"
+  shift 2
+  local code rc=0
+  code="$(curl -sS --cacert "${root[$file]}" -o "$tmp/body" -w '%{http_code}' --max-time 10 "$@" "${base[$file]}$path" 2>"$tmp/err")" || rc=$?
+  local body err
   body="$(cat "$tmp/body" 2>/dev/null || true)"
-  rm -f "$tmp/body"
-  local got="$code"
-  [ "$code" = 000 ] || got="$code $body"
+  err="$(tr '\n' ' ' <"$tmp/err")"
+  rm -f "$tmp/body" "$tmp/err"
+  if [ "$rc" = 0 ]; then
+    echo "$code $body"
+  elif { [ "$rc" = 92 ] && [[ "$err" == *INTERNAL_ERROR* ]]; } || [ "$rc" = 52 ]; then
+    echo "aborted"
+  elif [[ "$err" == *"alert unknown ca"* ]]; then
+    echo "rejected"
+  else
+    echo "curl error $rc: $err"
+  fi
+}
+row() {
+  local file="$1" what="$2" expected="$3"
+  shift 3
+  local got
+  got="$(attempt "$file" "$@")"
+  # A refused client certificate sometimes closes the connection before curl reads the alert ("curl error 55")
+  for _ in 1 2; do
+    [ "$expected" = rejected ] && [[ "$got" == "curl error 55:"* ]] || break
+    got="$(attempt "$file" "$@")"
+  done
   if [ "$got" = "$expected" ]; then
     echo "ok    $file: $what"
   else
@@ -115,14 +138,14 @@ device=(--cert "$tmp/device.crt" --key "$tmp/device.key")
 stranger=(--cert "$tmp/stranger.crt" --key "$tmp/stranger.key")
 forged=(-H "X-Client-Cert: FORGED")
 for file in deploy/Caddyfile .devcontainer/Caddyfile.dev; do
-  row "$file" "API without a client certificate is aborted" "000" /api/v1/info
-  row "$file" "health without a client certificate is aborted" "000" /health
-  row "$file" "forged X-Client-Cert without a client certificate is aborted" "000" /api/v1/info "${forged[@]}"
+  row "$file" "API without a client certificate is aborted" "aborted" /api/v1/info
+  row "$file" "health without a client certificate is aborted" "aborted" /health
+  row "$file" "forged X-Client-Cert without a client certificate is aborted" "aborted" /api/v1/info "${forged[@]}"
   row "$file" "public path drops a forged X-Client-Cert" "200 cert=[]" /.well-known/assetlinks.json "${forged[@]}"
   row "$file" "public path drops the header with a device certificate" "200 cert=[]" /.well-known/assetlinks.json "${device[@]}" "${forged[@]}"
   row "$file" "device certificate reaches the server with its DER" "200 cert=[$device_der]" /api/v1/info "${device[@]}"
   row "$file" "device certificate overwrites a forged X-Client-Cert" "200 cert=[$device_der]" /api/v1/info "${device[@]}" "${forged[@]}"
-  row "$file" "certificate of a foreign CA is refused" "000" /api/v1/info "${stranger[@]}"
+  row "$file" "certificate of a foreign CA is rejected in the handshake" "rejected" /api/v1/info "${stranger[@]}"
 done
 
 exit "$failed"
