@@ -67,6 +67,9 @@ public sealed class DevSyncConnection : ISyncConnection, IDisposable
     public HttpMessageHandler CreateHandler()
     {
         var handler = ServerTrust.CreateHandler(_root, Host, _certificate);
+        // Never through a proxy: the target is the local development proxy, and with a proxy configured the callback
+        // would be given the proxy's port
+        handler.UseProxy = false;
         handler.ConnectCallback = (context, cancellationToken) => ConnectToLoopbackAsync(context.DnsEndPoint, cancellationToken);
         return handler;
     }

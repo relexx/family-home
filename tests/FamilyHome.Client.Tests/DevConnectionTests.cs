@@ -181,7 +181,9 @@ public sealed class DevConnectionTests : IDisposable
 
             using var connection = DevSyncConnection.TryLoad();
             Assert.NotNull(connection);
-            using var http = new HttpClient(connection.CreateHandler());
+            var handler = connection.CreateHandler();
+            Assert.False(Assert.IsType<SocketsHttpHandler>(handler).UseProxy); // a configured proxy must not divert it
+            using var http = new HttpClient(handler);
             return await http.GetStringAsync(new Uri($"https://host.invalid:{port}/"), TestContext.Current.CancellationToken);
         }
         finally
