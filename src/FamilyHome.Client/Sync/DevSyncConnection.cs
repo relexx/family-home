@@ -1,4 +1,6 @@
 #if DEBUG
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -58,7 +60,40 @@ public sealed class DevSyncConnection : ISyncConnection, IDisposable
         return null;
     }
 
-    public HttpMessageHandler CreateHandler() => ServerTrust.CreateHandler(_root, Host, _certificate);
+    /// <summary>
+    /// The mTLS handler for <see cref="Host"/>, connecting through <see cref="ConnectToLoopbackAsync"/>. The URL, the
+    /// TLS server name and the host name check stay <c>localhost</c>.
+    /// </summary>
+    public HttpMessageHandler CreateHandler()
+    {
+        var handler = ServerTrust.CreateHandler(_root, Host, _certificate);
+        // Never through a proxy: the target is the local development proxy, and with a proxy configured the callback
+        // would be given the proxy's port
+        handler.UseProxy = false;
+        handler.ConnectCallback = (context, cancellationToken) => ConnectToLoopbackAsync(context.DnsEndPoint, cancellationToken);
+        return handler;
+    }
+
+    /// <summary>
+    /// Connects to the IPv4 loopback address on the requested port without resolving the host name. On Android 17 an
+    /// app could not resolve "localhost" (the shell could), so the connection never reached the development proxy;
+    /// the proxy behind "adb reverse" and on the desktop listens on the loopback address.
+    /// </summary>
+    internal static async ValueTask<Stream> ConnectToLoopbackAsync(DnsEndPoint endPoint, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(endPoint);
+        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(new IPEndPoint(IPAddress.Loopback, endPoint.Port), cancellationToken).ConfigureAwait(false);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
 
     public void Dispose()
     {

@@ -22,6 +22,8 @@
   <data name="SyncNotConnected" xml:space="preserve"><value>Nicht verbunden</value></data>
   <data name="SyncSucceeded" xml:space="preserve"><value>Synchronisiert</value></data>
   <data name="SyncFailed" xml:space="preserve"><value>Sync fehlgeschlagen</value></data>
+  <data name="SyncRunning" xml:space="preserve"><value>Synchronisiere …</value></data>
+  <data name="SyncOffline" xml:space="preserve"><value>Server nicht erreichbar</value></data>
   <data name="Holiday_new_year" xml:space="preserve"><value>Neujahr</value></data>
   <data name="Holiday_epiphany" xml:space="preserve"><value>Heilige Drei Könige</value></data>
   <data name="Holiday_womens_day" xml:space="preserve"><value>Internationaler Frauentag</value></data>
