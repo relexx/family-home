@@ -72,6 +72,12 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    groups:
+      # Both compose files pin the same Caddy image, and scripts/test-caddy.sh fails if they differ: one PR updates both.
+      # Applies to version updates only; a security update would still come per directory.
+      caddy:
+        patterns: ["caddy"]
+        group-by: dependency-name
     ignore:
       # Architecture tags "386.x.y.z" are not versions
       - dependency-name: tomsquest/docker-radicale

@@ -26,7 +26,6 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
   (core of b5e9a2ed, handler part of 628dba23) – done (client-sync-loop, client-dev-connection)
 - S7 Shopping list in the app: one list, add, tick off, delete, on Desktop and Android (core of acbb0333, f68270c8) –
   done (shopping-list-ui)
-- 68fe7805 Behaviour test of both Caddyfiles in CI: checks the mTLS boundary the skeleton relies on (security tier T1)
 - CI check that the packages `Avalonia` and `Avalonia.*` have one version (not `AvaloniaUI.DiagnosticsSupport`, which
   is versioned on its own), and an APK start check if CI ever gets an emulator: Dependabot restores without the Android
   workload, skipped `Avalonia.Android` and the app crashed at start (fixed in #139)
