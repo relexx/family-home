@@ -35,7 +35,11 @@ dotnet_build() {
   done
 }
 dotnet_format() { for p in "${PROJECTS[@]}"; do dotnet format "$p" --verify-no-changes --no-restore || return 1; done; }
-dotnet_tests() { for t in "${TESTS[@]}"; do dotnet test --project "$t" -c Release --no-build || return 1; done; }
+dotnet_tests() {
+  for t in "${TESTS[@]}"; do dotnet test --project "$t" -c Release --no-build || return 1; done
+  # Debug as well: the development connection and its tests exist only in debug builds
+  dotnet test --project tests/FamilyHome.Client.Tests -c Debug --no-restore || return 1
+}
 dotnet_vulnerable() {
   local out
   for p in "${PROJECTS[@]}"; do

@@ -139,6 +139,87 @@ public sealed class DevConnectionTests : IDisposable
             await DevSyncConnection.ConnectToLoopbackAsync(new DnsEndPoint("localhost", port), TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task DevHandler_ReachesTheLoopbackServerUnderAnUnresolvableName()
+    {
+        using var server = Issue(_root, "localhost");
+
+        Assert.Equal("ok", await GetThroughDevHandlerAsync(server));
+    }
+
+    [Fact]
+    public async Task DevHandler_ServerCertificateOfAnotherRoot_IsRefused()
+    {
+        using var server = Issue(_otherRoot, "localhost");
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => GetThroughDevHandlerAsync(server));
+    }
+
+    /// <summary>
+    /// A request through <see cref="DevSyncConnection.CreateHandler"/> to "host.invalid" (RFC 6761, never resolves) on
+    /// the port of a TLS server on the loopback address. It only arrives if the handler skips the name lookup, and the
+    /// server certificate is still checked against <see cref="_root"/> for "localhost". The connection is a socket on
+    /// the loopback address: the behaviour under test is the TCP connect itself.
+    /// </summary>
+    private async Task<string> GetThroughDevHandlerAsync(X509Certificate2 serverCertificate)
+    {
+        var directory = Directory.CreateTempSubdirectory("familyhome-dev-");
+        var (certificatePath, rootPath) = (DevSyncConnection.CertificatePath, DevSyncConnection.RootPath);
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var serverSide = ServeOneRequestAsync(listener, serverCertificate);
+        try
+        {
+            using (var device = SelfSigned($"CN={Guid.CreateVersion7():D}"))
+            {
+                DevSyncConnection.CertificatePath = Path.Combine(directory.FullName, "dev-device.p12");
+                DevSyncConnection.RootPath = Path.Combine(directory.FullName, "caddy-root.crt");
+                await File.WriteAllBytesAsync(DevSyncConnection.CertificatePath, device.Export(X509ContentType.Pkcs12), TestContext.Current.CancellationToken);
+                await File.WriteAllBytesAsync(DevSyncConnection.RootPath, _root.Export(X509ContentType.Cert), TestContext.Current.CancellationToken);
+            }
+
+            using var connection = DevSyncConnection.TryLoad();
+            Assert.NotNull(connection);
+            using var http = new HttpClient(connection.CreateHandler());
+            return await http.GetStringAsync(new Uri($"https://host.invalid:{port}/"), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            (DevSyncConnection.CertificatePath, DevSyncConnection.RootPath) = (certificatePath, rootPath);
+            listener.Stop();
+            await serverSide;
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>Accepts one connection, completes TLS 1.3 with <paramref name="certificate"/> and answers "ok" to the
+    /// first request. A client that refuses the certificate ends it early; the client side asserts that.</summary>
+    private static async Task ServeOneRequestAsync(TcpListener listener, X509Certificate2 certificate)
+    {
+        try
+        {
+            using var client = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
+            await using var ssl = new SslStream(client.GetStream());
+            await ssl.AuthenticateAsServerAsync(
+                new SslServerAuthenticationOptions { ServerCertificate = certificate, EnabledSslProtocols = SslProtocols.Tls13 },
+                TestContext.Current.CancellationToken);
+            var buffer = new byte[4096];
+            var request = "";
+            while (!request.Contains("\r\n\r\n", StringComparison.Ordinal))
+            {
+                var read = await ssl.ReadAsync(buffer, TestContext.Current.CancellationToken);
+                if (read == 0) return;
+                request += System.Text.Encoding.ASCII.GetString(buffer, 0, read);
+            }
+            await ssl.WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"u8.ToArray(), TestContext.Current.CancellationToken);
+        }
+        catch (Exception e) when (e is AuthenticationException or IOException or SocketException or ObjectDisposedException or OperationCanceledException)
+        {
+            // Refused by the client, or the listener stopped before a connection came
+        }
+    }
+
 #endif
     [Fact]
     public void DeviceCertificateWithKeyAndDeviceIdAsCn_GivesTheId()
