@@ -19,9 +19,10 @@ public partial class MoreViewModel : ViewModelBase
     {
         _sync = sync;
         _ui = SynchronizationContext.Current; // the UI thread in the app; none in plain unit tests
-        SyncStatus = Describe(sync.Status);
-        // The engine raises the event on the thread of the sync run
+        // Subscribe before reading: the engine may already run (Android creates this view model after the engine
+        // started), and a change between the two would otherwise be missed. The event comes on the sync's thread.
         sync.StatusChanged += (_, _) => OnUiThread(() => SyncStatus = Describe(_sync.Status));
+        SyncStatus = Describe(sync.Status);
     }
 
     [ObservableProperty]

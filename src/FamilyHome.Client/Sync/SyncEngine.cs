@@ -249,11 +249,19 @@ public sealed class SyncEngine : IAsyncDisposable
             var uri = string.Create(CultureInfo.InvariantCulture, $"{ApiVersions.Prefix}/sync/pull?since={since}&limit={SyncLimits.MaxPullLimit}");
             var page = await http.GetFromJsonAsync<PullResponse>(uri, Json, _disposing.Token)
                 ?? throw new JsonException("Empty pull response.");
-            if (page.ResyncRequired) return false; // resync is a later change; nothing is applied
+            if (page.ResyncRequired)
+            {
+                LogFailure("Sync", "the server requires a resync"); // resync is a later change; nothing is applied
+                return false;
+            }
 
             await _store.ApplyPullAsync(page);
             if (!page.HasMore) return true;
-            if (page.Cursor <= since) return false; // a cursor that does not advance would loop forever
+            if (page.Cursor <= since)
+            {
+                LogFailure("Sync", "the pull cursor did not advance"); // it would loop forever
+                return false;
+            }
             since = page.Cursor;
         }
     }
@@ -264,8 +272,11 @@ public sealed class SyncEngine : IAsyncDisposable
     /// compiled out of release builds. Type and message only; they name the address, never a certificate or a key.
     /// </summary>
     private static void LogFailure(string what, Exception e) =>
-        Debug.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"FamilyHome: {what} failed: {e.GetType().Name}: {e.Message}{(e.InnerException is { } inner ? $" ({inner.GetType().Name}: {inner.Message})" : "")}"));
+        LogFailure(what, string.Create(CultureInfo.InvariantCulture,
+            $"{e.GetType().Name}: {e.Message}{(e.InnerException is { } inner ? $" ({inner.GetType().Name}: {inner.Message})" : "")}"));
+
+    /// <summary>Like the overload above, for a failure without an exception.</summary>
+    private static void LogFailure(string what, string reason) => Debug.WriteLine("FamilyHome: " + what + " failed: " + reason);
 
     private void SetStatus(SyncStatus status)
     {
