@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -133,6 +134,7 @@ public sealed class SyncEngine : IAsyncDisposable
             catch (Exception e) when (IsTransientStartFailure(e))
             {
                 // Try again later; the status comes from the sync runs
+                LogFailure("Live signal", e);
             }
 
             requestSync = true;
@@ -196,18 +198,22 @@ public sealed class SyncEngine : IAsyncDisposable
         }
         catch (HttpRequestException e) when (e.StatusCode is null)
         {
+            LogFailure("Sync", e);
             SetStatus(SyncStatus.Offline); // no answer: network, TLS handshake, proxy closed the connection
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException e)
         {
+            LogFailure("Sync", e);
             SetStatus(SyncStatus.Error); // an answer with an error status, including 401 and 403
         }
-        catch (TaskCanceledException) when (!_disposing.IsCancellationRequested)
+        catch (TaskCanceledException e) when (!_disposing.IsCancellationRequested)
         {
+            LogFailure("Sync", e);
             SetStatus(SyncStatus.Offline); // timeout
         }
-        catch (JsonException)
+        catch (JsonException e)
         {
+            LogFailure("Sync", e);
             SetStatus(SyncStatus.Error);
         }
         return false;
@@ -243,14 +249,37 @@ public sealed class SyncEngine : IAsyncDisposable
             var uri = string.Create(CultureInfo.InvariantCulture, $"{ApiVersions.Prefix}/sync/pull?since={since}&limit={SyncLimits.MaxPullLimit}");
             var page = await http.GetFromJsonAsync<PullResponse>(uri, Json, _disposing.Token)
                 ?? throw new JsonException("Empty pull response.");
-            if (page.ResyncRequired) return false; // resync is a later change; nothing is applied
+            if (page.ResyncRequired)
+            {
+                LogFailure("Sync", "the server requires a resync"); // resync is a later change; nothing is applied
+                return false;
+            }
 
             await _store.ApplyPullAsync(page);
             if (!page.HasMore) return true;
-            if (page.Cursor <= since) return false; // a cursor that does not advance would loop forever
+            if (page.Cursor <= since)
+            {
+                LogFailure("Sync", "the pull cursor did not advance"); // it would loop forever
+                return false;
+            }
             since = page.Cursor;
         }
     }
+
+    /// <summary>
+    /// Writes why a sync or the live signal failed to the debug output (on Android in logcat, "FamilyHome:"). The status
+    /// alone cannot tell a name that does not resolve from a refused handshake. Debug builds only: the calls are
+    /// compiled out of release builds, the formatting included. Type and message only; they name the address, never a
+    /// certificate or a key.
+    /// </summary>
+    [Conditional("DEBUG")]
+    private static void LogFailure(string what, Exception e) =>
+        LogFailure(what, string.Create(CultureInfo.InvariantCulture,
+            $"{e.GetType().Name}: {e.Message}{(e.InnerException is { } inner ? $" ({inner.GetType().Name}: {inner.Message})" : "")}"));
+
+    /// <summary>Like the overload above, for a failure without an exception.</summary>
+    [Conditional("DEBUG")]
+    private static void LogFailure(string what, string reason) => Debug.WriteLine("FamilyHome: " + what + " failed: " + reason);
 
     private void SetStatus(SyncStatus status)
     {

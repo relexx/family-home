@@ -19,7 +19,7 @@ public static class ServerTrust
     /// with the intermediates the server sends. On Android the callback otherwise gets an empty chain and no
     /// intermediate, and a server certificate from an intermediate CA (the dev Caddy) never verifies.
     /// </remarks>
-    public static HttpMessageHandler CreateHandler(X509Certificate2 root, string host, X509Certificate2 clientCertificate) => new SocketsHttpHandler
+    public static SocketsHttpHandler CreateHandler(X509Certificate2 root, string host, X509Certificate2 clientCertificate) => new()
     {
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         SslOptions = new SslClientAuthenticationOptions

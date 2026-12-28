@@ -77,6 +77,9 @@ jobs:
           dotnet test --project tests/FamilyHome.Shared.Tests -c Release --no-build
           dotnet test --project tests/FamilyHome.Server.Tests -c Release --no-build
           dotnet test --project tests/FamilyHome.Client.Tests -c Release --no-build
+          # Debug as well: the development connection and its tests exist only in debug builds; analyzers as errors there too
+          dotnet build tests/FamilyHome.Client.Tests -c Debug --no-restore -warnaserror
+          dotnet test --project tests/FamilyHome.Client.Tests -c Debug --no-build
 
       - name: Vulnerable packages (incl. transitive)
         run: |
@@ -86,6 +89,24 @@ jobs:
             # Here-string, not a pipe: grep -q exits early and races with pipefail (SC2337)
             if grep -q "has the following vulnerable packages" <<< "$out"; then exit 1; fi
           done
+
+  # The mTLS boundary in front of the server: both Caddyfiles with the pinned image, real requests (docs/SECURITY-CONCEPT.md 6.2)
+  caddy:
+    name: Caddy mTLS behaviour
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Both Caddyfiles against the request matrix
+        run: bash scripts/test-caddy.sh
 
   android:
     name: Android APK (debug)
