@@ -2,7 +2,7 @@
 # Security Gate (openspec/specs/contribution-workflow/spec.md) – must be green before every PR. The CI runs the same checks.
 #
 #   scripts/security-gate.sh          all checks
-#   scripts/security-gate.sh --quick  .NET only (build with analyzers, format, tests, audit), no scanners
+#   scripts/security-gate.sh --quick  .NET only (Avalonia versions, build with analyzers, format, tests, audit), no scanners
 #
 # The scanners are installed in the DevContainer image (.devcontainer/Dockerfile, versions pinned there and synced with
 # .github/workflows/security-lint.yml). Outside the DevContainer, only --quick works; the full gate refuses to run.
@@ -83,6 +83,7 @@ npm_vulnerable() {
   done < <(git ls-files '*package-lock.json')
 }
 
+run "Avalonia packages on one version"            scripts/check-avalonia-versions.sh
 run ".NET build with analyzers (warnings as errors)" dotnet_build
 run "Formatting"                                   dotnet_format
 run "Tests incl. security tests"                   dotnet_tests

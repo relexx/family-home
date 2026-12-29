@@ -62,6 +62,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Dependabot can update the Avalonia group without Avalonia.Android (no Android workload), which crashed the app (#139)
+      - name: Avalonia packages on one version
+        run: bash scripts/check-avalonia-versions.sh
+
       # Locked mode and NuGetAudit (an error from "moderate" up) are active in Directory.Build.props when CI=true
       - name: Restore
         run: for p in $PROJECTS; do dotnet restore "$p" --locked-mode; done
