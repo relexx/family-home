@@ -17,7 +17,7 @@ IFS=$'\n\t'
 # Runs as root: never take commands from a directory the user can write to
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
-# adb server (README, "Auf dem Handy testen") and the local model server of the AI workers
+# adb server (README, "Testing on the phone") and the local model server of the AI workers
 HOST_PORTS="5037,47831"
 ALLOWED_DOMAINS=(
   # Anthropic (Claude Code, login)

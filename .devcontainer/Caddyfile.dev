@@ -1,4 +1,4 @@
-# Development mTLS proxy (README, "Auf dem Handy testen"). Mirrors deploy/Caddyfile and must be kept in sync with it:
+# Development mTLS proxy (README, "Testing on the phone"). Mirrors deploy/Caddyfile and must be kept in sync with it:
 # same client certificate verification, same public paths, same handling of the client certificate header. Differences: a local CA
 # instead of Let's Encrypt (no outbound connection, so the egress firewall stays unchanged), port 8443, and the dev
 # server on localhost:5080 (Caddy shares the network namespace of the workspace container).
