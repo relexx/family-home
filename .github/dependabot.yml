@@ -2,10 +2,13 @@ version: 2
 
 # Commit messages and PR titles follow Conventional Commits (AGENTS.md): "build(deps): …", for Actions "ci(deps): …".
 updates:
+  # Weekly, not daily: Dependabot restores without the Android workload and drops the net10.0-android target from
+  # src/FamilyHome.Client.Android/packages.lock.json, so every NuGet PR needs the lock file regenerated with the workload
+  # (Android check red until then). Security updates are not tied to the schedule and still come at once.
   - package-ecosystem: nuget
     directory: /
     schedule:
-      interval: daily
+      interval: weekly
     commit-message:
       prefix: build
       include: scope
@@ -19,6 +22,15 @@ updates:
         patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "Microsoft.Testing*"]
       android:
         patterns: ["Xamarin.*"]
+      # Everything not in a group above, in one PR per update type. A dependency goes to the first group it matches, so
+      # these two stay last. Patch updates still merge automatically; minor updates need the owner; major updates
+      # come one PR per package.
+      nuget-patch:
+        patterns: ["*"]
+        update-types: ["patch"]
+      nuget-minor:
+        patterns: ["*"]
+        update-types: ["minor"]
     ignore:
       # Packages versioned with .NET stay on the current LTS (.NET 10); the switch to the next LTS is a deliberate
       # change (docs/SECURITY-CONCEPT.md ch. 5.3), not a Dependabot update. Minor and patch updates continue.

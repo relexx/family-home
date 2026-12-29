@@ -230,7 +230,7 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 | `devcontainer.yml` | Änderung an `.devcontainer/` oder `global.json`, wöchentlich | DevContainer-Image bauen und Werkzeuge prüfen (.NET + Android-Workload, JDK, Android SDK). Also checks the hardening: Security Gate scanners present and in the same versions as in `security-lint.yml`, firewall script owned by root, no Docker, no `sudo`, no user-writable directory in the root PATH; SDK version = global.json |
 | `release-android.yml` | Tag `v*` (nur auf einem Commit von `main`) | Signierte APK, signiertes Update-Manifest, Provenance, GitHub Release. Getrennte Play-/Direct-Varianten (`-p:Distribution=…`) sind noch nicht umgesetzt |
 | `scorecard.yml` | wöchentlich | OpenSSF Scorecard |
-| Dependabot | täglich/wöchentlich | NuGet, Actions, Docker, Compose, DevContainer |
+| Dependabot | weekly | NuGet (grouped by area, the rest in one patch and one minor PR), Actions, Docker, Compose, DevContainer, npm, .NET SDK; security updates at once |
 
 **Ab Phase 1 zusätzlich:**
 - **OWASP ZAP API-Scan** (DAST) gegen den Server im CI, auf Basis des automatisch erzeugten OpenAPI-Dokuments.
