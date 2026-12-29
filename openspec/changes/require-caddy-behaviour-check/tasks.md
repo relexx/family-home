@@ -5,9 +5,9 @@ Precondition (met): #160 is merged and "Caddy mTLS behaviour" is green on `main`
 ## 1. Comments and threat model
 
 - [ ] 1.1 If `restructure-documentation` has not yet repointed them, point the header comment of `.devcontainer/Caddyfile.dev` (line 1) and the comment in `.devcontainer/init-firewall.sh` (line 20) at the README section "Testing on the phone". Change nothing but the comment text. If it has (the comments already point at its new guide), leave them and note that in the PR. Verify: `git diff -- .devcontainer` shows only those two comment lines, or nothing.
-- [ ] 1.2 Correct the comment of the `caddy` group in `.github/dependabot.yml`: Dependabot has no security updates for `docker-compose`, so every Caddy image update is a version update and comes as one PR for both directories. Verify: `git diff -- .github/dependabot.yml` shows only comment lines.
+- [ ] 1.2 Correct the comment of the `caddy` group in `.github/dependabot.yml`: Dependabot has no security updates for `docker-compose`, so every Caddy image update is a version update; the group puts it into one PR for both directories while the two pins are compatible, and separate PRs remain possible otherwise. Verify: `git diff -- .github/dependabot.yml` shows only comment lines.
 - [ ] 1.3 In `docs/THREAT-MODEL.md` row 3, say that the Caddyfile test is a required check. Verify: `git diff -- docs/THREAT-MODEL.md` changes only row 3.
-- [ ] 1.4 Check: `grep -rn "Auf dem Handy testen" --exclude-dir=.git --exclude-dir=archive .` prints nothing (except inside `openspec/changes/`), `grep -n "#### Testing on the phone" README.md` prints the heading, and `shellcheck .devcontainer/init-firewall.sh` is clean.
+- [ ] 1.4 Check: `grep -rn "Auf dem Handy testen" --exclude-dir=.git --exclude-dir=archive .` prints nothing (except inside `openspec/changes/`), the section the two comments name exists (`grep -n "#### Testing on the phone" README.md`, or after `restructure-documentation` the heading in `docs/development/devcontainer.md` that its comments name), and `shellcheck .devcontainer/init-firewall.sh` is clean.
 
 ## 2. Ruleset "Protect main"
 
@@ -31,4 +31,15 @@ Precondition (met): #160 is merged and "Caddy mTLS behaviour" is green on `main`
 - [ ] 3.2 Documentation per `docs/GUIDELINES.md` section 5: the spec delta, the threat model row and the corrected comments are all this change needs; the README list is left to `restructure-documentation` (design.md, decision 6). Verify: the PR diff touches only the files named in the proposal's Impact.
 - [ ] 3.3 Write the PR section "Testing by the owner" with the verdict "needed": confirm the ruleset diff of task 2.2 before the PUT, then see "Caddy mTLS behaviour" among the required checks in Settings → Rules → "Protect main". Verify: the PR body contains the section with exactly one verdict.
 - [ ] 3.4 Archive the change as the last commit of the implementation PR (`docs(openspec): archive require-caddy-behaviour-check`). Verify: `openspec list` no longer shows the change and `openspec/specs/contribution-workflow/spec.md` lists "Caddy mTLS behaviour".
-After the archive commit is pushed, the final head is checked before the merge: `gh pr checks <n> --required` shows every required check as pass, "Caddy mTLS behaviour" included, for the head commit (`gh pr view <n> --json headRefOid`). A commit pushed later repeats this check. This line has no checkbox because it comes after the archive; the ruleset enforces it anyway (design.md, decision 5).
+After the archive commit is pushed, the final head is checked before the merge. The command below exits 0 only when every required check has a completed, successful check run from GitHub Actions for exactly the head SHA:
+```bash
+sha=$(gh pr view <n> --json headRefOid --jq .headRefOid)
+gh api "repos/relexx/family-home/commits/$sha/check-runs?per_page=100" --paginate | jq -s -e --arg sha "$sha" '
+  [.[].check_runs[]] as $runs
+  | ["Build (analyzers as errors), format, audit, test", "Android APK (debug)", "Caddy mTLS behaviour",
+     "Secrets (gitleaks)", "Semgrep", "Workflows (zizmor, actionlint)", "Dockerfiles and scripts (hadolint, ShellCheck)",
+     "Analyze (csharp)", "Analyze (actions)", "review", "DCO", "Conventional Commits"]
+  | all(.[]; . as $c | any($runs[]; .name == $c and .app.id == 15368 and .head_sha == $sha
+                                   and .status == "completed" and .conclusion == "success"))'
+```
+If review asks for a change after the archive commit, the fix also updates the archived files where they are affected, and this check is repeated for the new head (design.md, decision 5). This part has no checkbox because it comes after the archive; the ruleset enforces the same condition.

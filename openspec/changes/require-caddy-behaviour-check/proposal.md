@@ -7,10 +7,10 @@ PR #160 added the CI job "Caddy mTLS behaviour" (`scripts/test-caddy.sh`). It ru
 ## What Changes
 
 - "Caddy mTLS behaviour" becomes a required check before merging: it is added to the list in `contribution-workflow` and to the ruleset "Protect main". It runs on every pull request, with no path filter.
-- The claim is narrow on purpose: the check guards the behaviour of the two Caddyfiles with the pinned image against the request matrix. It is not an end-to-end test of the mTLS boundary (Compose network, trusted proxy address, server-side checks); those stay covered by the server's security tests and are named as residual risk in design.md.
-- `.github/dependabot.yml`: the comment of the `caddy` group wrongly says that a security update would still come per directory. Dependabot has no security updates for `docker-compose`; Caddy image updates come only as version updates, which the group puts into one PR. The comment is corrected.
+- The claim is narrow on purpose: the check guards the behaviour of the two Caddyfiles with the pinned image against the request matrix. It is not an end-to-end test of the mTLS boundary (Compose network, trusted proxy address, server-side checks); the server-side checks stay covered by the server's security tests, while the Compose network and the trusted proxy address are not tested automatically and stay a residual risk (design.md).
+- `.github/dependabot.yml`: the comment of the `caddy` group wrongly says that a security update would still come per directory. Dependabot has no security updates for `docker-compose`; Caddy image updates come only as version updates, which the group puts into one PR for both directories as long as the two pins are compatible (today they are identical). The comment is corrected and keeps the fallback: separate PRs are still possible.
 - `docs/THREAT-MODEL.md` row 3 says that the Caddyfile test is a required check.
-- Two comments still point at the old German README heading "Auf dem Handy testen", which is now "Testing on the phone": `.devcontainer/Caddyfile.dev` (line 1) and `.devcontainer/init-firewall.sh` (line 20). Both are corrected now, as the owner asked; `restructure-documentation` repoints them again when it moves that README section.
+- Two comments still point at the old German README heading "Auf dem Handy testen", which is now "Testing on the phone": `.devcontainer/Caddyfile.dev` (line 1) and `.devcontainer/init-firewall.sh` (line 20). They are corrected in this change, as the owner asked, unless `restructure-documentation` lands first and repoints them to its new guide; then this change leaves them.
 
 ## Capabilities
 
