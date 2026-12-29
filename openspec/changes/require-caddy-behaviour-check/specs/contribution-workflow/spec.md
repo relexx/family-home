@@ -27,4 +27,8 @@ A pull request SHALL be mergeable only when its branch is up to date with `main`
 
 #### Scenario: Pull request changes the check itself
 - **WHEN** a pull request changes a workflow or a script that a required check runs
-- **THEN** the check runs the changed code, so its result alone does not guard that pull request; the owner's review before merging does, and Dependabot pull requests, which only change dependency versions, cannot make such a change
+- **THEN** the check runs the changed code, so its result alone does not guard that pull request; the owner reviews it before merging, and this review is a procedure, not enforced by the ruleset
+
+#### Scenario: Dependabot updates the Caddy image
+- **WHEN** Dependabot opens a `docker-compose` update of the Caddy image
+- **THEN** it changes only the image references in the two Compose files, not the Caddyfiles, the test or the workflow, so "Caddy mTLS behaviour" tests the new image with the unchanged request matrix
