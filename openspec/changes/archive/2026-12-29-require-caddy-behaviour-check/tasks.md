@@ -30,7 +30,7 @@ Precondition (met): #160 is merged and "Caddy mTLS behaviour" is green on `main`
 - [x] 3.1 `scripts/security-gate.sh` green (full run in the DevContainer) and `openspec validate --all --strict` green. Verify: both exit 0.
 - [x] 3.2 Documentation per `docs/GUIDELINES.md` section 5: the spec delta, the threat model row and the corrected comments are all this change needs; the README list is left to `restructure-documentation` (design.md, decision 6). Verify: the PR diff touches only the files named in the proposal's Impact.
 - [x] 3.3 Write the PR section "Testing by the owner" with the verdict "needed": confirm the ruleset diff of task 2.2 before the PUT, then see "Caddy mTLS behaviour" among the required checks in Settings → Rules → "Protect main". Verify: the PR body contains the section with exactly one verdict.
-- [ ] 3.4 Archive the change as the last commit of the implementation PR (`docs(openspec): archive require-caddy-behaviour-check`). Verify: `openspec list` no longer shows the change and `openspec/specs/contribution-workflow/spec.md` lists "Caddy mTLS behaviour".
+- [x] 3.4 Archive the change as the last commit of the implementation PR (`docs(openspec): archive require-caddy-behaviour-check`). Verify: `openspec list` no longer shows the change and `openspec/specs/contribution-workflow/spec.md` lists "Caddy mTLS behaviour".
 After the archive commit is pushed, the final head is checked before the merge. The command below exits 0 only when, for each required check, the latest check run from GitHub Actions for exactly the head SHA is completed and successful; an older success does not hide a newer failure or a run still in progress:
 ```bash
 sha=$(gh pr view <n> --json headRefOid --jq .headRefOid)
