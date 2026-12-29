@@ -27,8 +27,8 @@ mTLS and `PermissionRules` are active. No enrollment, passkeys, encrypted local 
 - S7 Shopping list in the app: one list, add, tick off, delete, on Desktop and Android (core of acbb0333, f68270c8) –
   done (shopping-list-ui)
 - APK start check if CI ever gets an emulator: Dependabot restores without the Android workload, skipped
-  `Avalonia.Android` and the app crashed at start (fixed in #139). The version check is done
-  (`scripts/check-avalonia-versions.sh`, in CI and the Security Gate)
+  `Avalonia.Android` and the app crashed at start (fixed in #139). The version and lock-file check is done
+  (`scripts/check-avalonia-versions.py`, in CI and the Security Gate)
 
 ## Before the family uses it (security tier T2)
 

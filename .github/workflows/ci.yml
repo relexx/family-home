@@ -62,9 +62,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Dependabot can update the Avalonia group without Avalonia.Android (no Android workload), which crashed the app (#139)
-      - name: Avalonia packages on one version
-        run: bash scripts/check-avalonia-versions.sh
+      # Dependabot restores without the Android workload: it once left Avalonia.Android behind, which crashed the app
+      # (#139), and it drops the Android target from the lock file (#157, #162). The test checks the check itself.
+      - name: Avalonia packages on one version, lock files complete
+        run: |
+          python3 -I scripts/check-avalonia-versions.py
+          bash scripts/test-check-avalonia-versions.sh
 
       # Locked mode and NuGetAudit (an error from "moderate" up) are active in Directory.Build.props when CI=true
       - name: Restore

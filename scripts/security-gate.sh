@@ -2,7 +2,8 @@
 # Security Gate (openspec/specs/contribution-workflow/spec.md) – must be green before every PR. The CI runs the same checks.
 #
 #   scripts/security-gate.sh          all checks
-#   scripts/security-gate.sh --quick  .NET only (Avalonia versions, build with analyzers, format, tests, audit), no scanners
+#   scripts/security-gate.sh --quick  .NET only (Avalonia versions, build with analyzers, format, tests, audit), no scanners;
+#                                     needs the .NET SDK and python3
 #
 # The scanners are installed in the DevContainer image (.devcontainer/Dockerfile, versions pinned there and synced with
 # .github/workflows/security-lint.yml). Outside the DevContainer, only --quick works; the full gate refuses to run.
@@ -28,6 +29,7 @@ run() {
   if "$@"; then printf '\033[32m✔ %s\033[0m\n' "$name"; else printf '\033[31m✘ %s\033[0m\n' "$name"; failed+=("$name"); fi
 }
 
+avalonia_versions() { python3 -I scripts/check-avalonia-versions.py && bash scripts/test-check-avalonia-versions.sh; }
 dotnet_build() {
   for p in "${PROJECTS[@]}"; do
     dotnet restore "$p" --locked-mode >/dev/null || return 1
@@ -83,7 +85,7 @@ npm_vulnerable() {
   done < <(git ls-files '*package-lock.json')
 }
 
-run "Avalonia packages on one version"            scripts/check-avalonia-versions.sh
+run "Avalonia packages on one version"            avalonia_versions
 run ".NET build with analyzers (warnings as errors)" dotnet_build
 run "Formatting"                                   dotnet_format
 run "Tests incl. security tests"                   dotnet_tests

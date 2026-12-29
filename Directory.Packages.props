@@ -3,7 +3,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
-  <ItemGroup Label="Avalonia (keep all versions in sync; checked by scripts/check-avalonia-versions.sh)">
+  <ItemGroup Label="Avalonia (keep all versions in sync; checked by scripts/check-avalonia-versions.py)">
     <PackageVersion Include="Avalonia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
