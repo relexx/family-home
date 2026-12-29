@@ -11,9 +11,9 @@ Precondition (met): #160 is merged and "Caddy mTLS behaviour" is green on `main`
 
 ## 2. Ruleset "Protect main"
 
-- [ ] 2.1 Open the PR and wait until its "Caddy mTLS behaviour" run is green. Verify: `gh pr checks <n>` shows "Caddy mTLS behaviour" as pass.
-- [ ] 2.2 Build the payload for ruleset 25871884 from `gh api repos/relexx/family-home/rulesets/25871884` with only `name`, `target`, `enforcement`, `bypass_actors`, `conditions` and `rules`, and add exactly `{"context": "Caddy mTLS behaviour", "integration_id": 15368}` to `required_status_checks`. Show the diff of the complete `rules` before and after. Verify: the diff adds that one entry and nothing else.
-- [ ] 2.3 After the owner confirms the diff, write the payload with `gh api -X PUT repos/relexx/family-home/rulesets/25871884 --input <payload>`. Verify with an assertion, not a printout: the command below exits 0. It checks that exactly one required-status-checks rule applies to `main`, that `strict_required_status_checks_policy` is true, and that its checks are exactly the twelve of the spec, each bound to 15368:
+- [x] 2.1 Open the PR and wait until its "Caddy mTLS behaviour" run is green. Verify: `gh pr checks <n>` shows "Caddy mTLS behaviour" as pass.
+- [x] 2.2 Build the payload for ruleset 25871884 from `gh api repos/relexx/family-home/rulesets/25871884` with only `name`, `target`, `enforcement`, `bypass_actors`, `conditions` and `rules`, and add exactly `{"context": "Caddy mTLS behaviour", "integration_id": 15368}` to `required_status_checks`. Show the diff of the complete `rules` before and after. Verify: the diff adds that one entry and nothing else.
+- [x] 2.3 After the owner confirms the diff, write the payload with `gh api -X PUT repos/relexx/family-home/rulesets/25871884 --input <payload>`. Verify with an assertion, not a printout: the command below exits 0. It checks that exactly one required-status-checks rule applies to `main`, that `strict_required_status_checks_policy` is true, and that its checks are exactly the twelve of the spec, each bound to 15368:
   ```bash
   gh api repos/relexx/family-home/rules/branches/main | jq -e '
     [.[] | select(.type == "required_status_checks") | .parameters] as $r
@@ -23,13 +23,13 @@ Precondition (met): #160 is merged and "Caddy mTLS behaviour" is green on `main`
       "Secrets (gitleaks)", "Semgrep", "Workflows (zizmor, actionlint)", "Dockerfiles and scripts (hadolint, ShellCheck)",
       "Analyze (csharp)", "Analyze (actions)", "review", "DCO", "Conventional Commits"] | map(. + "|15368") | sort)'
   ```
-- [ ] 2.4 Check: `gh pr checks <n> --required` lists "Caddy mTLS behaviour" for the apply PR.
+- [x] 2.4 Check: `gh pr checks <n> --required` lists "Caddy mTLS behaviour" for the apply PR.
 
 ## 3. Finish
 
-- [ ] 3.1 `scripts/security-gate.sh` green (full run in the DevContainer) and `openspec validate --all --strict` green. Verify: both exit 0.
-- [ ] 3.2 Documentation per `docs/GUIDELINES.md` section 5: the spec delta, the threat model row and the corrected comments are all this change needs; the README list is left to `restructure-documentation` (design.md, decision 6). Verify: the PR diff touches only the files named in the proposal's Impact.
-- [ ] 3.3 Write the PR section "Testing by the owner" with the verdict "needed": confirm the ruleset diff of task 2.2 before the PUT, then see "Caddy mTLS behaviour" among the required checks in Settings → Rules → "Protect main". Verify: the PR body contains the section with exactly one verdict.
+- [x] 3.1 `scripts/security-gate.sh` green (full run in the DevContainer) and `openspec validate --all --strict` green. Verify: both exit 0.
+- [x] 3.2 Documentation per `docs/GUIDELINES.md` section 5: the spec delta, the threat model row and the corrected comments are all this change needs; the README list is left to `restructure-documentation` (design.md, decision 6). Verify: the PR diff touches only the files named in the proposal's Impact.
+- [x] 3.3 Write the PR section "Testing by the owner" with the verdict "needed": confirm the ruleset diff of task 2.2 before the PUT, then see "Caddy mTLS behaviour" among the required checks in Settings → Rules → "Protect main". Verify: the PR body contains the section with exactly one verdict.
 - [ ] 3.4 Archive the change as the last commit of the implementation PR (`docs(openspec): archive require-caddy-behaviour-check`). Verify: `openspec list` no longer shows the change and `openspec/specs/contribution-workflow/spec.md` lists "Caddy mTLS behaviour".
 After the archive commit is pushed, the final head is checked before the merge. The command below exits 0 only when, for each required check, the latest check run from GitHub Actions for exactly the head SHA is completed and successful; an older success does not hide a newer failure or a run still in progress:
 ```bash
