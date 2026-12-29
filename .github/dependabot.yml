@@ -74,7 +74,8 @@ updates:
       include: scope
     groups:
       # Both compose files pin the same Caddy image, and scripts/test-caddy.sh fails if they differ: one PR updates both.
-      # Applies to version updates only; a security update would still come per directory.
+      # Dependabot has no security updates for docker-compose, so every Caddy update is a version update. It comes as one PR
+      # while the two pins are compatible (today they are identical); otherwise Dependabot opens one PR per directory.
       caddy:
         patterns: ["caddy"]
         group-by: dependency-name
