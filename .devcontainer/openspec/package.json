@@ -6,8 +6,8 @@
   "dependencies": {
     "@fission-ai/openspec": "2.4.2"
   },
-  "//": "overrides: skills (via OpenSpec) still requires tar ^7, every tar 7.x has high advisories (fixed in 8.0.2); skills only calls tar.x(), tested with 8.x. Remove once skills requires tar >= 8.0.2.",
+  "//": "overrides: skills (via OpenSpec) still requires tar ^7, every tar 7.x has high advisories (fixed in 8.0.2), and 8.x up to 8.2.0 has a moderate and a low one (fixed in 8.2.1); skills only calls tar.x(), tested with 8.x. Remove once skills requires tar >= 8.0.2.",
   "overrides": {
-    "tar": "8.1.7"
+    "tar": "8.2.3"
   }
 }
