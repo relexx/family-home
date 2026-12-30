@@ -108,7 +108,7 @@ jobs:
           package-manager-cache: false
 
       # npm lock files (DevContainer tools): the same audit as the Security Gate. Then the OpenSpec tooling is installed
-      # as .devcontainer/setup-openspec.sh does and validates the specs, which also exercises overrides such as tar.
+      # as .devcontainer/setup-openspec.sh does and validates the specs, so that an update that breaks the CLI fails here.
       - name: npm packages (npm audit), OpenSpec tooling
         env:
           OPENSPEC_TELEMETRY: "0"
