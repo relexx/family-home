@@ -6,7 +6,7 @@
   "dependencies": {
     "@fission-ai/openspec": "2.4.2"
   },
-  "//": "overrides: skills (via OpenSpec) still requires tar ^7, every tar 7.x has high advisories (fixed in 8.0.2), and 8.x up to 8.2.0 has a moderate and a low one (fixed in 8.2.1); skills only calls tar.x(), tested with 8.x. Remove once skills requires tar >= 8.0.2.",
+  "//": "overrides: skills (via OpenSpec) still requires tar ^7, every tar 7.x has high advisories (fixed in 8.0.2); 8.0.0-8.1.8 GHSA-4fq2-59rh-c7cw (moderate, fixed in 8.1.9), up to 8.2.0 GHSA-q375-c72j-q2hj (low, fixed in 8.2.1), 8.2.0-8.2.1 GHSA-h4px-73qx-fmc4 (low, fixed in 8.2.2); skills only calls tar.x(), tested with 8.x and in CI (ci.yml installs the tooling and runs openspec validate). Remove with OpenSpec 2.5.0, whose skills 1.11.0 requires tar ^8.1.5.",
   "overrides": {
     "tar": "8.2.3"
   }

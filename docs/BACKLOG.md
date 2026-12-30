@@ -93,6 +93,10 @@ Must be done before real family data is on a real server.
   - afef6b76 Android key attestation verification at enrollment
   - b6a48355 App lock with biometrics
   - 4420b0dc Android UI hardening: secure screens, keyboard learning, overlays
+  - Scanner provenance: install Semgrep and zizmor from hash-locked requirements (DevContainer and CI alike) and pin
+    the Semgrep rule packs, which change upstream under the same name (`p/csharp` etc.); review of #166
+  - Unsigned Android release build on every PR, so that a release-only break (JDK, trimming) shows up before a tag
+    and not in `release-android.yml`; review of #166
 - Updates
   - 26e5d124 Staged rollout of server images
   - 60993fe4 Signed update manifest v2 and server relay (needed for the GitHub variant)

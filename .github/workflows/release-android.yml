@@ -62,7 +62,8 @@ jobs:
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
+          # The build the .NET for Android docs recommend and test (the DevContainer uses Ubuntu's, see its Dockerfile)
+          distribution: microsoft
           java-version: "21"
 
       - name: SDK version from global.json

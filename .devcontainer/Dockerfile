@@ -21,6 +21,12 @@ ENV DOTNET_ROOT=/usr/share/dotnet \
     # No telemetry (AGENTS.md): OpenSpec sends usage statistics unless switched off; DO_NOT_TRACK covers other tools
     OPENSPEC_TELEMETRY=0 \
     DO_NOT_TRACK=1 \
+    # Semgrep: no metrics and no version check (it would contact semgrep.dev on every call, --version included)
+    SEMGREP_SEND_METRICS=off \
+    SEMGREP_ENABLE_VERSION_CHECK=0 \
+    # Ubuntu's OpenJDK 21 follows the Ubuntu security updates on a rebuild and needs no further package source; CI and
+    # release builds use Microsoft's build, which the .NET for Android docs recommend. amd64 only: the Android SDK
+    # build tools exist only for x86_64 Linux. devcontainer.yml checks that JAVA_HOME is a JDK 21.
     JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 \
     ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk

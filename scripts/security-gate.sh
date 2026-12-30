@@ -46,7 +46,8 @@ dotnet_tests() {
 dotnet_vulnerable() {
   local out
   for p in "${PROJECTS[@]}"; do
-    out=$(dotnet list "$p" package --vulnerable --include-transitive 2>&1)
+    # run() calls this inside `if`, where set -e does not apply: a failing audit must not count as clean
+    out=$(dotnet list "$p" package --vulnerable --include-transitive 2>&1) || { echo "$out"; return 1; }
     if grep -q "has the following vulnerable packages" <<<"$out"; then echo "$out"; return 1; fi
   done
 }
