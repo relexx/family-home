@@ -42,7 +42,7 @@ jobs:
       - name: Semgrep (C#, secrets, Dockerfile, Actions, project rules)
         run: |
           # The checkout is mounted read-only; the SARIF goes to a second mount
-          docker run --rm -e SEMGREP_SEND_METRICS=off -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" -w /src semgrep/semgrep:1.182.1@sha256:451b3d875c00dac7ed5db5293e584a07de11449a409c10b3c2d2652f429630b6 \
+          docker run --rm -e SEMGREP_SEND_METRICS=off -e SEMGREP_ENABLE_VERSION_CHECK=0 -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/out" -w /src semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402 \
             semgrep scan --metrics=off --sarif --output /out/semgrep.sarif \
             --config p/csharp --config p/secrets --config p/dockerfile --config p/github-actions --config .semgrep/ \
             --error
@@ -65,8 +65,15 @@ jobs:
           persist-credentials: false
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      # With --format sarif zizmor exits 0 even when it finds something, so the plain run is the gate and the SARIF
+      # only feeds the Security tab. The token (read-only) turns on the online audits, e.g. impostor commits and
+      # actions with known vulnerabilities, which matter for Dependabot's action updates (docs/THREAT-MODEL.md row 60).
       - name: zizmor
-        run: pipx run zizmor==1.31.1 --format sarif .github/workflows > zizmor.sarif
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pipx run zizmor==1.34.0 --format sarif .github/workflows > zizmor.sarif
+          pipx run zizmor==1.34.0 .github/workflows
       - if: always()
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
@@ -83,7 +90,7 @@ jobs:
         with:
           persist-credentials: false
       - name: hadolint
-        run: docker run --rm -v "$PWD:/src:ro" -w /src hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 hadolint --failure-threshold warning src/FamilyHome.Server/Dockerfile .devcontainer/Dockerfile
+        run: docker run --rm -v "$PWD:/src:ro" -w /src hadolint/hadolint:v2.19.0@sha256:bc75d960fda2b159d4cb351f4c0858bc96b0084ec2620de1dd64a8311f2aa202 hadolint --failure-threshold warning src/FamilyHome.Server/Dockerfile .devcontainer/Dockerfile
       - name: ShellCheck
         run: |
           mapfile -t files < <(git ls-files --cached --others --exclude-standard '*.sh')

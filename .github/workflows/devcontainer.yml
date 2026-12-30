@@ -59,6 +59,22 @@ jobs:
             if command -v docker; then echo "docker must not be in the image"; exit 1; fi
             if sudo -n true 2>/dev/null; then echo "the user must not have sudo"; exit 1; fi'
 
+      # What is installed, not only what is pinned: JAVA_HOME is a JDK 21, and the scanners report the pinned versions
+      - name: Installed versions match the pins
+        run: |
+          semgrep=$(grep -oE 'SEMGREP_VERSION=[^ ]+' .devcontainer/Dockerfile | cut -d= -f2)
+          zizmor=$(grep -oE 'ZIZMOR_VERSION=[^ ]+' .devcontainer/Dockerfile | cut -d= -f2)
+          hadolint=$(grep -oE 'FROM hadolint/hadolint:v[^@ ]+' .devcontainer/Dockerfile | cut -d: -f2)
+          test -n "$semgrep" && test -n "$zizmor" && test -n "$hadolint"
+          docker run --rm -e "SEMGREP=$semgrep" -e "ZIZMOR=$zizmor" -e "HADOLINT=${hadolint#v}" familyhome-devcontainer:ci bash -lc '
+            set -e
+            "$JAVA_HOME/bin/javac" -version 2>&1 | grep -qE "^javac 21([.]|$)" || { echo "JAVA_HOME is not a JDK 21: $JAVA_HOME"; exit 1; }
+            java -version 2>&1 | head -1 | grep -qE "version \"21([.]|\")" || { echo "java on PATH is not 21"; exit 1; }
+            test "$(semgrep --version)" = "$SEMGREP" || { echo "semgrep is not $SEMGREP"; exit 1; }
+            test "$(zizmor --version)" = "zizmor $ZIZMOR" || { echo "zizmor is not $ZIZMOR"; exit 1; }
+            hadolint --version | grep -qE " $HADOLINT$" || { echo "hadolint is not $HADOLINT"; exit 1; }
+            echo "JDK 21 at $JAVA_HOME, semgrep $SEMGREP, zizmor $ZIZMOR, hadolint $HADOLINT"'
+
       # A named volume takes the owner and the mode of its mount point in the image. Without such a mount point the
       # volume belongs to root and the service cannot write to it (openspec/specs/dev-environment/spec.md). The list is
       # read from the Compose file, so a new volume is covered without editing this workflow.
@@ -100,19 +116,20 @@ jobs:
             echo "root PATH ok: $ROOT_PATH"'
 
       # Dependabot updates the FROM lines in the Dockerfile, but not the docker run lines in security-lint.yml
-      # Compares tags only ([^@ ]+), so that digests appended to the images in security-lint.yml do not break the check
+      # Compares tag and digest: the same tag with another digest would be another image
       - name: Scanner versions as in security-lint.yml
         run: |
           set -e
           for image in zricethezav/gitleaks hadolint/hadolint rhysd/actionlint koalaman/shellcheck; do
-            dev=$(grep -oE "FROM ${image}:[^@ ]+" .devcontainer/Dockerfile | cut -d: -f2)
-            ci=$(grep -oE "${image}:[^@ ]+" .github/workflows/security-lint.yml | sort -u | cut -d: -f2)
+            dev=$(grep -oE "FROM ${image}:[^ ]+" .devcontainer/Dockerfile | sed "s|^FROM ${image}:||")
+            ci=$(grep -oE "${image}:[^ ]+" .github/workflows/security-lint.yml | sort -u | sed "s|^${image}:||")
             echo "$image: devcontainer=$dev ci=$ci"
             test -n "$dev" && test "$dev" = "$ci"
+            [[ "$dev" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "::error::$image is not pinned by digest"; exit 1; }
           done
           dev=$(grep -oE 'SEMGREP_VERSION=[^ ]+' .devcontainer/Dockerfile | cut -d= -f2)
           ci=$(grep -oE 'semgrep/semgrep:[^@ ]+' .github/workflows/security-lint.yml | cut -d: -f2)
           echo "semgrep: devcontainer=$dev ci=$ci"; test -n "$dev" && test "$dev" = "$ci"
           dev=$(grep -oE 'ZIZMOR_VERSION=[^ ]+' .devcontainer/Dockerfile | cut -d= -f2)
-          ci=$(grep -oE 'zizmor==[^ ]+' .github/workflows/security-lint.yml | cut -d= -f3)
+          ci=$(grep -oE 'zizmor==[^ ]+' .github/workflows/security-lint.yml | sort -u | cut -d= -f3)
           echo "zizmor: devcontainer=$dev ci=$ci"; test -n "$dev" && test "$dev" = "$ci"

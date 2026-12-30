@@ -171,7 +171,7 @@ Prerequisite: Docker and VS Code with the "Dev Containers" extension (or the `de
 1. Open the folder in VS Code and choose **"Reopen in Container"**. The first build takes longer, because it installs
    the .NET Android workload and the Android SDK.
 2. The container contains:
-   - .NET 10 SDK with the Android workload, JDK 17, Android SDK (API 36), `adb`, `dotnet-ef`
+   - .NET 10 SDK with the Android workload, JDK 21, Android SDK (API 36), `adb`, `dotnet-ef`
    - Claude Code (CLI and VS Code extension)
    - GitHub CLI `gh`
    - PostgreSQL 18 (service `db`) and Radicale as a CalDAV/CardDAV test server (service `radicale`, port 5232)

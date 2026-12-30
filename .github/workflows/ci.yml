@@ -69,6 +69,10 @@ jobs:
           python3 -I scripts/check-avalonia-versions.py
           bash scripts/test-check-avalonia-versions.sh
 
+      # Steps of scripts/security-gate.sh that judge a tool's result must fail when the tool fails
+      - name: Security Gate self-test
+        run: bash scripts/test-security-gate.sh
+
       # Locked mode and NuGetAudit (an error from "moderate" up) are active in Directory.Build.props when CI=true
       - name: Restore
         run: for p in $PROJECTS; do dotnet restore "$p" --locked-mode; done
@@ -96,6 +100,28 @@ jobs:
             # Here-string, not a pipe: grep -q exits early and races with pipefail (SC2337)
             if grep -q "has the following vulnerable packages" <<< "$out"; then exit 1; fi
           done
+
+      # OpenSpec needs Node >= 22.20
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      # npm lock files (DevContainer tools): the same audit as the Security Gate. Then the OpenSpec tooling is installed
+      # as .devcontainer/setup-openspec.sh does and validates the specs, which also exercises overrides such as tar.
+      - name: npm packages (npm audit), OpenSpec tooling
+        env:
+          OPENSPEC_TELEMETRY: "0"
+          DO_NOT_TRACK: "1"
+        run: |
+          while IFS= read -r lock; do
+            (cd "$(dirname "$lock")" && npm audit --package-lock-only --audit-level=moderate)
+          done < <(git ls-files '*package-lock.json')
+          dir="$RUNNER_TEMP/openspec"
+          mkdir -p "$dir"
+          cp .devcontainer/openspec/package.json .devcontainer/openspec/package-lock.json "$dir/"
+          (cd "$dir" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error)
+          "$dir/node_modules/.bin/openspec" validate --all --strict
 
   # The mTLS boundary in front of the server: both Caddyfiles with the pinned image, real requests (docs/SECURITY-CONCEPT.md 6.2)
   caddy:
@@ -131,8 +157,9 @@ jobs:
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          distribution: temurin
-          java-version: "17"
+          # The build the .NET for Android docs recommend and test (the DevContainer uses Ubuntu's, see its Dockerfile)
+          distribution: microsoft
+          java-version: "21"
 
       - name: SDK version from global.json
         id: sdk

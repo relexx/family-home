@@ -7,8 +7,9 @@
 #
 # The scanners are installed in the DevContainer image (.devcontainer/Dockerfile, versions pinned there and synced with
 # .github/workflows/security-lint.yml). Outside the DevContainer, only --quick works; the full gate refuses to run.
+# scripts/test-security-gate.sh sources this file to test the steps; main() runs only when the file is executed.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 PROJECTS=(
   src/FamilyHome.Shared
@@ -30,6 +31,7 @@ run() {
 }
 
 avalonia_versions() { python3 -I scripts/check-avalonia-versions.py && bash scripts/test-check-avalonia-versions.sh; }
+gate_self_test() { bash scripts/test-security-gate.sh; }
 dotnet_build() {
   for p in "${PROJECTS[@]}"; do
     dotnet restore "$p" --locked-mode >/dev/null || return 1
@@ -46,7 +48,8 @@ dotnet_tests() {
 dotnet_vulnerable() {
   local out
   for p in "${PROJECTS[@]}"; do
-    out=$(dotnet list "$p" package --vulnerable --include-transitive 2>&1)
+    # run() calls this inside `if`, where set -e does not apply: a failing audit must not count as clean
+    out=$(dotnet list "$p" package --vulnerable --include-transitive 2>&1) || { echo "$out"; return 1; }
     if grep -q "has the following vulnerable packages" <<<"$out"; then echo "$out"; return 1; fi
   done
 }
@@ -85,24 +88,29 @@ npm_vulnerable() {
   done < <(git ls-files '*package-lock.json')
 }
 
-run "Avalonia packages on one version"            avalonia_versions
-run ".NET build with analyzers (warnings as errors)" dotnet_build
-run "Formatting"                                   dotnet_format
-run "Tests incl. security tests"                   dotnet_tests
-run "Vulnerable packages (incl. transitive)"       dotnet_vulnerable
+main() {
+  run "Gate self-test"                               gate_self_test
+  run "Avalonia packages on one version"            avalonia_versions
+  run ".NET build with analyzers (warnings as errors)" dotnet_build
+  run "Formatting"                                   dotnet_format
+  run "Tests incl. security tests"                   dotnet_tests
+  run "Vulnerable packages (incl. transitive)"       dotnet_vulnerable
 
-if [[ "${1:-}" != "--quick" ]]; then
-  run "Secrets (gitleaks: history and working copy)" gitleaks_scan
-  run "Semgrep (C#, secrets, Docker, Actions)"     semgrep_scan
-  run "Workflows (actionlint)"                     actionlint_scan
-  run "Workflows (zizmor)"                         zizmor_scan
-  run "Dockerfiles (hadolint)"                     hadolint_scan
-  run "Shell scripts (ShellCheck)"                 shellcheck_scan
-  run "npm packages (npm audit)"                   npm_vulnerable
-fi
+  if [[ "${1:-}" != "--quick" ]]; then
+    run "Secrets (gitleaks: history and working copy)" gitleaks_scan
+    run "Semgrep (C#, secrets, Docker, Actions)"     semgrep_scan
+    run "Workflows (actionlint)"                     actionlint_scan
+    run "Workflows (zizmor)"                         zizmor_scan
+    run "Dockerfiles (hadolint)"                     hadolint_scan
+    run "Shell scripts (ShellCheck)"                 shellcheck_scan
+    run "npm packages (npm audit)"                   npm_vulnerable
+  fi
 
-echo
-if ((${#failed[@]})); then
-  printf '\033[31mSecurity Gate failed:\033[0m\n'; printf '  - %s\n' "${failed[@]}"; exit 1
-fi
-printf '\033[32mSecurity Gate passed.\033[0m\n'
+  echo
+  if ((${#failed[@]})); then
+    printf '\033[31mSecurity Gate failed:\033[0m\n'; printf '  - %s\n' "${failed[@]}"; exit 1
+  fi
+  printf '\033[32mSecurity Gate passed.\033[0m\n'
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi
