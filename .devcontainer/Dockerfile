@@ -1,9 +1,9 @@
-# FamilyHome DevContainer: .NET 10, Android workload, JDK 17, Android SDK
+# FamilyHome DevContainer: .NET 10, Android workload, JDK 21, Android SDK
 
 # Scanners of the Security Gate (scripts/security-gate.sh): the same images and versions as .github/workflows/security-lint.yml
 # (.github/workflows/devcontainer.yml checks that they match). The container has no Docker, so the binaries are copied.
 FROM zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f AS gitleaks
-FROM hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 AS hadolint
+FROM hadolint/hadolint:v2.19.0@sha256:bc75d960fda2b159d4cb351f4c0858bc96b0084ec2620de1dd64a8311f2aa202 AS hadolint
 FROM rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 AS actionlint
 FROM koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 AS shellcheck
 
@@ -21,7 +21,7 @@ ENV DOTNET_ROOT=/usr/share/dotnet \
     # No telemetry (AGENTS.md): OpenSpec sends usage statistics unless switched off; DO_NOT_TRACK covers other tools
     OPENSPEC_TELEMETRY=0 \
     DO_NOT_TRACK=1 \
-    JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+    JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 \
     ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk
 ENV PATH=${PATH}:${DOTNET_ROOT}:/home/vscode/.dotnet/tools:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools
@@ -32,7 +32,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        openjdk-17-jdk-headless unzip curl ca-certificates libicu74 \
+        openjdk-21-jdk-headless unzip curl ca-certificates libicu74 \
         postgresql-client sqlite3 pipx \
         iptables ipset dnsutils aggregate jq \
         # Screenshots and input in the noVNC desktop (DISPLAY=:1), e.g. `import -window root shot.png`, `xdotool click 1`
@@ -59,8 +59,8 @@ RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
     && chown -R vscode:vscode ${ANDROID_HOME}
 
 # Security Gate scanners, root-owned so that code in the container cannot change them
-ARG SEMGREP_VERSION=1.182.1
-ARG ZIZMOR_VERSION=1.31.1
+ARG SEMGREP_VERSION=1.190.0
+ARG ZIZMOR_VERSION=1.34.0
 COPY --from=gitleaks --chmod=0755 /usr/bin/gitleaks /usr/local/bin/gitleaks
 COPY --from=hadolint --chmod=0755 /bin/hadolint /usr/local/bin/hadolint
 COPY --from=actionlint --chmod=0755 /usr/local/bin/actionlint /usr/local/bin/actionlint
