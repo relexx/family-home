@@ -219,9 +219,9 @@ Internet ──443──► Caddy (Let's Encrypt, TLS 1.3, client_auth: Familien
 
 ### 6.2 Workflows
 
-| Workflow | Auslöser | Inhalt |
+| Workflow | Trigger | Content |
 |---|---|---|
-| `ci.yml` | PR, push | Restore in locked mode, build with **analyzers as errors** ([openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)), format, tests incl. security tests, NuGet audit, Android APK; **behaviour test of both Caddyfiles** with the pinned Caddy image (`scripts/test-caddy.sh`: without a device certificate only the public path answers, a forged `X-Client-Cert` never reaches the server, a certificate of another CA is refused) |
+| `ci.yml` | PR, push | All Avalonia packages on the version of `Avalonia` except the three with their own versioning, and every lock file complete for them, Android target included (`scripts/check-avalonia-versions.py`, with a fixture test); restore in locked mode, build with **analyzers as errors** ([openspec/specs/contribution-workflow/spec.md](../openspec/specs/contribution-workflow/spec.md)), format, tests incl. security tests, NuGet audit, Android APK; **behaviour test of both Caddyfiles** with the pinned Caddy image (`scripts/test-caddy.sh`: without a device certificate only the public path answers, a forged `X-Client-Cert` never reaches the server, a certificate of another CA is refused) |
 | `security-lint.yml` | PR, Push, wöchentlich | **gitleaks** (Secrets, gesamter Verlauf), **Semgrep** (C#-, Secrets-, Dockerfile- und Actions-Regeln), **zizmor** + **actionlint** (Workflows), **hadolint** (Dockerfiles), **ShellCheck** (Skripte); SARIF ins Security-Tab |
 | `dco.yml` | PR | Jeder Commit trägt `Signed-off-by` mit der Autor-E-Mail (Bots ausgenommen) |
 | `codeql.yml` | PR, Push, wöchentlich | CodeQL für C# und Actions (`security-extended`) |
