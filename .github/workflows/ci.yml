@@ -69,6 +69,10 @@ jobs:
           python3 -I scripts/check-avalonia-versions.py
           bash scripts/test-check-avalonia-versions.sh
 
+      # Steps of scripts/security-gate.sh that judge a tool's result must fail when the tool fails
+      - name: Security Gate self-test
+        run: bash scripts/test-security-gate.sh
+
       # Locked mode and NuGetAudit (an error from "moderate" up) are active in Directory.Build.props when CI=true
       - name: Restore
         run: for p in $PROJECTS; do dotnet restore "$p" --locked-mode; done
