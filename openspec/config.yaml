@@ -42,4 +42,4 @@ operations:
   archive:
     guidance:
       - "Archive in the implementation PR as its last commit (docs(openspec): archive <change-name>), once every task is done and the checks are green. The owner's merge is the acceptance."
-      - "After the spec sync and before the change moves to archive/, check git diff -- openspec/specs/: every main spec keeps its title and its '## Purpose' unchanged, no '## ADDED/MODIFIED/REMOVED/RENAMED Requirements' header remains, and only the requirements the delta names have changed. Otherwise stop and leave the change where it is."
+      - "After the spec sync and before the change moves to archive/, check git diff HEAD -- openspec/specs/ and git status --porcelain -- openspec/specs/ (staged and untracked files included): every main spec keeps its title and its '## Purpose' unchanged, no '## ADDED/MODIFIED/REMOVED/RENAMED Requirements' header remains, and only the requirements the delta names have changed. Otherwise stop and leave the change where it is."
