@@ -37,6 +37,9 @@ operations:
       - "Work on a branch <type>/<change-name> (for example feat/sync-pull-lists). Commit per task group with Conventional Commits and sign-off (AGENTS.md, 'Commits')."
       - "Stop and ask the owner when a decision is not covered by the change, a file outside Impact would have to change, the same check is still red after two attempts, or a security rule would be weakened. Never suppress findings."
       - "Report a check that could not run as 'not run' with its reason, never as passed."
+      - "Pause and ask when a task is unclear. On an error or blocker, report it and wait instead of working around it. Stop when the owner interrupts. (The generated Apply skill no longer says so since OpenSpec 2.5.0.)"
+      - "Read every file in trackingFiles. If the apply instructions return warnings or unavailableTrackingFiles, report them and pause, before editing and before reporting completion."
   archive:
     guidance:
       - "Archive in the implementation PR as its last commit (docs(openspec): archive <change-name>), once every task is done and the checks are green. The owner's merge is the acceptance."
+      - "After the spec sync and before the change moves to archive/, check git diff -- openspec/specs/: every main spec keeps its title and its '## Purpose' unchanged, no '## ADDED/MODIFIED/REMOVED/RENAMED Requirements' header remains, and only the requirements the delta names have changed. Otherwise stop and leave the change where it is."
