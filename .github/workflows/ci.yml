@@ -108,7 +108,9 @@ jobs:
           package-manager-cache: false
 
       # npm lock files (DevContainer tools): the same audit as the Security Gate. Then the OpenSpec tooling is installed
-      # as .devcontainer/setup-openspec.sh does and validates the specs, which also exercises overrides such as tar.
+      # as .devcontainer/setup-openspec.sh does and validates the specs, so that an update that breaks the CLI fails here.
+      # Last, `openspec update` must change nothing: the skills in .agents/skills are what the pinned CLI generates, so
+      # a CLI update without regenerated skills, or a hand edit of a generated skill, fails.
       - name: npm packages (npm audit), OpenSpec tooling
         env:
           OPENSPEC_TELEMETRY: "0"
@@ -122,6 +124,12 @@ jobs:
           cp .devcontainer/openspec/package.json .devcontainer/openspec/package-lock.json "$dir/"
           (cd "$dir" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error)
           "$dir/node_modules/.bin/openspec" validate --all --strict
+          "$dir/node_modules/.bin/openspec" update
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git status --short
+            echo "::error::The generated OpenSpec skills differ from what the pinned CLI generates: run openspec update"
+            exit 1
+          fi
 
   # The mTLS boundary in front of the server: both Caddyfiles with the pinned image, real requests (docs/SECURITY-CONCEPT.md 6.2)
   caddy:

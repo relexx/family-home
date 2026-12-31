@@ -63,7 +63,10 @@ skills in `.agents/skills/`, linked into `.claude/skills/`). It replaces the for
 - At most five changes are open in `openspec/changes/` at a time. Everything else is one line in
   [docs/BACKLOG.md](docs/BACKLOG.md); a line becomes a change only when it is next, written against the current code.
 - The project rules for proposals, specs, design, tasks, apply and archive are in `openspec/config.yaml`.
-- Do not edit the generated skills in `.agents/skills/`; `openspec update` regenerates them.
+- Do not edit the generated skills in `.agents/skills/`; `openspec update` regenerates them. Project rules that must
+  survive an update go into `openspec/config.yaml`; CI fails when the skills differ from what the pinned CLI generates.
+- Before changing `openspec/config.yaml`, show the owner the exact wording and wait for approval; never weaken a
+  security rule there.
 
 ## Commits and branches
 - Commit messages and PR titles follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
